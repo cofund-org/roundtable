@@ -77,14 +77,17 @@ private fun TableIcon(glyph: TableGlyph, color: Color, modifier: Modifier = Modi
                     moveTo(11.5f * u, 2 * u)
                     lineTo(11.5f * u, 6.5f * u)
                     lineTo(16 * u, 6.5f * u)
-                    moveTo(7 * u, 13 * u)
-                    lineTo(12 * u, 13 * u)
                 }
                 drawPath(page, color, style = Stroke(1.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             TableGlyph.Close -> { line(5, 5, 15, 15); line(15, 5, 5, 15) }
         }
     }
+}
+
+@Composable
+internal fun TableFileIcon(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
+    TableIcon(TableGlyph.File, color, modifier)
 }
 
 @Composable
@@ -132,7 +135,7 @@ private fun AddTableChoices(onAction: (RoundtableAction) -> Unit) {
         EntryRow(TableGlyph.Join, "Join a table", "Open an invitation from a member.", "tables_join") {
             onAction(RoundtableAction.JoinTable)
         }
-        EntryRow(TableGlyph.File, "Open recovery file…", "Use your .table file and seed phrase.", "tables_restore") {
+        EntryRow(TableGlyph.File, RestoreCopy.Headline, "Choose a table file (.table).", "tables_restore") {
             onAction(RoundtableAction.OpenRestore)
             onAction(RoundtableAction.PickRestoreFile)
         }
@@ -153,44 +156,6 @@ private fun EntryRow(glyph: TableGlyph, title: String, detail: String, tag: Stri
             Text(detail, style = RoundtableType.bodySub14, color = colors.ink(65))
         }
         TableSwitcherChevron(colors.ink(60), Modifier.rotate(-90f))
-    }
-}
-
-@Composable
-internal fun SavedTableLoadSheet(table: RoundtableSavedTableFile, draft: RoundtableRestoreDraft,
-    workspace: RoundtableWorkspaceUiState, message: String?, onAction: (RoundtableAction) -> Unit) {
-    val browser = LocalBrowserViewLayers.current != null
-    val close = { onAction(if (browser) RoundtableAction.ClearMatchedRestoreFile(table.tableId, table.revision) else RoundtableAction.CancelRestore) }
-    val slots = workspace.memberLimit - workspace.occupiedMemberSlots
-    Sheet(onDismiss = close, scrimColor = roundtableColors.sheetScrim, dismissOnScrim = !draft.saving, testTag = "load_saved_table") {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            MenuHeading(if (table.loaded) "Open ${table.name}?" else "Load ${table.name}?", close,
-                !draft.saving, titleTag = "restore_headline")
-            Column(Modifier.fillMaxWidth().hairline(roundtableColors.ink(15), top = true, bottom = false).padding(vertical = 14.dp)) {
-                draft.fileName?.let { Text(it, style = RoundtableType.bodySub14, color = roundtableColors.ink(75)) }
-            }
-            val scheme = when (table.walletType) {
-                RoundtableWalletType.FROST -> "FROST"
-                RoundtableWalletType.MUSIG2 -> "MuSig2"
-                RoundtableWalletType.SCRIPT_MULTISIG -> "Script multisig"
-                null -> null
-            }
-            if (table.threshold != null && table.members != null && scheme != null)
-                Text("${table.threshold} of ${table.members} · $scheme", style = RoundtableType.bodySub14, color = roundtableColors.ink(65))
-            if (table.walletType == RoundtableWalletType.FROST) table.localSeat?.let {
-                Text("Your seat on this device: $it", style = RoundtableType.bodySub14, color = roundtableColors.ink(65))
-            }
-            if (!table.loaded) Text(if (slots == 1) "1 slot available on this device." else "${slots.coerceAtLeast(0)} slots available on this device.",
-                style = RoundtableType.bodySub14, color = roundtableColors.ink(65))
-            message?.let { Text(it, style = RoundtableType.bodySub14, color = roundtableColors.dead) }
-            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryPill("Cancel", close, modifier = Modifier.weight(1f), height = 48, enabled = !draft.saving, testTag = "cancel_reload")
-                val full = !table.loaded && slots <= 0
-                PrimaryPill(when { draft.saving -> "Opening…"; full -> "Make room"; table.loaded -> "Open wallet"; else -> "Load table" },
-                    { onAction(if (full) RoundtableAction.OpenTableMenu(RoundtableTableMenu.MakeRoom) else RoundtableAction.SubmitRestore) },
-                    modifier = Modifier.weight(1.6f), height = 48, enabled = !draft.saving, testTag = "restore_submit")
-            }
-        }
     }
 }
 

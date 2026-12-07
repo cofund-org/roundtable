@@ -13,10 +13,10 @@ class RecoveryKitCopyTest {
         assertEquals("Formed", RecoveryKitCopy.Formed)
         assertEquals("Recovery kit", RecoveryKitCopy.Kicker)
         assertEquals("Two things bring this wallet back", RecoveryKitCopy.Title)
-        assertEquals("Your key", RecoveryKitCopy.KeyTitle)
+        assertEquals("Recovery phrase", RecoveryKitCopy.KeyTitle)
         assertEquals("Reveal", RecoveryKitCopy.Reveal)
         assertEquals("I wrote them down", RecoveryKitCopy.WrittenDown)
-        assertEquals("The RoundTable file", RecoveryKitCopy.FileTitle)
+        assertEquals("Table file (.table)", RecoveryKitCopy.FileTitle)
         assertEquals("Save file", RecoveryKitCopy.SaveFile)
         assertEquals("Copy descriptors", RecoveryKitCopy.CopyDescriptor)
         assertEquals("Open wallet", RecoveryKitCopy.OpenWallet)
@@ -24,7 +24,7 @@ class RecoveryKitCopyTest {
     }
 
     @Test fun theFileTypeThisScreenNamesIsTheOneTheHostWrites() {
-        assertTrue(RecoveryKitCopy.FileTitle.contains("RoundTable"))
+        assertTrue(RecoveryKitCopy.FileTitle.endsWith("(.table)"))
         for (line in RecoveryKitCopy.All) {
             assertFalse(line.contains(".seat"), "\"$line\" names .seat")
             assertFalse(line.contains(".roundtable"), "\"$line\" names .roundtable")

@@ -1,54 +1,49 @@
 /* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
 package org.roundtable.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import org.roundtable.RoundtableAction
 import org.roundtable.RoundtableRestoreDraft
-
-import org.roundtable.ui.components.Kicker
+import org.roundtable.RoundtableSavedTableFile
+import org.roundtable.RoundtableTableMenu
+import org.roundtable.RoundtableWalletType
+import org.roundtable.ui.components.BackLink
 import org.roundtable.ui.components.PrimaryPill
 import org.roundtable.ui.components.RelayTextArea
 import org.roundtable.ui.components.ScreenHeader
 import org.roundtable.ui.components.ScreenTitle
 import org.roundtable.ui.components.SmallPill
-import org.roundtable.ui.components.SmallPillVariant
+import org.roundtable.ui.components.TextPill
 import org.roundtable.ui.components.hairline
 import org.roundtable.ui.components.hairlineColor
-import org.roundtable.ui.components.BackLink
 import org.roundtable.ui.shell.ContentColumn
 import org.roundtable.ui.shell.LocalRoundtableLayout
 import org.roundtable.ui.shell.RoundtableLayout
@@ -56,38 +51,23 @@ import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.forSymbols
 import org.roundtable.ui.theme.roundtableColors
 
-/** Every literal on the restore screen, so a copy change is a test change. */
 object RestoreCopy {
-    const val Kicker: String = "Restore a table"
-    const val Headline: String = "Bring a table back."
-    const val Body: String =
-        "Use your recovery phrase and the RoundTable recovery file. For FROST, any member’s valid copy works; your phrase alone cannot restore the table."
-    const val FileTitle: String = "The RoundTable file"
-    const val FileEmpty: String = "A .table file you saved when the table formed."
-    const val Choose: String = "Choose"
-    const val ChooseDescription: String = "Choose a RoundTable recovery file"
-    const val KeyTitle: String = "Your key"
-    const val KeyBody: String =
-        "The twelve recovery words for your seat. They never leave this device."
-
-    const val WordsPlaceholder: String = "ridge gasp velvet …"
-    const val Submit: String = "Restore table"
-    const val Footer: String =
-        "Restoring recovers your table identity and wallet key, then checks wallet activity. Other members do not need to be online to recover from a valid FROST file. ${RecoveryKitCopy.FrostMissingFileNote}"
-
-    val All: List<String> = listOf(
-        Kicker, Headline, Body, FileTitle, FileEmpty, Choose, ChooseDescription,
-        KeyTitle, KeyBody, WordsPlaceholder, Submit, Footer,
-    )
+    const val Headline = "Open or restore a table"
+    const val Body = "Choose your table file. If your seat is saved on this device, you can open the table. Otherwise, you’ll need your recovery phrase."
+    const val FileTitle = RecoveryKitCopy.FileTitle
+    const val FileEmpty = "From your recovery kit."
+    const val Choose = "Choose file"
+    const val Change = "Change file"
+    const val RestoreHeadline = "Restore your seat"
+    const val RestoreBody = "Enter the recovery phrase for your seat."
+    const val KeyTitle = RecoveryKitCopy.KeyTitle
+    const val KeyBody = "The words stay on this device."
+    const val WordsPlaceholder = "Enter your words in order"
+    const val Submit = "Restore table"
+    const val FrostNote = "For FROST, you can use any member’s valid table file with your own recovery phrase."
 }
 
-/** HTML 1916: the wide frame is one centred 560 px column. */
-private val RestoreColumnWidth: Dp = 560.dp
-
-/**
- * Welcome Restore: pick a `.table` recovery file, then the twelve-word software
- * phrase. Words stay on the host draft.
- */
+/** A matching local seat can reopen directly. Only a backup restore needs words. */
 @Composable
 fun RestoreScreen(
     draft: RoundtableRestoreDraft,
@@ -97,269 +77,222 @@ fun RestoreScreen(
 ) {
     val colors = roundtableColors
     val wide = LocalRoundtableLayout.current == RoundtableLayout.WIDE
-    val back = { onAction(RoundtableAction.BackToWelcome) }
+    val savedTable = draft.savedTable
+    val back = {
+        onAction(if (savedTable == null) RoundtableAction.BackToWelcome
+            else RoundtableAction.ClearMatchedRestoreFile(savedTable.tableId, savedTable.revision))
+    }
 
     Box(
-        Modifier
-            .fillMaxSize()
-            .background(colors.bg)
-            .testTag("restore_table"),
+        Modifier.fillMaxSize().background(colors.bg)
+            .verticalScroll(rememberScrollState()).testTag("restore_table"),
     ) {
-        if (wide) {
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                ContentColumn(
-                    width = RestoreColumnWidth,
-                    modifier = Modifier.padding(top = 56.dp, bottom = 72.dp),
-                ) {
-                    BackLink(
-                        onClick = back,
-                        testTag = "back_to_welcome",
-                        contentDescription = "Back to welcome screen",
-                    )
-                    RestoreBody(wide = true, draft = draft, onAction = onAction, message = message)
-                }
+        ContentColumn(
+            width = 560.dp,
+            modifier = Modifier.statusBarsPadding().navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = if (wide) 48.dp else 14.dp, bottom = 40.dp),
+        ) {
+            if (wide) {
+                BackLink(onClick = back, enabled = !draft.saving,
+                    testTag = "back_to_welcome", contentDescription = "Back")
+            } else {
+                ScreenHeader(onBack = back, backEnabled = !draft.saving, netLabel = network,
+                    backTestTag = "back_to_welcome")
             }
-        } else {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val viewport = maxHeight.takeIf { it.isSpecified && it != Dp.Infinity } ?: 0.dp
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = viewport)
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                        .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 8.dp),
-                ) {
-                    ScreenHeader(
-                        onBack = back,
-                        backTestTag = "back_to_welcome",
-                        backContentDescription = "Back to welcome screen",
-                        netLabel = network,
-                    )
-                    RestoreBody(wide = false, draft = draft, onAction = onAction, message = message)
-                }
+            if (savedTable == null) {
+                RestoreBody(wide, draft, onAction, message)
+            } else {
+                OpenSavedTable(wide, savedTable, draft, onAction, message)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.RestoreBody(
+private fun RestoreBody(
     wide: Boolean,
     draft: RoundtableRestoreDraft,
     onAction: (RoundtableAction) -> Unit,
     message: String?,
 ) {
     val colors = roundtableColors
-    Spacer(Modifier.height(if (wide) 32.dp else 14.dp))
-    if (draft.identifyingFile) {
-        Text("Opening recovery file…", style = RoundtableType.bodySub14, color = colors.ink(65))
-        return
-    }
-    Kicker(text = RestoreCopy.Kicker, testTag = "restore_kicker")
-    Spacer(Modifier.height(if (wide) 14.dp else 12.dp))
+    val needsPhrase = draft.hasFile && !draft.identifyingFile
+    Spacer(Modifier.height(if (wide) 24.dp else 20.dp))
     ScreenTitle(
-        text = RestoreCopy.Headline,
-        style = if (wide) RoundtableType.title38 else null,
+        text = if (needsPhrase) RestoreCopy.RestoreHeadline else RestoreCopy.Headline,
+        bodySub = if (needsPhrase) RestoreCopy.RestoreBody else RestoreCopy.Body,
+        bodySubStyle = if (wide) RoundtableType.body16 else RoundtableType.bodySub14,
+        style = RoundtableType.displayTitle(if (wide) RoundtableType.title38 else RoundtableType.title32),
         heading = true,
+        testTag = "restore_headline",
     )
-    Spacer(Modifier.height(if (wide) 12.dp else 10.dp))
-    Text(
-        text = RestoreCopy.Body,
-        style = if (wide) RoundtableType.body16 else RoundtableType.bodySub13,
-        color = colors.ink(55),
-    )
-    if (message != null) {
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = message,
-            style = RoundtableType.bodySub13,
-            color = colors.dead,
-            modifier = Modifier.testTag("command_error"),
-        )
-    }
-    Spacer(Modifier.height(if (wide) 36.dp else 30.dp))
-    RestoreFileStep(wide = wide, draft = draft, onChoose = { onAction(RoundtableAction.PickRestoreFile) })
-    RestoreWordsStep(wide = wide, draft = draft, onWords = { onAction(RoundtableAction.EditRestoreWords(it)) })
+    RestoreError(message)
 
-    if (wide) {
-        Spacer(Modifier.height(36.dp))
-        PrimaryPill(
-            label = RestoreCopy.Submit,
-            onClick = { onAction(RoundtableAction.SubmitRestore) },
-            enabled = draft.canRestore,
-            testTag = "restore_submit",
-            height = 58,
-            modifier = Modifier.width(260.dp),
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = RestoreCopy.Footer,
-            style = RoundtableType.footnote13,
-            color = colors.ink(32),
-            modifier = Modifier.widthIn(max = 440.dp).testTag("restore_footer"),
-        )
-    } else {
-        Spacer(Modifier.height(26.dp))
-        Spacer(Modifier.weight(1f))
-        PrimaryPill(
-            label = RestoreCopy.Submit,
-            onClick = { onAction(RoundtableAction.SubmitRestore) },
-            enabled = draft.canRestore,
-            testTag = "restore_submit",
-        )
+    Spacer(Modifier.height(if (wide) 28.dp else 24.dp))
+    RestoreFileRow(draft, onChoose = { onAction(RoundtableAction.PickRestoreFile) })
+    if (!needsPhrase) return
+
+    Spacer(Modifier.height(22.dp))
+    RestoreWordsField(draft, onWords = { onAction(RoundtableAction.EditRestoreWords(it)) })
+    Spacer(Modifier.height(22.dp))
+    PrimaryPill(
+        label = if (draft.saving) "Restoring…" else RestoreCopy.Submit,
+        onClick = { onAction(RoundtableAction.SubmitRestore) },
+        enabled = draft.canRestore,
+        testTag = "restore_submit",
+        height = 52,
+        modifier = if (wide) Modifier.width(210.dp) else Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(14.dp))
+    Text(RestoreCopy.FrostNote, style = RoundtableType.footnote13, color = colors.ink(65))
+}
+
+@Composable
+private fun OpenSavedTable(
+    wide: Boolean,
+    table: RoundtableSavedTableFile,
+    draft: RoundtableRestoreDraft,
+    onAction: (RoundtableAction) -> Unit,
+    message: String?,
+) {
+    val workspace = LocalRoundtableWorkspace.current
+    val full = !table.loaded && workspace.occupiedMemberSlots >= workspace.memberLimit
+    Spacer(Modifier.height(if (wide) 24.dp else 20.dp))
+    ScreenTitle(
+        text = "Open ${table.name}",
+        bodySub = "Your seat is saved on this device.",
+        bodySubStyle = if (wide) RoundtableType.body16 else RoundtableType.bodySub14,
+        style = RoundtableType.displayTitle(if (wide) RoundtableType.title38 else RoundtableType.title32),
+        heading = true,
+        testTag = "restore_headline",
+    )
+    RestoreError(message)
+    Spacer(Modifier.height(if (wide) 28.dp else 24.dp))
+    val scheme = when (table.walletType) {
+        RoundtableWalletType.FROST -> "Taproot · FROST"
+        RoundtableWalletType.MUSIG2 -> "Taproot · MuSig2"
+        RoundtableWalletType.SCRIPT_MULTISIG -> "Script multisig"
+        null -> null
+    }
+    Column(Modifier.fillMaxWidth().hairline(hairlineColor(), top = false, bottom = true)) {
+        scheme?.let { SavedTableDetail("Wallet type", it) }
+        if (table.threshold != null && table.members != null) {
+            SavedTableDetail("Spending policy", "${table.threshold} of ${table.members}")
+        }
+        table.localSeat?.let { SavedTableDetail("Your seat", "Seat $it") }
+    }
+
+    if (full) {
         Spacer(Modifier.height(12.dp))
-        Text(
-            text = RestoreCopy.Footer,
-            style = RoundtableType.footnote12,
-            color = colors.ink(32),
-            modifier = Modifier.testTag("restore_footer"),
-        )
+        Text("Make room to open this table.", style = RoundtableType.bodySub14, color = roundtableColors.ink(65))
+    }
+    Spacer(Modifier.height(22.dp))
+    PrimaryPill(
+        label = when {
+            draft.saving -> "Opening…"
+            full -> "Make room"
+            else -> "Open table"
+        },
+        onClick = { onAction(if (full) RoundtableAction.OpenTableMenu(RoundtableTableMenu.MakeRoom) else RoundtableAction.SubmitRestore) },
+        enabled = draft.canRestore,
+        testTag = "restore_submit",
+        trailingArrow = !draft.saving && !full,
+        height = 52,
+        modifier = if (wide) Modifier.width(210.dp) else Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun SavedTableDetail(label: String, value: String) {
+    val colors = roundtableColors
+    Row(
+        Modifier.fillMaxWidth().hairline(hairlineColor(), top = true, bottom = false).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(label, Modifier.weight(1f), style = RoundtableType.bodySub14, color = colors.ink(65))
+        Text(value, style = RoundtableType.rowName14, color = colors.ink)
     }
 }
 
 @Composable
-private fun RestoreFileStep(wide: Boolean, draft: RoundtableRestoreDraft, onChoose: () -> Unit) {
+private fun RestoreError(message: String?) {
+    if (message != null) {
+        Spacer(Modifier.height(14.dp))
+        Text(message, style = RoundtableType.bodySub13, color = roundtableColors.dead,
+            modifier = Modifier.testTag("command_error"))
+    }
+}
+
+@Composable
+private fun RestoreFileRow(draft: RoundtableRestoreDraft, onChoose: () -> Unit) {
     val colors = roundtableColors
-    val picked = draft.hasFile
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .hairline(hairlineColor(), top = true, bottom = true)
-            .padding(vertical = if (wide) 20.dp else 16.dp),
+    val ready = draft.hasFile && !draft.identifyingFile
+    Row(
+        Modifier.fillMaxWidth().hairline(hairlineColor(), top = true, bottom = true).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RestoreStepMark(done = picked, label = "1")
-            Spacer(Modifier.width(if (wide) 16.dp else 14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(text = RestoreCopy.FileTitle, style = if (wide) RoundtableType.textPill17 else RoundtableType.textPill16, color = colors.ink)
-                if (picked) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = draft.fileName.orEmpty(),
-                        style = if (wide) RoundtableType.monoValue14 else RoundtableType.monoValue14,
-                        color = colors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("restore_file_name"),
-                    )
-                    draft.fileMeta?.let { meta ->
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = meta,
-                            style = if (wide) RoundtableType.footnote12 else RoundtableType.footnote11,
-                            color = colors.accent,
-                            modifier = Modifier.testTag("restore_file_meta"),
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = RestoreCopy.FileEmpty,
-                        style = if (wide) RoundtableType.bodySub13 else RoundtableType.footnote12,
-                        color = colors.ink(45),
-                    )
-                }
+        Box(
+            Modifier.size(36.dp).background(
+                if (ready) colors.good.copy(alpha = .12f) else colors.ink(5),
+                RoundedCornerShape(9.dp),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (ready) Text("✓", style = RoundtableType.rowName16.forSymbols(), color = colors.good)
+            else TableFileIcon(colors.ink)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(RestoreCopy.FileTitle, style = RoundtableType.rowName15, color = colors.ink)
+            Spacer(Modifier.height(3.dp))
+            if (draft.hasFile) {
+                Text(draft.fileName.orEmpty(), style = RoundtableType.monoValue13, color = colors.ink(65),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("restore_file_name"))
+            } else {
+                Text(RestoreCopy.FileEmpty, style = RoundtableType.bodySub13, color = colors.ink(65))
             }
-            if (!picked) {
-                Spacer(Modifier.width(12.dp))
-                SmallPill(
-                    label = RestoreCopy.Choose,
-                    onClick = onChoose,
-                    variant = SmallPillVariant.OUTLINE,
-                    testTag = "restore_choose_file",
-                    contentDescription = RestoreCopy.ChooseDescription,
-                    icon = { RestoreFolderGlyph(size = 19.dp) },
-                )
-            }
+        }
+        Spacer(Modifier.width(8.dp))
+        when {
+            draft.identifyingFile -> Text("Checking file…", style = RoundtableType.footnote12, color = colors.ink(65))
+            ready -> TextPill(RestoreCopy.Change, onChoose, enabled = !draft.saving,
+                height = 44, testTag = "restore_change_file")
+            else -> SmallPill(RestoreCopy.Choose, onChoose, enabled = !draft.saving,
+                horizontalPadding = 12.dp, testTag = "restore_choose_file")
         }
     }
 }
 
 @Composable
-private fun RestoreWordsStep(
-    wide: Boolean,
-    draft: RoundtableRestoreDraft,
-    onWords: (String) -> Unit,
-) {
+private fun RestoreWordsField(draft: RoundtableRestoreDraft, onWords: (String) -> Unit) {
     val colors = roundtableColors
-    val complete = draft.wordCount == 12 || draft.wordCount == 24
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .hairline(hairlineColor(), top = false, bottom = true)
-            .padding(vertical = if (wide) 20.dp else 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RestoreStepMark(done = complete, label = "2")
-            Spacer(Modifier.width(if (wide) 16.dp else 14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(text = RestoreCopy.KeyTitle, style = if (wide) RoundtableType.textPill17 else RoundtableType.textPill16, color = colors.ink)
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = RestoreCopy.KeyBody,
-                    style = if (wide) RoundtableType.bodySub13 else RoundtableType.footnote12,
-                    color = colors.ink(45),
-                )
-            }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(RestoreCopy.KeyTitle, style = RoundtableType.rowName15, color = colors.ink, modifier = Modifier.weight(1f))
+        if (draft.wordCount > 0) {
             Text(
-                text = if (draft.wordCount > 12) "${draft.wordCount} of 24" else "${draft.wordCount} of 12",
+                "${draft.wordCount} of ${if (draft.wordCount > 12) 24 else 12}",
                 style = RoundtableType.kicker10,
-                color = if (complete) colors.good else colors.ink(32),
+                color = if (draft.wordCount == 12 || draft.wordCount == 24) colors.good else colors.ink(65),
                 modifier = Modifier.testTag("restore_word_count"),
             )
         }
-        Spacer(Modifier.height(14.dp))
-        RelayTextArea(
-            value = draft.words,
-            onValueChange = { if (!draft.saving) onWords(it) },
-            placeholder = RestoreCopy.WordsPlaceholder,
-            enabled = !draft.saving,
-            testTag = "restore_words",
-            minLines = 3,
-            maxLines = 5,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Ascii,
-            ),
-            modifier = Modifier.padding(start = if (wide) 30.dp else 28.dp),
-        )
     }
-}
-
-@Composable
-private fun RestoreStepMark(done: Boolean, label: String) {
-    val colors = roundtableColors
-    Text(
-        text = if (done) "✓" else label,
-        // JetBrains Mono has no ✓, so the tick is set in Inter; the step number stays mono.
-        style = if (done) RoundtableType.kicker10.forSymbols() else RoundtableType.kicker10,
-        color = if (done) colors.good else colors.ink(32),
-        modifier = Modifier.width(14.dp),
+    Spacer(Modifier.height(4.dp))
+    Text(RestoreCopy.KeyBody, style = RoundtableType.bodySub13, color = colors.ink(65))
+    Spacer(Modifier.height(12.dp))
+    RelayTextArea(
+        value = draft.words,
+        onValueChange = onWords,
+        placeholder = RestoreCopy.WordsPlaceholder,
+        enabled = !draft.saving,
+        testTag = "restore_words",
+        modifier = Modifier.semantics { contentDescription = RestoreCopy.KeyTitle },
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Ascii,
+        ),
     )
-}
-
-@Composable
-private fun RestoreFolderGlyph(size: Dp) {
-    val color = roundtableColors.ink
-    Canvas(Modifier.size(size)) {
-        val u = this.size.width / 20f
-        fun p(v: Float) = v * u
-        val path = Path().apply {
-            moveTo(p(4f), p(6.5f))
-            quadraticTo(p(4f), p(5f), p(5.5f), p(5f))
-            lineTo(p(8.3f), p(5f))
-            lineTo(p(9.7f), p(6.8f))
-            lineTo(p(14.5f), p(6.8f))
-            quadraticTo(p(16f), p(6.8f), p(16f), p(8.3f))
-            lineTo(p(16f), p(13.5f))
-            quadraticTo(p(16f), p(15f), p(14.5f), p(15f))
-            lineTo(p(5.5f), p(15f))
-            quadraticTo(p(4f), p(15f), p(4f), p(13.5f))
-            close()
-        }
-        drawPath(path, color, style = Stroke(width = 1.5f * u, join = StrokeJoin.Round))
-    }
 }
