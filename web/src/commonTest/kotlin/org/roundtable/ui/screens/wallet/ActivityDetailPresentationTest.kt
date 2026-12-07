@@ -19,6 +19,7 @@ import org.roundtable.RoundtableWalletTransaction
 import org.roundtable.WalletTab
 import org.roundtable.ui.format.explorerTransactionLabel
 import org.roundtable.ui.format.explorerTransactionUrl
+import org.roundtable.ui.platform.formatProposalDate
 
 class ActivityDetailPresentationTest {
     @Test fun transactionInspectionUsesOnlyAvailableVerifiedFacts() {
@@ -31,10 +32,9 @@ class ActivityDetailPresentationTest {
         assertNull(activityDetailPresentation(activity, null).inspectionFacts)
     }
 
-    @Test fun pendingIncomingUsesReceivedCopyAndEmptyBars() {
+    @Test fun pendingIncomingUsesOneStatusAndNoUnknownDepthMeter() {
         val activity = RoundtableWalletTransaction("a".repeat(64), 25_000, null, false, false, null)
         val model = activityDetailPresentation(activity, motion = null)
-        assertEquals("Received", model.kicker)
         assertEquals("Received", model.label)
         assertTrue(model.incoming)
         assertEquals("+", model.sign)
@@ -43,9 +43,10 @@ class ActivityDetailPresentationTest {
         assertNull(model.networkFee)
         assertNull(model.totalDebit)
         assertNull(model.destinationAddress)
-        assertEquals("Pending confirmation", model.whenLine)
+        assertNull(model.firstSeenAt)
+        assertNull(model.confirmedAt)
         assertEquals("Pending confirmation", model.confirmationLine)
-        assertEquals(0, model.filledBars)
+        assertNull(model.filledBars)
         assertFalse(model.confirmed)
     }
 
@@ -53,7 +54,6 @@ class ActivityDetailPresentationTest {
         val txid = "b".repeat(64)
         val activity = RoundtableWalletTransaction(txid, -82_742, 242, false, true, 1_788_870_000L, confirmations = 6)
         val model = activityDetailPresentation(activity, outgoingMotion(txid))
-        assertEquals("Sent", model.kicker)
         assertEquals("Sent", model.label)
         assertFalse(model.incoming)
         assertEquals("−", model.sign)
@@ -66,7 +66,8 @@ class ActivityDetailPresentationTest {
         assertEquals("Confirmed", model.confirmationLine)
         assertEquals(6, model.filledBars)
         assertTrue(model.confirmed)
-        assertTrue(model.whenLine.isNotBlank())
+        assertTrue(!model.confirmedAt.isNullOrBlank())
+        assertNull(model.firstSeenAt)
     }
 
     @Test fun confirmedRecipientComesFromTheWalletWithoutAProposal() {
@@ -81,9 +82,9 @@ class ActivityDetailPresentationTest {
     @Test fun confirmedWithoutACountDoesNotClaimSixConfirmations() {
         val activity = RoundtableWalletTransaction("c".repeat(64), 1_000, null, false, true, null)
         val model = activityDetailPresentation(activity, motion = null)
-        assertEquals("Confirmed", model.whenLine)
+        assertNull(model.confirmedAt)
         assertEquals("Confirmed", model.confirmationLine)
-        assertEquals(1, model.filledBars)
+        assertNull(model.filledBars)
     }
 
     @Test fun walletDepthAdvancesEvenWhenTheProposalCountStaysAtZero() {
@@ -104,8 +105,8 @@ class ActivityDetailPresentationTest {
         assertEquals("30,000 sats", detail.amount)
         assertEquals("309 sats", detail.networkFee)
         assertEquals("", detail.sign)
-        assertTrue(detail.whenLine.startsWith("First seen "))
-        assertTrue(detail.whenLine.contains("\nConfirmed "))
+        assertEquals(formatProposalDate(200), detail.firstSeenAt)
+        assertEquals(formatProposalDate(300), detail.confirmedAt)
         assertEquals("Amount unavailable", activityDetailPresentation(tx.copy(selfTransferSats = null), null).amount)
     }
 
@@ -122,7 +123,7 @@ class ActivityDetailPresentationTest {
             val activity = RoundtableWalletTransaction(txid, -82_742, 242, false, true, 200, confirmations = depth)
             val model = activityDetailPresentation(activity, outgoingMotion(txid))
             assertEquals("Confirmed", model.confirmationLine)
-            assertEquals(1, model.filledBars)
+            assertNull(model.filledBars)
         }
     }
 
@@ -134,6 +135,8 @@ class ActivityDetailPresentationTest {
         assertEquals(2, model.filledBars)
         val pending = activityDetailPresentation(activity.copy(confirmed = false, confirmations = 0), outgoingMotion(txid))
         assertEquals("Pending confirmation", pending.confirmationLine)
+        assertNull(pending.confirmedAt)
+        assertEquals(formatProposalDate(200), pending.firstSeenAt)
         assertEquals(0, pending.filledBars)
     }
 

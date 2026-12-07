@@ -321,8 +321,9 @@ private fun WideWalletScreen(
     walletUiState: RoundtableWalletUiState,
 ) {
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val inlineHeading = LocalPageHasWalletHeader.current && page == RoundtableWalletPage.NONE &&
-        snapshot.selectedTab == WalletTab.WALLET && !walletUiState.browseProposals
+    val showsProposalRail = page == RoundtableWalletPage.NONE &&
+        snapshot.selectedTab != WalletTab.TABLE && !walletUiState.browseProposals
+    val inlineHeading = LocalPageHasWalletHeader.current && showsProposalRail && snapshot.selectedTab == WalletTab.WALLET
     val colors = roundtableColors
     Row(
         modifier = Modifier
@@ -338,8 +339,12 @@ private fun WideWalletScreen(
                 .fillMaxHeight(),
         ) {
             if (!inlineHeading) {
-                TopBar(snapshot = snapshot, onAction = onAction,
-                    openReviewId = walletUiState.reviewId.takeIf { walletUiState.walletId == snapshot.identity.walletId })
+                TopBar(
+                    snapshot = snapshot,
+                    onAction = onAction,
+                    openReviewId = walletUiState.reviewId.takeIf { walletUiState.walletId == snapshot.identity.walletId },
+                    showLocalAttention = !showsProposalRail,
+                )
             }
             WalletBackendBanner(
                 snapshot = snapshot, onAction = onAction,
@@ -412,7 +417,7 @@ private fun WalletPageBody(
 ) {
     when (page) {
         RoundtableWalletPage.SEND -> SendScreen(snapshot, walletUiState, onAction, listState, gutter, listHeader)
-        RoundtableWalletPage.RECEIVE -> ReceiveScreen(snapshot, onAction, listState, gutter, listHeader)
+        RoundtableWalletPage.RECEIVE -> ReceiveScreen(snapshot, listState, gutter, listHeader)
         RoundtableWalletPage.ACTIVITY -> ActivityScreen(
             snapshot, network, if (walletUiState.page == RoundtableWalletPage.REVIEW) walletUiState.reviewId else walletUiState.activityId,
             onAction, listState, gutter, listHeader,

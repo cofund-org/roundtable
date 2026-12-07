@@ -108,6 +108,7 @@ fun TopBar(
     modifier: Modifier = Modifier,
     openReviewId: String? = null,
     inlineHeading: Boolean = false,
+    showLocalAttention: Boolean = !inlineHeading,
 ) {
     val colors = roundtableColors
     val frame = if (inlineHeading) Modifier.heightIn(min = 20.dp) else Modifier
@@ -148,7 +149,7 @@ fun TopBar(
         ) {
             globalAction(RoundtableAction.OpenTableMotion(otherNeeds.tableId, otherNeeds.motion.id))
         }
-        val needs = topBarNeedsChip(snapshot.proposalAttention(), openReviewId)
+        val needs = if (showLocalAttention) topBarNeedsChip(snapshot.proposalAttention(), openReviewId) else null
         if (needs != null) {
             NeedsChip(
                 label = TOP_BAR_NEEDS_CHIP_LABEL,
