@@ -1,0 +1,44 @@
+{
+  "mode": "built-in image_gen",
+  "reference_paths": [
+    "/workspace/scratch/6574076153aa/upload/01-Screenshot-2026-09-14-at-11.32.50-AM.png",
+    "/workspace/scratch/6574076153aa/upload/02-Screenshot-2026-09-14-at-11.32.27-AM.png"
+  ],
+  "assets": [
+    {
+      "name": "sun",
+      "original_generated_path": "/workspace/scratch/6574076153aa/generated_images/exec-84a98453-c99f-42f7-9df8-1cd2476f9a2e.png",
+      "copied_source_path": "/workspace/scratch/6574076153aa/theme-icon-assets/tarot-sun-original.png",
+      "prompt": "Use case: logo-brand. Asset type: square website theme-toggle icon, displayed at just 32 CSS pixels. Create one original, elegant modern tarot-inspired icon in crisp pure black linework, on a genuinely transparent background. The reference images show subject inspiration only: simplify them radically into a restrained contemporary pictogram. Uniform smooth medium-bold rounded black strokes, approximately 3% of total icon width, exceptionally generous negative space and very few facial lines, beautifully balanced geometry. Black strokes only and no white fill: enclosed negative space and background should both be transparent. The icon should occupy 86% of the square canvas, centered with equal margins. It must be legible as an actual tiny button icon. No card border, no text, no scenery, no clouds, no leaves, no texture, no shadows, no gradients, no color fills, no eyelashes, no stippling, no fine etched details, no double outline. Keep overall line weight and density like a high quality 32px UI icon. Subject: SUN. Front-facing calm human face inside a circular solar disc, with two simple gently closed-eye arcs, one graceful minimal nose stroke, and one short soft mouth curve. Around the disc arrange 10 or 12 broad tapered flowing flame rays, gently curved and balanced, outlined using the same stroke weight. Reduce complexity radically from the provided sun reference while retaining its timeless tarot sun identity. A cohesive companion will be a crescent moon face in left-facing profile, so use comparable strong outline weight and generous open space. Output ONE standalone sun icon only.",
+      "image_mode": "RGB",
+      "size": [
+        1254,
+        1254
+      ],
+      "dark_ink_bbox_threshold_64": [
+        92,
+        57,
+        1163,
+        1157
+      ]
+    },
+    {
+      "name": "moon",
+      "original_generated_path": "/workspace/scratch/6574076153aa/generated_images/exec-f44f4bfb-9411-4b77-9816-0b66099a3bc9.png",
+      "copied_source_path": "/workspace/scratch/6574076153aa/theme-icon-assets/tarot-moon-original.png",
+      "prompt": "Use case: logo-brand. Asset type: square website theme-toggle icon, displayed at just 32 CSS pixels. Create one original, elegant modern tarot-inspired icon in crisp pure black linework, on a genuinely transparent background. The reference images show subject inspiration only: simplify them radically into a restrained contemporary pictogram. Uniform smooth medium-bold rounded black strokes, approximately 3% of total icon width, exceptionally generous negative space and very few facial lines, beautifully balanced geometry. Black strokes only and no white fill: enclosed negative space and background should both be transparent. The icon should occupy 86% of the square canvas, centered with equal margins. It must be legible as an actual tiny button icon. No card border, no text, no scenery, no clouds, no leaves, no texture, no shadows, no gradients, no color fills, no eyelashes, no stippling, no fine etched details, no double outline. Keep overall line weight and density like a high quality 32px UI icon. Subject: MOON. A vertical crescent with the broad convex curved body on the RIGHT and the concave open void on the LEFT, with pointed crescent tips facing left. Its inner crescent edge forms a graceful left-facing human profile: forehead, a modest nose pointing LEFT, tiny soft lips, and chin, expressed as one clean silhouette curve. One short gently closed-eye arc is the only interior face detail. One small solid four-point diamond star is centered in the open space to the left of the nose. The outer right curve stays completely smooth and simple. Radically simplify the provided moon reference while keeping the recognizable left-facing lunar profile. A cohesive companion will be a front-facing sun with flowing flame rays, so use comparable strong outline weight and generous open space. Output ONE standalone moon icon only.",
+      "image_mode": "RGB",
+      "size": [
+        1254,
+        1254
+      ],
+      "dark_ink_bbox_threshold_64": [
+        200,
+        146,
+        1079,
+        1109
+      ]
+    }
+  ],
+  "note": "Generated images contain opaque checkerboard pixels despite transparent-background request. No image edits were performed. Grayscale values below 64 isolate icon ink without checkerboard noise in the inspected files."
+}
