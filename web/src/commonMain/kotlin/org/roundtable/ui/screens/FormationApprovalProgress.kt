@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -20,33 +21,27 @@ import org.roundtable.ui.theme.rememberRtPulse
 
 /** Segments count received approvals, not member identities or the wallet's spending threshold. */
 @Composable
-internal fun FormationApprovalProgress(progress: RoundtableFormationProgress, ink: Color, secondary: Color, accent: Color,
-    showLocalStatus: Boolean = true, showCountCaption: Boolean = true) {
+internal fun FormationApprovalProgress(progress: RoundtableFormationProgress, ink: Color, secondary: Color, accent: Color) {
     val n = progress.participantCount
     val received = progress.approvals?.takeIf { n > 0 && it in 0..n }
-    val pending = received?.let { n - it }
-    val status = when (pending) {
-        null -> "Checking for setup approvals."
-        0 -> "All approvals received."
-        1 -> "1 approval pending"
-        else -> "$pending approvals pending"
-    }
     Column(Modifier.fillMaxWidth().testTag("formation_approval_progress").semantics(mergeDescendants = true) {
         liveRegion = LiveRegionMode.Polite
-        stateDescription = status
+        stateDescription = received?.let { "$it of $n approved" } ?: "Checking setup approvals"
         progressBarRangeInfo = if (received == null) ProgressBarRangeInfo.Indeterminate
             else ProgressBarRangeInfo(received.toFloat(), 0f..n.toFloat(), (n - 1).coerceAtLeast(0))
     }) {
-        ReviewFactRow("Setup approvals", received?.let { "$it of $n" } ?: "Not available",
-            ink, secondary, "formation_approval_line", last = true)
-        FormationProgressSegments(n, received, accent, Modifier.testTag("formation_approval_bars"))
-        if (showCountCaption || received == null) Text(status, style = RoundtableType.bodySub13, color = accent,
-            modifier = Modifier.testTag("formation_approval_status"))
-        if (showLocalStatus && pending != null && pending > 0 && (progress.ownApprovalSaved || progress.canApprove)) {
-            Spacer(Modifier.height(4.dp))
-            Text(if (progress.ownApprovalSaved) "Your approval is saved." else "Your approval is still needed.",
-                style = RoundtableType.footnote12, color = secondary)
+        Row(
+            Modifier.fillMaxWidth().testTag("formation_approval_line"),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Setup approvals", style = RoundtableType.rowName15, color = ink, modifier = Modifier.weight(1f))
+            Text(received?.let { "$it of $n" } ?: "Checking", style = RoundtableType.monoValue13,
+                color = if (received == null) secondary else accent)
         }
+        FormationProgressSegments(n, received, accent, Modifier.testTag("formation_approval_bars"))
+        if (n > 0) Text("All $n members must approve.", style = RoundtableType.bodySub13, color = secondary,
+            modifier = Modifier.testTag("formation_setup_required"))
     }
 }
 

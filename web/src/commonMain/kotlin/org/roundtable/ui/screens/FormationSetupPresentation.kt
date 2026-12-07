@@ -97,7 +97,7 @@ fun frostSetupPresentation(p: RoundtableFormationProgress?, creator: Boolean = f
         "No further approval needed from you. Ask the other members to review the wallet in RoundTable.", "Waiting for approvals")
     return FormationSetupPresentation(FormationSetupStep.REVIEW,
         if (approved) "Finishing the shared setup" else "Preparing the wallet for review",
-        if (approved) "All $n approvals have arrived. Your devices are exchanging the last setup confirmations."
+        if (approved) "Your devices are exchanging the last setup confirmations."
         else "The shared key is verified. Your device is preparing the wallet details for review.",
         "$keepOpen", if (approved) "Finishing setup" else "Preparing review", working = true)
 }
@@ -174,7 +174,7 @@ internal fun formationSetupPresentation(
         else "All $n members must approve the initial setup, even when fewer can sign payments. No further approval needed from you.",
         "Waiting for approvals")
     if (p.approvals == n) return FormationSetupPresentation(FormationSetupStep.REVIEW,
-        "Finishing wallet setup", "All $n approvals have arrived. RoundTable is verifying and sharing the final wallet agreement.",
+        "Finishing wallet setup", "RoundTable is verifying and sharing the final wallet agreement.",
         "Keep RoundTable open.", "Finishing setup", working = true)
     return FormationSetupPresentation(FormationSetupStep.REVIEW, "Preparing your wallet for review",
         if (type == RoundtableWalletType.MUSIG2)

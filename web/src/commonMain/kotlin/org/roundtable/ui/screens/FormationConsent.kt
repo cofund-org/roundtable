@@ -1,5 +1,7 @@
 package org.roundtable.ui.screens
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +37,8 @@ import org.roundtable.ui.components.SheetVariant
 import org.roundtable.ui.components.PrimaryPill
 import org.roundtable.ui.components.SecondaryPill
 import org.roundtable.ui.components.TextPill
+import org.roundtable.ui.shell.LocalRoundtableLayout
+import org.roundtable.ui.shell.RoundtableLayout
 import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.roundtableColors
 
@@ -158,20 +163,36 @@ internal fun FormationReviewActions(progress: RoundtableFormationProgress, onAct
     val candidateId = progress.candidateId
     var confirmingReject by rememberSaveable(candidateId, progress.canReject) { mutableStateOf(false) }
     org.roundtable.ui.components.BrowserViewLayer("reject-setup", confirmingReject, false) { confirmingReject = it }
-    Column(Modifier.fillMaxWidth().testTag("formation_action_bar")) {
+    val approve: @Composable (Modifier) -> Unit = { modifier ->
         if (progress.canApprove && candidateId != null) {
             PrimaryPill("Approve setup", { onAction(RoundtableAction.ApproveFormation(candidateId)) },
-                modifier = Modifier.fillMaxWidth(), testTag = "formation_approve", height = 52)
+                modifier = modifier, testTag = "formation_approve", height = 52, trailingArrow = true)
         }
+    }
+    val reject: @Composable (Modifier) -> Unit = { modifier ->
         if (progress.canReject) {
-            Spacer(Modifier.height(10.dp))
-            SecondaryPill("Reject setup", { confirmingReject = true },
-                modifier = Modifier.fillMaxWidth(), testTag = "formation_reject", danger = true, height = 48)
+            SecondaryPill("Reject setup", { confirmingReject = true }, modifier = modifier,
+                testTag = "formation_reject", danger = true, height = 52)
+        }
+    }
+    val wide = LocalRoundtableLayout.current == RoundtableLayout.WIDE
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("formation_action_bar")) {
+        val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val pillWidth = 185.dp * fontScale
+        if (wide && maxWidth >= pillWidth * 2 + 10.dp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                approve(Modifier.width(pillWidth))
+                reject(Modifier.width(pillWidth))
+            }
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            approve(Modifier.fillMaxWidth())
+            reject(Modifier.fillMaxWidth())
         }
     }
     if (confirmingReject && progress.canReject) {
         Sheet(onDismiss = { confirmingReject = false }, variant = SheetVariant.WALLET_TYPE, testTag = "formation_reject_dialog") {
-            Text("Reject this wallet setup?", style = RoundtableType.title26, color = colors.ink, modifier = Modifier.semantics { heading() })
+            Text("Reject this setup?", style = RoundtableType.displayTitle(RoundtableType.title26),
+                color = colors.ink, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(14.dp))
             Text(formationRejectControls(true, true).warning.orEmpty(), style = RoundtableType.body14, color = colors.ink(75))
             Spacer(Modifier.height(24.dp))
@@ -222,7 +243,7 @@ internal fun formationRejectControls(
         entryVisible = false,
         confirmVisible = true,
         // HTML 710. The Ledger sentence is only true where a device review exists.
-        warning = "Final. Rejecting ends this table for everyone; a new one has to be started.",
+        warning = "Rejecting ends setup for everyone.",
         confirmAction = RoundtableAction.RejectFormation,
     )
 }
