@@ -12,11 +12,10 @@ The developer pages under `/protocol/` are built from the repository's own docum
 | --- | --- | --- |
 | `protocol.html`, `tally.html`, `architecture.html`, `preview-limits.html` | [docs/](../docs/) | `node website/scripts/build-docs.mjs` |
 | `technical.html` | [build-technical-profile.mjs](scripts/build-technical-profile.mjs), a summary of `docs/` | `node website/scripts/build-technical-profile.mjs` |
-| `read.html`, `source.html` | The protocol book and [protocol-source.md](references/protocol-source.md) | `node website/scripts/build-protocol-docs.mjs` |
 
 The tests fail when a committed page no longer matches its source, or when a documentation link has no target. The builder supports the Markdown the documents use: headings, paragraphs, lists, tables, code blocks, links between the four documents, and Mermaid sequence diagrams and flowcharts, which it renders as tables.
 
-The protocol book at `/protocol/`, with `read.html` and `source.html`, describes the September 2026 implementation and says so on each page. It predates MuSig2, FROST, Tally and the current formation messages.
+`/protocol/` itself redirects to the technical profile. The interactive protocol book that used to live there described the September 2026 implementation and was removed; it is in the Git history.
 
 ## Test and package
 

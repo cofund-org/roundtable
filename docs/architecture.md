@@ -229,8 +229,9 @@ The toolchain is Rust 1.85.0 (`rust-toolchain.toml`), JDK 17, Node.js 22.13 or l
 | Kotlin tests | Test source sets of `web/contract`, `web/src` and `web/page` | No script or workflow runs a Gradle test task | No |
 | QR reader tests | `web/page/qr-reader` | Cargo in that crate | No |
 | Browser payments | `scripts/test-wallets`, with Bitcoin Core, electrs, a Nostr relay, Chrome and Tesseract as described in the README | `./scripts/test-wallets dist` | No |
+| Website tests | `website/tests`: the landing page's scripts, and that the documentation pages match `docs/` | `node --test tests/*.test.mjs` from `website/` | Yes |
 
-CI is one workflow, `.github/workflows/browser.yml`, on every push and pull request. It runs `check-dependencies`, the three `cargo test` commands above, the Node worker tests and `build-web`. It runs no formatter or lint step, no Gradle tests and no browser payments. The end-to-end payment flows, including reload, restore and all three wallet kinds, are run only locally.
+CI has two workflows. `.github/workflows/browser.yml` runs on every push and pull request that changes anything outside `website/`. It runs `check-dependencies`, the three `cargo test` commands above, the Node worker tests and `build-web`. `.github/workflows/website.yml` runs the website tests when `website/` or `docs/` changes. Neither runs a formatter or lint step, Gradle tests or browser payments. The end-to-end payment flows, including reload, restore and all three wallet kinds, are run only locally.
 
 ## Where things are
 
@@ -266,6 +267,7 @@ CI is one workflow, `.github/workflows/browser.yml`, on every push and pull requ
 | `web/page/` | Browser entry point, page JavaScript, page state, QR reader, hosting scripts |
 | `web/src/` | Shared Compose screens |
 | `tests/`, `scripts/` | Browser harness and regtest fixtures; build, serve, dependency check and wallet test scripts |
+| `website/` | The documentation website: the landing page, the developer pages built from `docs/`, and the packager that adds a pinned wallet build |
 
 ## Words with more than one meaning
 

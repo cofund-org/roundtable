@@ -189,7 +189,7 @@ export function page({ title, eyebrow, current, body, note, stylesheets = [], ma
   const nav = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS]
     .map((d) => `<a href="./${d.slug}.html"${d.slug === current ? ' aria-current="page"' : ''}>${d.label}</a>`)
     .join('');
-  const css = ['./book.css', './docs.css', ...stylesheets].map((s) => `<link rel="stylesheet" href="${s}">`).join('');
+  const css = ['./docs.css', ...stylesheets].map((s) => `<link rel="stylesheet" href="${s}">`).join('');
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)} — RoundTable</title>` +

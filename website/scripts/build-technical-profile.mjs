@@ -169,8 +169,7 @@ ${grid(['Item', 'Value'], [
   ['Nonce window', '1 to 32 nonce pairs, usable for about four days at ten-minute blocks'],
   ['Tally relay exchange', '30 seconds'],
 ])}
-${more(protocol(10, 'All protocol values'), doc('tally', 'current-values', 'All Tally values'))}
-<p class="tp-dated">The older <a href="./">protocol book</a> walks through RoundTable as it was in September 2026. MuSig2 and FROST came later, the setup messages have changed, and proposals no longer expire. It stays up for reference until it is rewritten.</p></section>`;
+${more(protocol(10, 'All protocol values'), doc('tally', 'current-values', 'All Tally values'))}</section>`;
 
 /** The technical profile page. */
 export function renderTechnicalProfile() {
