@@ -1,0 +1,15 @@
+{
+  "encoding": "version u8, formation network u8, displayed-order genesis32, big-endian challenge length u16, challenge bytes",
+  "vectors": [
+    {
+      "network": "signet",
+      "encoding": "010200000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef60047512103ad5e0edad18cb1f0fc0d28a3d4f1f3e445640337489abb10404f2d1e086be430210359ef5021964fe22d6f8e05b2463c9540ce96883fe3b278760f048f5189f2e6c452ae",
+      "id": "d0491d4ce85be349663237ec2ed980e14e307fbc84e1b74013d110c92b590ae7"
+    },
+    {
+      "network": "mutinynet",
+      "encoding": "010200000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef60025512102f7561d208dd9ae99bf497273e16f389bdbd6c4742ddb8e6b216e64fa2928ad8f51ae",
+      "id": "c0bfa3a9e777d456bcef6fb4930afaf4167bbba88d7d495f823e5a999f307821"
+    }
+  ]
+}

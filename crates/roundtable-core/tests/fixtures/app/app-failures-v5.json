@@ -1,0 +1,82 @@
+[
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"1\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "89f02de95ebe2ee8963eed8e3daf819bcc537e282e624656dedf436c0a54aa5f",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"1\",\"request\":\"89f02de95ebe2ee8963eed8e3daf819bcc537e282e624656dedf436c0a54aa5f\",\"body\":{\"Fault\":\"InvalidInput\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"2\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "d26efbf7a896e2446bf7a76f64cc899950134683ac078aef59135eee6a1a43eb",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"2\",\"request\":\"d26efbf7a896e2446bf7a76f64cc899950134683ac078aef59135eee6a1a43eb\",\"body\":{\"Fault\":\"Database\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"3\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "37d229220b7f503ed448c4a6dbbdc5636938e73d4ecb28ab3f4259022d6d9db9",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"3\",\"request\":\"37d229220b7f503ed448c4a6dbbdc5636938e73d4ecb28ab3f4259022d6d9db9\",\"body\":{\"Fault\":\"Protocol\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"4\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "36c75fc238cf7f66f83f3fdceb49b58feb48b7ec93e53b0fac9a879fa5a204de",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"4\",\"request\":\"36c75fc238cf7f66f83f3fdceb49b58feb48b7ec93e53b0fac9a879fa5a204de\",\"body\":{\"Fault\":\"UnsupportedProfile\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"5\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "1eb46b03c7e579ae2361888e05cceb61998e4aa6e2926552125140be7a83a86f",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"5\",\"request\":\"1eb46b03c7e579ae2361888e05cceb61998e4aa6e2926552125140be7a83a86f\",\"body\":{\"Fault\":\"Signing\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"6\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "d6b9fa8f8b2dbd80d86aed55ac416aeae2cb3bef6119b829c4c25fcc389b27cb",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"6\",\"request\":\"d6b9fa8f8b2dbd80d86aed55ac416aeae2cb3bef6119b829c4c25fcc389b27cb\",\"body\":{\"Fault\":\"Electrum\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"7\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "303eb80e0a2f5d1b70e410e55a40e45f428f7fdad088c660990ca5bf14a10995",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"7\",\"request\":\"303eb80e0a2f5d1b70e410e55a40e45f428f7fdad088c660990ca5bf14a10995\",\"body\":{\"Fault\":\"Internal\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"8\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "b60663fc9170a608fb5e9bc1b24dfd246eef601b1402cfd81cc6b2bf8fddbd6a",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"8\",\"request\":\"b60663fc9170a608fb5e9bc1b24dfd246eef601b1402cfd81cc6b2bf8fddbd6a\",\"body\":{\"Fault\":\"RecoveryCustodyMismatch\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"9\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "ea81e217720ac4b9a3f1f02a780156e510d7675a86427cf89c1fa2b6038af8b3",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"9\",\"request\":\"ea81e217720ac4b9a3f1f02a780156e510d7675a86427cf89c1fa2b6038af8b3\",\"body\":{\"Fault\":\"Unexpected\"}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"10\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "6b1e5f81027354787a53759e25e8367d6f418311c2febef012cf89456084e158",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"10\",\"request\":\"6b1e5f81027354787a53759e25e8367d6f418311c2febef012cf89456084e158\",\"body\":{\"Fault\":{\"Execution\":{\"status\":\"Canceled\"}}}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"11\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "68a218de9f4a86d9aa8b07926f26f92a8960b230f3a61a880ceae74106bf723a",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"11\",\"request\":\"68a218de9f4a86d9aa8b07926f26f92a8960b230f3a61a880ceae74106bf723a\",\"body\":{\"Fault\":{\"Execution\":{\"status\":\"Deadline\"}}}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"12\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "47d0da5521de912911bba1fda0043b820b2a4c3198767d23126084a54fc03653",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"12\",\"request\":\"47d0da5521de912911bba1fda0043b820b2a4c3198767d23126084a54fc03653\",\"body\":{\"Fault\":{\"Execution\":{\"status\":\"Deferred\"}}}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"13\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "9198df96e7b763dbb5f76ea03002c3d5351728457d35328a746adede9156eabc",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"13\",\"request\":\"9198df96e7b763dbb5f76ea03002c3d5351728457d35328a746adede9156eabc\",\"body\":{\"Fault\":{\"Execution\":{\"status\":\"Limited\"}}}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"14\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "8408141b7d0f7e87eb7a6537bb64b40fc55a57859f0c57050f314b41efae38be",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"14\",\"request\":\"8408141b7d0f7e87eb7a6537bb64b40fc55a57859f0c57050f314b41efae38be\",\"body\":{\"Fault\":{\"Execution\":{\"status\":\"NeedsReconcile\"}}}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"15\",\"body\":{\"Wallet\":{\"endpoint\":\"wss://wallet.invalid/electrum\",\"operation\":\"Refresh\"}}}",
+    "digest": "d3a0a10bc8930941f73bc420f65fd9e980a478374c446314c6c30cc6eee227e2",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"15\",\"request\":\"d3a0a10bc8930941f73bc420f65fd9e980a478374c446314c6c30cc6eee227e2\",\"body\":{\"Fault\":{\"WrongRoundtableFile\":{\"found_table\":false}}}}"
+  },
+  {
+    "request": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"16\",\"body\":{\"Relay\":{\"operation\":\"Drive\",\"now\":\"9007199254740993\"}}}",
+    "digest": "89957539d42832c6881776aa35d79bf4de5bab6381d74d27a087fed2ff46023f",
+    "response": "{\"version\":5,\"channel\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"message\":\"16\",\"request\":\"89957539d42832c6881776aa35d79bf4de5bab6381d74d27a087fed2ff46023f\",\"body\":{\"Fault\":{\"WrongRoundtableFile\":{\"found_table\":true}}}}"
+  }
+]

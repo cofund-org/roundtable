@@ -1,0 +1,17 @@
+[
+  {
+    "request": "{\"version\":11,\"channel\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"message\":\"1\",\"body\":{\"PrivateRead\":{\"action\":\"SoftwareCustodyWords\",\"now\":\"0\",\"budget_ms\":\"10000\"}}}",
+    "response": "{\"version\":11,\"channel\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"message\":\"1\",\"request\":\"9d436b31505ac16f8a2f97f5007ddc2482ef3ccaefb7ad6a31794c97fea12837\",\"body\":{\"PrivateReady\":{}}}",
+    "digest": "9d436b31505ac16f8a2f97f5007ddc2482ef3ccaefb7ad6a31794c97fea12837"
+  },
+  {
+    "request": "{\"version\":11,\"channel\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"message\":\"2\",\"body\":{\"PrivateRead\":{\"action\":\"SoftwareCustodyWords\",\"now\":\"9007199254740993\",\"budget_ms\":\"18446744073709551615\"}}}",
+    "response": "{\"version\":11,\"channel\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"message\":\"2\",\"request\":\"24c4d410c2376885b94a96ad4da9ca195852f171187719fe39434706ea5bf5a3\",\"body\":{\"PrivateReady\":{}}}",
+    "digest": "24c4d410c2376885b94a96ad4da9ca195852f171187719fe39434706ea5bf5a3"
+  },
+  {
+    "request": "{\"version\":11,\"channel\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"message\":\"3\",\"body\":{\"PrivateRead\":{\"action\":\"SoftwareCustodyWords\",\"now\":\"18446744073709551615\",\"budget_ms\":\"0\"}}}",
+    "response": "{\"version\":11,\"channel\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"message\":\"3\",\"request\":\"bca28dba3414e820669320cce246afe4053f88aee1cf210e70a29b14fabb3a3e\",\"body\":{\"PrivateReady\":{}}}",
+    "digest": "bca28dba3414e820669320cce246afe4053f88aee1cf210e70a29b14fabb3a3e"
+  }
+]

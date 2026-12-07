@@ -1,0 +1,56 @@
+[
+  {
+    "case": 1,
+    "encoded": "{\"PreparePayment\":{\"recipient\":\"bcrt1qrecipient\",\"amount_sat\":25000,\"fee_rate_sat_per_vb\":2,\"endpoint\":\"tcp://127.0.0.1:50001\"}}",
+    "unreviewed_sha256": "025b8bb7ad840250ff267a0237405edba629d18e964f85e2f41eb39b327ca6b6",
+    "reviewed_sha256": "b7ad6c1269229919e6d9a2487cf989acad2a88e0fdee58a22bc73e9d755704f1"
+  },
+  {
+    "case": 2,
+    "encoded": "{\"PreparePayment\":{\"recipient\":\"text\\n\\\"\\\\東京\",\"amount_sat\":9007199254740993,\"fee_rate_sat_per_vb\":18446744073709551615,\"endpoint\":\"wss://example.invalid/electrum\"}}",
+    "unreviewed_sha256": "58997e3da20ebf6d7dd40fb98112c059819473b822127a91a0377e0ba06f9d32",
+    "reviewed_sha256": "6c8058db9a6bb3e7f63f3d84e0861640722d6100730ddca79f210bf682a4c4c0"
+  },
+  {
+    "case": 3,
+    "encoded": "{\"PrepareReplacement\":{\"parent_txid\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"recipient\":\"bcrt1qrecipient\",\"amount_sat\":18446744073709551615,\"fee_rate_sat_per_vb\":0,\"endpoint\":\"\"}}",
+    "unreviewed_sha256": "62dc2d7cd4dd54c7d542311128a82b99564b35a72174348db97fa84a54397380",
+    "reviewed_sha256": "c14b7947afe9673fcfb9770bcddd6852d84487b6462550a77d564ec425f4e924"
+  },
+  {
+    "case": 4,
+    "encoded": "\"Decline\"",
+    "unreviewed_sha256": "362a25af34261e6b6b6e06442c263ce42334859d697eb08b193ad9fd8bfdef24",
+    "reviewed_sha256": "a76c8b70c7c777675744dec8ab72d15c09cfd60656d23924e7ce50605d141aa6"
+  },
+  {
+    "case": 5,
+    "encoded": "{\"Resume\":{\"endpoint\":\"tcp://127.0.0.1:1\",\"acknowledgement\":null}}",
+    "unreviewed_sha256": "3a0b794c10298e3d86056ca0d1c408629ec702e3c365fc62fdead64463718703",
+    "reviewed_sha256": "3cae6a92eef1f340aa99c30235825a596740f98468dcc8f954d0f5c647d2f4af"
+  },
+  {
+    "case": 6,
+    "encoded": "{\"Resume\":{\"endpoint\":\"ssl://example.invalid:50002\",\"acknowledgement\":\"overlap/consent\"}}",
+    "unreviewed_sha256": "b5b24fa8c4159eaec78b1e900131cfdf8f02902d4b0a76574beebdd73207e442",
+    "reviewed_sha256": "f41a64993b717303a444b0b2af0c531a99708f516ba567952fc2f17506de84e3"
+  },
+  {
+    "case": 7,
+    "encoded": "{\"Approve\":{\"endpoint\":\"wss://example.invalid\",\"acknowledgement\":null}}",
+    "unreviewed_sha256": "5f7c92ab2cde71f33d9dcae78130af8e7bad90fcf4c0754dfcf7ce77f1a1291f",
+    "reviewed_sha256": "25799727c0aea82c2bd4677fe8ca8517eff6631697f484068eb6773f1106cd4e"
+  },
+  {
+    "case": 8,
+    "encoded": "{\"Approve\":{\"endpoint\":\"\",\"acknowledgement\":\"exact \\\"consent\\\"\"}}",
+    "unreviewed_sha256": "ce896a29711bee48c004d8025a4954a9275e30826b59f4a8be95cc17dc3879f8",
+    "reviewed_sha256": "30aee8322ae416f2f5144366c3ef7ea746a82195f2716167022aab6570100343"
+  },
+  {
+    "case": 9,
+    "encoded": "{\"Republish\":{\"txid\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}",
+    "unreviewed_sha256": "4f7dc286fe5e9d40afd8bc1a524c44afaa6de0004ae01eea209c9286c3968b6a",
+    "reviewed_sha256": "e5fadf6fc1390096f683bc3608d7d144d6bd3a230e3bddba0ac8791c216cba58"
+  }
+]

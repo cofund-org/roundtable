@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The page itself connects only to this site. Compose (1.12) downloads a Noto font from
+     fonts.gstatic.com, Google's font server, for any character the page's fonts lack (Chinese in
+     a member's name, say), and has no setting to stop it; the browser refuses those requests here,
+     and such characters show as boxes. The relays and the Electrum server are reached from the
+     wallet's workers, over WebSockets, which this allows in case a browser applies it there too. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' ws: wss:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f0ecf6">
+<title>RoundTable</title>
+<meta name="roundtable-build" content="development">
+<script src="page-failure.js"></script>
+<style>
+  /* The screens are one canvas that draws its own text and scrolls itself: a double tap is two
+     taps, never the browser zooming the page. */
+  html, body { margin: 0; height: 100%; background: #000000; overflow: hidden; touch-action: manipulation; }
+  /* Compose (1.11 on) leaves the browser any touch drag it does not use: the page must not
+     bounce, or reload on a pull down, under the app. */
+  html, body { overscroll-behavior: none; }
+  /* Until the app applies its own theme, which takes over these colours (a phone's browser shows
+     them around the page and behind its own bars): the theme's ground for the look saved in this
+     browser, else for the system's. */
+  :root { color-scheme: light dark; }
+  html[data-look="dark"] { color-scheme: dark; }
+  html[data-look="light"] { color-scheme: light; }
+  @media (prefers-color-scheme: light) { html, body { background: #fbfaf7; } }
+  html[data-look="dark"], html[data-look="dark"] body { background: #000000; }
+  html[data-look="light"], html[data-look="light"] body { background: #fbfaf7; }
+  :root { --page-ground: #fbfaf7; --preview-strip: #f0ecf6; --chrome-ground: var(--preview-strip); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-look="light"]) { --page-ground: #000000; --preview-strip: #0e0c18; }
+  }
+  html[data-look="dark"] { --page-ground: #000000; --preview-strip: #0e0c18; }
+  @supports (-webkit-touch-callout: none) { :root { --chrome-ground: var(--page-ground); } }
+  @media (hover: none) and (pointer: coarse) { :root { --chrome-ground: var(--page-ground); } }
+  html:root { background-color: var(--chrome-ground); }
+  #root { width: 100%; height: 100%; }
+  html[data-wallet-history-opening] #root, html[data-wallet-history-opening] #wallet-preview { visibility: hidden; }
+  html[data-wallet-resuming] #root, html[data-wallet-resuming] #wallet-preview, html[data-wallet-resuming] #wallet-return { visibility: hidden; }
+  #wallet-resuming { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center; background: Canvas; color: CanvasText; font: 1rem system-ui, sans-serif; }
+  /* A full-screen fixed overlay leaves iPhone Safari sampling the previous
+     background for its bars. Give the waiting screen the viewport in normal flow. */
+  #root[data-screen="OpenElsewhere"], #wallet-elsewhere { display: none; }
+  #root[data-screen="OpenElsewhere"]:not([hidden]) ~ #wallet-elsewhere {
+    position: relative; height: 100%; display: flex; flex-direction: column; overflow: auto;
+    box-sizing: border-box; color: CanvasText; background: inherit; font-family: system-ui, sans-serif;
+    --rule: color-mix(in srgb, CanvasText 9%, transparent);
+  }
+  .wallet-page-header { flex: none; padding-top: env(safe-area-inset-top); color: CanvasText;
+    --rule: color-mix(in srgb, CanvasText 9%, transparent); font: 16px system-ui, sans-serif; }
+  body:has(> #wide-wallet-header) { display: flex; flex-direction: column; }
+  #wide-wallet-header + #root { height: auto; flex: 1; min-height: 0; }
+  body:has(> #root[hidden]) #wide-wallet-header { display: none; }
+  html:is([data-wallet-resuming], [data-wallet-history-opening], .returning-wallet) #wide-wallet-header { visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .wallet-page-header[data-busy] .elsewhere-wordmark::before {
+      --dot0: #814edf; --dot1: #1a6fe1; --dot2: #008dad; --dot3: #009471; --dot4: #bd2d9a;
+      animation: startup-dot 1.8s steps(1, end) infinite;
+    }
+  }
+  .elsewhere-brandbar { background: var(--page-ground); display: flex; align-items: center; gap: 9px; min-height: 64px;
+    padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--rule); }
+  .elsewhere-wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 17px;
+    font-weight: 600; letter-spacing: -.02em; }
+  .elsewhere-wordmark::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: currentColor; }
+  .brand-network { margin-left: auto; font: 600 10px/1.4 ui-monospace, monospace; letter-spacing: .13em;
+    text-transform: uppercase; color: color-mix(in srgb, CanvasText 63%, Canvas); }
+  .elsewhere-body { flex: 1 0 auto; display: flex; padding: 1.5rem;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); text-align: center; }
+  #wallet-elsewhere section { margin: auto; max-width: 32rem; }
+  .elsewhere-cat {
+    width: clamp(8rem, 24vmin, 12rem); aspect-ratio: 1;
+    margin: 0 auto clamp(1.25rem, 3vh, 2rem);
+  }
+  .elsewhere-cat-art { display: block; width: 100%; height: 100%; transform-origin: 50% 93%;
+    background: url("./occupied-tab-cat.webp") center / contain no-repeat;
+  }
+  .elsewhere-cat-art svg { display: block; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+  #wallet-elsewhere h1 {
+    margin: 0; font-size: clamp(1.45rem, 3vw, 1.8rem); font-weight: 600;
+    line-height: 1.2; letter-spacing: -.035em; text-wrap: balance;
+  }
+  #wallet-elsewhere p {
+    max-width: 38ch; margin: .7rem auto 0; font-size: 1rem; line-height: 1.55;
+    color: color-mix(in srgb, CanvasText 72%, Canvas); text-wrap: pretty;
+  }
+  @media (max-height: 420px) {
+    .elsewhere-brandbar { min-height: 44px; }
+    .elsewhere-body { padding-block: .75rem; }
+    .elsewhere-cat { width: clamp(4rem, 23vh, 6rem); margin-bottom: .75rem; }
+  }
+  html[data-wallet-resuming] #wallet-elsewhere, html[data-wallet-history-opening] #wallet-elsewhere { visibility: hidden; }
+  #fatal-report { margin: 0 auto; padding: 2rem 1.5rem; max-width: 40rem; font: 1rem/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText; color-scheme: light dark; }
+  #fatal-report h1 { font-size: 1.375rem; }
+  #fatal-report button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+  /* Typing goes through a hidden field. iPhone Safari zooms the page in when a field smaller than
+     16 px takes focus, and does not zoom back out, which leaves every screen enlarged and cut off
+     at both sides. Compose 1.8 left the field at the browser's small default, and a rule here made
+     it 16 px; from Compose 1.9 the field is in Compose's own shadow root, which no rule here
+     reaches, and Compose sets it to 20 px itself (measured with 1.12.2). Check again after a
+     Compose upgrade. */
+</style>
+<!-- The loading and duplicate-tab pages are HTML surfaces and can outlive changes
+     to the system appearance or the preference saved in the other tab. -->
+<script>
+  (() => {
+    const key = 'roundtable_ui.theme';
+    const root = document.documentElement;
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const chrome = document.querySelector('meta[name="theme-color"]');
+    function sync() {
+      let look;
+      try { look = localStorage.getItem(key); } catch {}
+      if (look === 'dark' || look === 'light') root.dataset.look = look;
+      else delete root.dataset.look;
+      // Compose sets an inline scheme when it owns the screen, including special
+      // grounds such as the scanner. Those screens also own their toolbar tint.
+      if (!root.style.colorScheme) {
+        chrome.content = getComputedStyle(root).backgroundColor;
+      }
+    }
+    sync();
+    system.addEventListener('change', sync);
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) sync();
+    });
+    window.addEventListener('pageshow', sync);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  })();
+</script>
+<style>
+  #startup-status { --dot0: #814edf; --dot1: #1a6fe1; --dot2: #008dad; --dot3: #009471; --dot4: #bd2d9a;
+    position: fixed; inset: 0; z-index: 1; background-color: inherit; display: flex; flex-direction: column; gap: 20px;
+    justify-content: center; align-items: center; pointer-events: none;
+    font: 14px/1.5 -apple-system, system-ui, sans-serif; color: #77756f; }
+  #startup-status::before { content: ""; width: 27px; height: 27px; border-radius: 50%; background: var(--dot0); }
+  /* Match the five 360 ms BusyDot steps from the shared UI. */
+  @keyframes startup-dot { 0%, 100% { background: var(--dot0); } 20% { background: var(--dot1); }
+    40% { background: var(--dot2); } 60% { background: var(--dot3); } 80% { background: var(--dot4); } }
+  @media (prefers-reduced-motion: no-preference) { #startup-status::before { animation: startup-dot 1.8s steps(1, end) infinite; } }
+  html[data-look="dark"] #startup-status { --dot0: #c09eff; --dot1: #79b8ff; --dot2: #0ed4f6; --dot3: #22dcb3; --dot4: #f682d3; color: #aaa; }
+  @media (prefers-color-scheme: dark) { html:not([data-look="light"]) #startup-status {
+    --dot0: #c09eff; --dot1: #79b8ff; --dot2: #0ed4f6; --dot3: #22dcb3; --dot4: #f682d3; color: #aaa; } }
+  .returning-wallet #root, .returning-wallet #startup-status { visibility: hidden; }
+  #wallet-return { position: absolute; inset: 0; box-sizing: border-box; max-width: 48rem; margin: auto;
+    padding: clamp(2rem, 8vh, 6rem) 1.5rem; font: 1rem/1.5 system-ui, sans-serif; color: #171717; }
+  #startup-status[hidden], #wallet-preview[hidden], #wallet-preview [hidden] { display: none; }
+  #wallet-preview { --paper: #fbfaf7; --ink: #171717; --card: #eeedeb; --rule: #deddda;
+    position: fixed; inset: 0; z-index: 2; overflow-y: auto; background: var(--paper); color: var(--ink);
+    font: 15px/1.5 system-ui, sans-serif; }
+  html[data-look="dark"] #wallet-preview { --paper: #000; --ink: #fafafa; --card: #202020; --rule: #363636; }
+  @media (prefers-color-scheme: dark) { html:not([data-look="light"]) #wallet-preview {
+    --paper: #000; --ink: #fafafa; --card: #202020; --rule: #363636; } }
+  .preview-body { margin: auto; max-width: 45rem; padding: 0 24px 40px; }
+  #wallet-preview > aside, .wallet-page-header .preview-notice {
+    margin: 0; padding: 7px max(16px, env(safe-area-inset-right)) 7px max(16px, env(safe-area-inset-left));
+    background: var(--preview-strip); border-bottom: 1px solid rgb(140 116 238 / 30%);
+    font: 12px/1.5 ui-monospace, monospace;
+  }
+  #wallet-preview > aside::before, .wallet-page-header .preview-notice::before { content: "●"; color: #9675ff; margin-right: .7rem; }
+  #wallet-preview .preview-body > header, #wallet-preview footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  #wallet-preview .preview-body > header { padding: 24px 0 76px; }
+  #wallet-preview small, #wallet-preview h2 { font: 10px/1.5 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .14em; opacity: .65; }
+  #wallet-preview canvas { display: block; width: 100%; min-width: 0; height: 24px; }
+  #wallet-preview .balance { margin-bottom: 20px; }
+  .preview-actions { display: flex; gap: 10px; height: 56px; margin-bottom: 22px; }
+  .preview-actions::before, .preview-actions::after { content: ""; width: min(47%, 152px);
+    border-radius: 99px; background: var(--card); }
+  #wallet-preview > .wallet-page-header { display: none; }
+  @media (min-width: 900px) {
+    #wallet-preview:not([hidden]) { display: grid; grid-template-columns: 256px minmax(0, 1fr);
+      grid-template-rows: auto 1fr; align-content: start; }
+    #wallet-preview > .wallet-page-header { display: block; grid-column: 1 / -1; grid-row: 1; }
+    #wallet-preview > aside { display: none; }
+    #wallet-preview::before { content: ""; grid-column: 1; grid-row: 2; border-right: 1px solid var(--rule); }
+    #wallet-preview .preview-body { grid-column: 2; grid-row: 2; width: 100%; box-sizing: border-box; margin: 0 auto; }
+    #wallet-preview .preview-body > header { padding: 12px 0 100px; }
+    #wallet-preview[data-screen="home"] .preview-body { width: calc(100% - 96px); padding: 48px 0 40px; }
+    #wallet-preview[data-screen="home"] .preview-body > header { padding: 0; margin-bottom: 12px; }
+    #wallet-preview[data-screen="home"] .preview-body > header .quorum { display: none; }
+    .preview-actions { margin: 14px 0 24px; }
+    #wallet-preview article { min-height: 160px; display: flex; flex-direction: column; justify-content: flex-end; }
+  }
+  #wallet-preview article { background: var(--card); padding: 20px; border-radius: 16px; }
+  #wallet-preview footer { margin-top: 16px; font: 12px/1.5 ui-monospace, monospace; min-height: 44px; }
+  #wallet-preview button { margin-left: auto; padding: 10px 18px; border: 1px solid var(--rule); border-radius: 99px;
+    background: var(--paper); color: var(--ink); font: 600 14px system-ui, sans-serif; min-height: 44px; cursor: pointer; }
+  #wallet-preview .preview-body > header button { margin: 0; padding: 4px 0; border: 0; background: transparent; }
+  #wallet-preview .preview-body > header .switch { flex: 1; min-width: 0; text-align: left; }
+  #wallet-preview .preview-body > header .quorum { opacity: .65; }
+  #wallet-preview .activity { margin-top: 36px; }
+  #wallet-preview .activity canvas { border-top: 1px solid var(--rule); padding: 12px 0; }
+  #wallet-return h1 { font-size: 2rem; margin: 0 0 .25rem; }
+  #wallet-return p { margin: 0 0 2rem; }
+  #wallet-return button { font: inherit; font-weight: 600; color: inherit; background: transparent;
+    border: 1px solid currentColor; border-radius: 1rem; padding: 1rem 1.5rem; cursor: pointer; }
+  html[data-look="dark"] #wallet-return { color: #fafafa; }
+  @media (prefers-color-scheme: dark) { html:not([data-look="light"]) #wallet-return { color: #fafafa; } }
+</style>
+<!-- Compose (1.12) creates the hidden field that takes typing with autocorrect on, for the iPhone
+     keyboard's suggestions, and does not read a field's own setting. The app asks for it off in the
+     recovery words and the recipient's address. A keyboard must not correct or learn them. So this page keeps it off in every field, as it was before Compose 1.12. -->
+<script>
+  (() => {
+    const setAttribute = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) {
+      return setAttribute.call(this, name, name === 'autocorrect' ? 'off' : value);
+    };
+  })();
+</script>
+<!-- The policy above refuses Compose's requests to Google's font server; this keeps Compose from
+     asking again. A refused request makes it retry, a few seconds later and forever, and write the
+     characters it wanted (from names and typed text) to the console; a request that never finishes
+     does neither. -->
+<script>
+  (() => {
+    const fetch = window.fetch;
+    window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : (input && input.url) || String(input);
+      return url.startsWith('https://fonts.gstatic.com/') ? new Promise(() => {}) : fetch.call(window, input, init);
+    };
+  })();
+</script>
+<!-- Material 3's date code imports @js-joda/core; the screens never call it. -->
+<script type="importmap">{ "imports": { "@js-joda/core": "./js-joda-unused.mjs" } }</script>
+<!-- The wallet's host and engine run in workers; the page reaches them through this port. -->
+<script type="module">
+  import { chooseFile, saveFile, guardTableSelection } from './host-port.js';
+  import { canScan, startScan } from './qr-scan.js';
+  import { openPage } from './wallet-bootstrap.js';
+  globalThis.roundtableChooseFile = chooseFile; globalThis.roundtableSaveFile = saveFile;
+  globalThis.roundtableTableSelected = guardTableSelection(document.getElementById('root'));
+  globalThis.roundtableCanScan = canScan; globalThis.roundtableStartScan = startScan;
+  openPage();
+</script>
+
+</head>
+<body><div id="root"></div>
+<div id="wallet-elsewhere">
+  <header class="wallet-page-header">
+    <div class="preview-notice">Research preview. Do not store real funds.</div>
+    <div class="elsewhere-brandbar">
+      <span class="elsewhere-wordmark">RoundTable</span>
+      <span class="brand-network" id="elsewhere-network"></span>
+    </div>
+  </header>
+  <main class="elsewhere-body" aria-labelledby="elsewhere-title">
+    <section>
+      <div class="elsewhere-cat" aria-hidden="true"><span class="elsewhere-cat-art"></span></div>
+      <h1 id="elsewhere-title">Your wallet is open in another tab</h1>
+      <p>Continue there, or close that tab and RoundTable will open here automatically.</p>
+    </section>
+  </main>
+</div>
+<main id="wallet-preview" hidden></main>
+<main id="wallet-return" hidden>
+  <h1>Wallet</h1>
+  <p>Reconnecting to your table…</p>
+  <button type="button" aria-label="Review last viewed proposal">Review proposal</button>
+</main>
+<script src="wallet-return.js"></script>
+<!-- The first committed app screen takes over this status in the same render turn. -->
+<div id="startup-status" role="status">Opening RoundTable…</div>
+</body>
+</html>

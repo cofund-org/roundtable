@@ -1,0 +1,37 @@
+[package]
+name = "roundtable-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+test-support = []
+default = ["experimental-frost", "experimental-tally"]
+experimental-tally = []
+experimental-frost = ["dep:chilldkg-rs"]
+
+[dependencies]
+bitcoin_hashes = { version = "=1.2.0", default-features = false }
+bitcoin = { version = "0.32.8", default-features = false, features = ["base64", "secp-recovery", "std"] }
+serde = { version = "1", features = ["derive"] }
+url = { version = "2.5.4" }
+nostr = { version = "=0.45.10", default-features = false, features = ["nip44", "std"] }
+constant_time_eq = { version = "=0.3.1" }
+minicbor = { version = "0.19.1", features = ["std"] }
+serde_json = { version = "1" }
+miniscript = { version = "12.3.7", default-features = false, features = ["std"] }
+musig2 = { version = "=0.1.2", default-features = false, features = ["secp256k1"] }
+chilldkg-rs = { version = "=0.7.0", features = ["signing"], optional = true }
+k256 = { version = "=0.13.4", default-features = false, features = ["alloc", "arithmetic", "schnorr"] }
+zeroize = { version = "1", features = ["derive"] }
+thiserror = { version = "2" }
+rand_core = { version = "0.6" }
+
+[target.'cfg(any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64"))'.dependencies]
+bitcoin_hashes = { version = "=1.2.0", default-features = false, features = ["cpufeatures"] }
+
+[dev-dependencies]
+hex = { version = "0.4" }
+serde_json = { version = "1" }
+bitcoin = { version = "0.32.7" }

@@ -1,0 +1,12 @@
+[
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18446744073709551615\",\"body\":{\"Execute\":{\"operation_id\":\"op-exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"recipient\",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"9007199254740993\",\"endpoint\":\"ssl://example:50002\"}},\"review\":null}}}",
+    "digest": "8b6f4595f18877f001f8d493df2b6c5f0f085ded4c01af169c91afc6307cbbfc",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18446744073709551615\",\"request\":\"8b6f4595f18877f001f8d493df2b6c5f0f085ded4c01af169c91afc6307cbbfc\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op-exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":true},\"failure\":{\"reason\":\"StorageUnavailable\",\"stage\":\"CommitCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18446744073709551615\",\"body\":{\"Execute\":{\"operation_id\":\"op-exact\",\"command\":\"Decline\",\"review\":\"5656565656565656565656565656565656565656565656565656565656565656\"}}}",
+    "digest": "399716371f11f3de4b430046301adcadd8dddb074d6b5c07cd76000f28d907c1",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18446744073709551615\",\"request\":\"399716371f11f3de4b430046301adcadd8dddb074d6b5c07cd76000f28d907c1\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op-exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":true},\"failure\":{\"reason\":\"StorageUnavailable\",\"stage\":\"CommitCandidate\"}}}}"
+  }
+]

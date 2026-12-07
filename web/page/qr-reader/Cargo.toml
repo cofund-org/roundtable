@@ -1,0 +1,34 @@
+# The browser page's QR reader, for scanning an invitation with a camera. A browser has no
+# QR reader an app can count on, so the page brings this one, built from source into a
+# WebAssembly module of its own that imports nothing. Finding a code in a picture is this
+# project's code (src/find.rs); decoding the code found is `rqrr`. Its own workspace and
+# lock file: this dependency graph is the reader's alone, not the wallet library's.
+[package]
+name = "roundtable-qr-reader"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Used to decode a code's squares once they are read from the picture. No `img` feature:
+# the page hands over brightness values, not an image file.
+rqrr = { version = "=0.10.1", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# The tests draw hundreds of pictures the size of a camera frame.
+[profile.test]
+opt-level = 3
+
+[workspace]
+resolver = "3"

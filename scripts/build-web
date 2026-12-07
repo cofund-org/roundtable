@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
+output=${1:-"$root/dist"}
+work=$(mktemp -d "${TMPDIR:-/tmp}/roundtable-web.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/stage/pkg"
+cd "$root"
+engine="$root/web/engine"
+page="$root/web/page"
+export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$root/target"}
+# Rust panic locations can retain local registry and workspace paths after
+# the Wasm name section is stripped. Keep caller-supplied compiler flags.
+CARGO_ENCODED_RUSTFLAGS=$(python3 - "$root" "$CARGO_TARGET_DIR" <<'REMAP'
+import os
+from pathlib import Path
+import sys
+
+separator = chr(31)
+encoded = os.environ.get("CARGO_ENCODED_RUSTFLAGS")
+flags = encoded.split(separator) if encoded else os.environ.get("RUSTFLAGS", "").split()
+paths = (
+    (Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")), "cargo"),
+    (Path(sys.argv[1]), "roundtable"),
+    (Path(sys.argv[2]), "build"),
+)
+for path, label in paths:
+    for source in dict.fromkeys((path.absolute(), path.resolve())):
+        flags.append(f"--remap-path-prefix={source}={label}")
+print(separator.join(flags))
+REMAP
+)
+export CARGO_ENCODED_RUSTFLAGS
+cargo build --manifest-path "$engine/Cargo.toml" --locked --release --target wasm32-unknown-unknown --lib
+wasm-bindgen --target web --out-dir "$work/stage/pkg" "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/roundtable_engine.wasm"
+# A native archiver can leave SQLite and secp256k1 as unresolved Wasm imports.
+# Instantiate the generated module before spending time on the Kotlin build.
+node --input-type=module - "$work/stage/pkg/roundtable_engine.js" <<'CHECK_ENGINE'
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+const loader = pathToFileURL(process.argv[2]);
+const { initSync } = await import(loader);
+initSync({ module: await readFile(new URL("roundtable_engine_bg.wasm", loader)) });
+CHECK_ENGINE
+sh "$page/qr-reader/build.sh" "$work/stage"
+"$root/gradlew" -p "$root/web" :page:wasmJsProductionExecutableCompileSync :page:wasmJsProcessResources :host:wasmJsProductionExecutableCompileSync
+cp -R "$page/build/processedResources/wasmJs/main/." "$work/stage/"
+cp "$page/build/compose/skiko-for-web-runtime/skiko.mjs" "$page/build/compose/skiko-for-web-runtime/skiko.wasm" "$work/stage/"
+cp "$engine/worker/app-worker.js" "$engine/worker/engine-calls.js" "$engine/worker/helper-worker.js" "$work/stage/"
+cp "$root/crates/roundtable/js/helper.js" "$work/stage/fs-helper.js"
+cp "$engine/js/helper.js" "$work/stage/net-helper.js"
+sh "$page/hosting/make-folder.sh" --release "$work/stage" "$output"
+node "$page/hosting/check-program-paths.mjs" "$output" "$root" "$work" "$CARGO_TARGET_DIR" "${GRADLE_USER_HOME:-}" "${CARGO_HOME:-}"

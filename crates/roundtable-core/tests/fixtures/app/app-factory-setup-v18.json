@@ -1,0 +1,42 @@
+[
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18446744073709551615\",\"body\":{\"FactorySetup\":{\"action\":{\"OpenInvitation\":{\"network\":\"Regtest\",\"budget_ms\":\"18446744073709551615\"}},\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18446744073709551615\",\"request\":\"f36a9e421127a0cc33e8a7bd8408edb85587113a31dfd1d688a9e764872c19d3\",\"body\":{\"FactorySetup\":{\"InvitationOpened\":{}}}}",
+    "digest": "f36a9e421127a0cc33e8a7bd8408edb85587113a31dfd1d688a9e764872c19d3"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"2\",\"body\":{\"FactorySetup\":{\"action\":{\"OpenInvitation\":{\"network\":\"Signet\",\"budget_ms\":\"5000\"}},\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"2\",\"request\":\"72f7dd46a11046060adbf3ff1f6e7782a5b2c8dc959e946720a7fbb7c6571979\",\"body\":{\"FactorySetup\":{\"InvitationOpened\":{}}}}",
+    "digest": "72f7dd46a11046060adbf3ff1f6e7782a5b2c8dc959e946720a7fbb7c6571979"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"3\",\"body\":{\"FactorySetup\":{\"action\":{\"OpenInvitation\":{\"network\":\"Mutinynet\",\"budget_ms\":\"5000\"}},\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"3\",\"request\":\"c1ba5be35fc4b4fb17d7a9ee3e61a7afba760da1261c467eef70460ed1ca8cee\",\"body\":{\"FactorySetup\":{\"InvitationOpened\":{}}}}",
+    "digest": "c1ba5be35fc4b4fb17d7a9ee3e61a7afba760da1261c467eef70460ed1ca8cee"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"4\",\"body\":{\"FactorySetup\":{\"action\":{\"OpenDecisions\":{\"network\":\"Regtest\",\"create\":false,\"budget_ms\":\"10000\"}},\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"4\",\"request\":\"cfcf5a1d7b0854d3dd3f4438ef6335a7142eaf82c5beea5b1d1d5c6240c45675\",\"body\":{\"FactorySetup\":{\"DecisionsOpened\":{\"present\":false}}}}",
+    "digest": "cfcf5a1d7b0854d3dd3f4438ef6335a7142eaf82c5beea5b1d1d5c6240c45675"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"5\",\"body\":{\"FactorySetup\":{\"action\":{\"OpenDecisions\":{\"network\":\"Regtest\",\"create\":true,\"budget_ms\":\"10000\"}},\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"5\",\"request\":\"36fa959c20639298dfa655ea8df2a94bd819993a5d8d4ead6a9e9fd50802e830\",\"body\":{\"FactorySetup\":{\"DecisionsOpened\":{\"present\":true}}}}",
+    "digest": "36fa959c20639298dfa655ea8df2a94bd819993a5d8d4ead6a9e9fd50802e830"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"6\",\"body\":{\"FactorySetup\":{\"action\":{\"StageAttempt\":{\"retirement_id\":\"abababababababababababababababababababababababababababababababab\"}},\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"6\",\"request\":\"b909e5cd5c391e99f33e59fb6c3317b49f2d4fc98c81102cd6a9825a81221e77\",\"body\":{\"FactorySetup\":{\"AttemptStaged\":{\"retirement_id\":\"abababababababababababababababababababababababababababababababab\"}}}}",
+    "digest": "b909e5cd5c391e99f33e59fb6c3317b49f2d4fc98c81102cd6a9825a81221e77"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"7\",\"body\":{\"FactorySetup\":{\"action\":\"FreshSetup\",\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"7\",\"request\":\"3ab16c49cb3dfb8ba0791664e3ae01259e6ba0436ff60add61d977bf8caa3218\",\"body\":{\"FactorySetup\":{\"FreshSetup\":{\"fresh\":true}}}}",
+    "digest": "3ab16c49cb3dfb8ba0791664e3ae01259e6ba0436ff60add61d977bf8caa3218"
+  },
+  {
+    "request": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"8\",\"body\":{\"FactorySetup\":{\"action\":\"FreshSetup\",\"resources\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}}}",
+    "response": "{\"version\":18,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"8\",\"request\":\"6214bc0757abfec956d73098eb3a4050a6b64cba00dc1c10bbb84a98b8ba23d3\",\"body\":{\"FactorySetup\":{\"FreshSetup\":{\"fresh\":false}}}}",
+    "digest": "6214bc0757abfec956d73098eb3a4050a6b64cba00dc1c10bbb84a98b8ba23d3"
+  }
+]

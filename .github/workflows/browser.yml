@@ -1,0 +1,27 @@
+name: Browser preview
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo +stable install wasm-bindgen-cli --version 0.2.127 --locked
+      - run: ./scripts/check-dependencies
+      - run: cargo test --locked -p roundtable-core
+      - run: cargo test --locked -p roundtable --features test-support --lib table::negotiation::frost::tests
+      - run: cargo test --locked --manifest-path web/engine/Cargo.toml --tests
+      - run: node --test tests/browser/worker/*.mjs
+      - run: ./scripts/build-web
+        env:
+          CC_wasm32_unknown_unknown: clang
+          AR_wasm32_unknown_unknown: llvm-ar

@@ -1,0 +1,7 @@
+occupied-tab-cat.webp
+
+Original artwork by the RoundTable maintainer. The creator authorized
+redistribution under the project's MIT or Apache License 2.0 terms. The
+corresponding license texts are LICENSE-MIT and LICENSE-APACHE.
+
+roundtable-waiting-cat.png is an ImageGen pose based on that artwork.

@@ -1,0 +1,4 @@
+[workspace]
+resolver = "2"
+members = ["crates/roundtable-core", "crates/roundtable", "tests/fixtures/chain", "tests/fixtures/relay", "tests/fixtures/runner"]
+exclude = ["web/engine", "web/page/qr-reader"]

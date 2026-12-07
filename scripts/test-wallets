@@ -1,0 +1,24 @@
+#!/bin/sh
+# Usage: scripts/test-wallets [production bundle] [SCRIPT_MULTISIG|MUSIG2|FROST] [quorum]
+set -eu
+root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
+cd "$root"
+bundle=${1:-"$root/dist"}
+[ -s "$bundle/vercel.json" ] || { echo "Build the production bundle first." >&2; exit 1; }
+cargo build --locked -p roundtable-regtest
+target=$(cargo metadata --locked --format-version 1 --no-deps | python3 -c 'import json,sys;print(json.load(sys.stdin)["target_directory"])')
+quorum=${3:-}
+case ${2:-all} in
+    all) set -- SCRIPT_MULTISIG MUSIG2 FROST ;;
+    SCRIPT_MULTISIG|MUSIG2|FROST) set -- "$2" ;;
+    *) echo "Unknown wallet type." >&2; exit 1 ;;
+esac
+umask 077
+work=$(mktemp -d "${TMPDIR:-/tmp}/roundtable-regtest.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+for wallet do
+    mkdir "$work/$wallet"
+    physical=0
+    if [ "$wallet" = SCRIPT_MULTISIG ]; then physical=1; fi
+    TMPDIR="$work" ROUNDTABLE_UI_PAYMENT="${ROUNDTABLE_UI_PAYMENT:-$physical}" node tests/browser/payment.mjs "$bundle" "$work/$wallet" "$root" "$target/debug/roundtable-regtest" "$wallet" "$quorum"
+done

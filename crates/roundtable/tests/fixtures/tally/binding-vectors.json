@@ -1,0 +1,695 @@
+{
+  "scope": "Disposable fixture secrets; independent Python canonical bytes, tagged hashes and HMACs compared with Rust; real FROST/MuSig2 nonce generation and owner-authenticated negative relabeling.",
+  "vectors": [
+    {
+      "scheme": 1,
+      "index": 0,
+      "header_fields": {
+        "version": 2,
+        "scheme": 1,
+        "owner": 1,
+        "proposer": 0,
+        "count": 32,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "dfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa",
+        "owner_seal": "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+        "publisher": "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+        "policy": "fc353a6269705ba3ec92be2db7fd3200d11f85a85948141c2118d4119f62778e",
+        "salt": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "generation": 9,
+        "anchor": 1700000000,
+        "created_height": 100,
+        "created_block": "a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3",
+        "expires_height": 676
+      },
+      "policy": {
+        "version": 3,
+        "mode": 5,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "dfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "relays": [
+          "wss://r1.example/",
+          "wss://r2.example/"
+        ],
+        "roster": [
+          [
+            "4a5169f673aa632f538aaa128b6348536db2b637fd89073d49b6a23879cdb3ad",
+            "10947bf07ca0ca58f20ddadc97730741c94b9d8ab1742ce9ffb55b70f241d5dd"
+          ],
+          [
+            "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+            "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5"
+          ],
+          [
+            "70b55404702ffa86ecfa4e88e0f354004a0965a5eea5fbbd297436001ae920df",
+            "0189fcdf5275fab58ef95fb92c5496078810b3efa96099490a7556b5243bdce6"
+          ]
+        ],
+        "page": 128,
+        "max_page": 1024,
+        "max_pages": 512,
+        "max_events": 8192,
+        "max_bytes": 67108864,
+        "timeout_ms": 120000,
+        "lifetime": 576,
+        "naming": 144,
+        "refill": 144
+      },
+      "fixture_nonce_secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fixture_seal_secret": "00000000000000000000000000000000000000000000000000000000000003e9",
+      "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+      "header": "020101002006226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3ddfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376eefc353a6269705ba3ec92be2db7fd3200d11f85a85948141c2118d4119f62778e202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00000000000000096553f10000000064a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3000002a4",
+      "header_hash": "7099643babe77d1f458fdb6ac96deb2f4e9e48d96f3907235a2115bb7aa3ea19",
+      "public_nonce": "033962939354ec455f6cf8d562a30b54b6d96a15989e74c467d764b97d3945914f0321d0673e3d61893b0852e6ca69b7fc680c84e4123c3f62aac048a41c8af90251",
+      "seed": "09ef531630be876555d137fe49d36013b76a4de74a43ec4a318a87fe14abb4e9",
+      "tag": "3230ffee6e04b562d56926ee302ef5707d7a8041f352ce582df877b1dfca3ac9"
+    },
+    {
+      "scheme": 1,
+      "index": 1,
+      "header_fields": {
+        "version": 2,
+        "scheme": 1,
+        "owner": 1,
+        "proposer": 0,
+        "count": 32,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "dfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa",
+        "owner_seal": "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+        "publisher": "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+        "policy": "fc353a6269705ba3ec92be2db7fd3200d11f85a85948141c2118d4119f62778e",
+        "salt": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "generation": 9,
+        "anchor": 1700000000,
+        "created_height": 100,
+        "created_block": "a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3",
+        "expires_height": 676
+      },
+      "policy": {
+        "version": 3,
+        "mode": 5,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "dfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "relays": [
+          "wss://r1.example/",
+          "wss://r2.example/"
+        ],
+        "roster": [
+          [
+            "4a5169f673aa632f538aaa128b6348536db2b637fd89073d49b6a23879cdb3ad",
+            "10947bf07ca0ca58f20ddadc97730741c94b9d8ab1742ce9ffb55b70f241d5dd"
+          ],
+          [
+            "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+            "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5"
+          ],
+          [
+            "70b55404702ffa86ecfa4e88e0f354004a0965a5eea5fbbd297436001ae920df",
+            "0189fcdf5275fab58ef95fb92c5496078810b3efa96099490a7556b5243bdce6"
+          ]
+        ],
+        "page": 128,
+        "max_page": 1024,
+        "max_pages": 512,
+        "max_events": 8192,
+        "max_bytes": 67108864,
+        "timeout_ms": 120000,
+        "lifetime": 576,
+        "naming": 144,
+        "refill": 144
+      },
+      "fixture_nonce_secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fixture_seal_secret": "00000000000000000000000000000000000000000000000000000000000003e9",
+      "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+      "header": "020101002006226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3ddfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376eefc353a6269705ba3ec92be2db7fd3200d11f85a85948141c2118d4119f62778e202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00000000000000096553f10000000064a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3000002a4",
+      "header_hash": "7099643babe77d1f458fdb6ac96deb2f4e9e48d96f3907235a2115bb7aa3ea19",
+      "public_nonce": "03334dfe50da15ea72e525838c4de9607bd167c06f9a74894dd0b6021ed71c2298039ae5b6797fd8367dafcfca4aacb64af748d98bf479cbacc194eb5e374f5daf50",
+      "seed": "4a9f28b035442fb9d07d2905ad2ed857e03c65487544bdecb5e918df8409d788",
+      "tag": "5c142e0ea53413dd13e443732909cfdbb3939281f90f6fe6e6333ca84c8672e6"
+    },
+    {
+      "scheme": 1,
+      "index": 31,
+      "header_fields": {
+        "version": 2,
+        "scheme": 1,
+        "owner": 1,
+        "proposer": 0,
+        "count": 32,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "dfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa",
+        "owner_seal": "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+        "publisher": "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+        "policy": "fc353a6269705ba3ec92be2db7fd3200d11f85a85948141c2118d4119f62778e",
+        "salt": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "generation": 9,
+        "anchor": 1700000000,
+        "created_height": 100,
+        "created_block": "a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3",
+        "expires_height": 676
+      },
+      "policy": {
+        "version": 3,
+        "mode": 5,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "dfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "relays": [
+          "wss://r1.example/",
+          "wss://r2.example/"
+        ],
+        "roster": [
+          [
+            "4a5169f673aa632f538aaa128b6348536db2b637fd89073d49b6a23879cdb3ad",
+            "10947bf07ca0ca58f20ddadc97730741c94b9d8ab1742ce9ffb55b70f241d5dd"
+          ],
+          [
+            "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+            "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5"
+          ],
+          [
+            "70b55404702ffa86ecfa4e88e0f354004a0965a5eea5fbbd297436001ae920df",
+            "0189fcdf5275fab58ef95fb92c5496078810b3efa96099490a7556b5243bdce6"
+          ]
+        ],
+        "page": 128,
+        "max_page": 1024,
+        "max_pages": 512,
+        "max_events": 8192,
+        "max_bytes": 67108864,
+        "timeout_ms": 120000,
+        "lifetime": 576,
+        "naming": 144,
+        "refill": 144
+      },
+      "fixture_nonce_secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fixture_seal_secret": "00000000000000000000000000000000000000000000000000000000000003e9",
+      "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+      "header": "020101002006226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3ddfe53bd6ebf9b89cf5999235434dc0ba19e7dbb528f5eb696a532a42db83f3aa9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376eefc353a6269705ba3ec92be2db7fd3200d11f85a85948141c2118d4119f62778e202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00000000000000096553f10000000064a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3000002a4",
+      "header_hash": "7099643babe77d1f458fdb6ac96deb2f4e9e48d96f3907235a2115bb7aa3ea19",
+      "public_nonce": "02e0b62a9795e288b9e579b67790bb8a498ea713f53dd08891589c8076c092e55603211e69777c258e8508a5efc9891087b152b9f4046c1f022e08589a8673ca91d1",
+      "seed": "5e713e79784b10dddc2402bc80494fb70e65bba0bf1a7c4cb7c177fc7d1f43a4",
+      "tag": "71376f574c6c8cffedcaf5e034e56d37b01db9d9e4479e7c5bd8d0520a7dbc06"
+    },
+    {
+      "scheme": 2,
+      "index": 0,
+      "header_fields": {
+        "version": 2,
+        "scheme": 2,
+        "owner": 1,
+        "proposer": 0,
+        "count": 32,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf93",
+        "owner_seal": "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+        "publisher": "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+        "policy": "3750b901065ec2910297265cef05c86b2fdec062b278c8602a089d4e63538203",
+        "salt": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "generation": 9,
+        "anchor": 1700000000,
+        "created_height": 100,
+        "created_block": "a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3",
+        "expires_height": 676
+      },
+      "policy": {
+        "version": 3,
+        "mode": 5,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf93",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "relays": [
+          "wss://r1.example/",
+          "wss://r2.example/"
+        ],
+        "roster": [
+          [
+            "4a5169f673aa632f538aaa128b6348536db2b637fd89073d49b6a23879cdb3ad",
+            "10947bf07ca0ca58f20ddadc97730741c94b9d8ab1742ce9ffb55b70f241d5dd"
+          ],
+          [
+            "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+            "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5"
+          ],
+          [
+            "70b55404702ffa86ecfa4e88e0f354004a0965a5eea5fbbd297436001ae920df",
+            "0189fcdf5275fab58ef95fb92c5496078810b3efa96099490a7556b5243bdce6"
+          ]
+        ],
+        "page": 128,
+        "max_page": 1024,
+        "max_pages": 512,
+        "max_events": 8192,
+        "max_bytes": 67108864,
+        "timeout_ms": 120000,
+        "lifetime": 576,
+        "naming": 144,
+        "refill": 144
+      },
+      "fixture_nonce_secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fixture_seal_secret": "00000000000000000000000000000000000000000000000000000000000003e9",
+      "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+      "header": "020201002006226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf939d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee3750b901065ec2910297265cef05c86b2fdec062b278c8602a089d4e63538203202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00000000000000096553f10000000064a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3000002a4",
+      "header_hash": "5aa01d05e765bc871a323a0d083b65b7d9dc3323ba2293f89db765697a0bb7dc",
+      "public_nonce": "02360e3de1786ec0a0964a884e7701b80f16770350b7c92e6bede23d650b76526d0364fd8a549ff41f5300d09cd3beab48a00324961106c7ef37e68cbaa5279a220d",
+      "seed": "8a13f4d9c034a9f99dac9326b2c300fd457f8e77d35683a50bc335513a26e9be",
+      "tag": "af4915db023bdd94616704990beea6f7a3fe862c5c87256bedda9a12a05eddc9"
+    },
+    {
+      "scheme": 2,
+      "index": 1,
+      "header_fields": {
+        "version": 2,
+        "scheme": 2,
+        "owner": 1,
+        "proposer": 0,
+        "count": 32,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf93",
+        "owner_seal": "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+        "publisher": "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+        "policy": "3750b901065ec2910297265cef05c86b2fdec062b278c8602a089d4e63538203",
+        "salt": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "generation": 9,
+        "anchor": 1700000000,
+        "created_height": 100,
+        "created_block": "a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3",
+        "expires_height": 676
+      },
+      "policy": {
+        "version": 3,
+        "mode": 5,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf93",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "relays": [
+          "wss://r1.example/",
+          "wss://r2.example/"
+        ],
+        "roster": [
+          [
+            "4a5169f673aa632f538aaa128b6348536db2b637fd89073d49b6a23879cdb3ad",
+            "10947bf07ca0ca58f20ddadc97730741c94b9d8ab1742ce9ffb55b70f241d5dd"
+          ],
+          [
+            "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+            "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5"
+          ],
+          [
+            "70b55404702ffa86ecfa4e88e0f354004a0965a5eea5fbbd297436001ae920df",
+            "0189fcdf5275fab58ef95fb92c5496078810b3efa96099490a7556b5243bdce6"
+          ]
+        ],
+        "page": 128,
+        "max_page": 1024,
+        "max_pages": 512,
+        "max_events": 8192,
+        "max_bytes": 67108864,
+        "timeout_ms": 120000,
+        "lifetime": 576,
+        "naming": 144,
+        "refill": 144
+      },
+      "fixture_nonce_secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fixture_seal_secret": "00000000000000000000000000000000000000000000000000000000000003e9",
+      "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+      "header": "020201002006226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf939d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee3750b901065ec2910297265cef05c86b2fdec062b278c8602a089d4e63538203202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00000000000000096553f10000000064a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3000002a4",
+      "header_hash": "5aa01d05e765bc871a323a0d083b65b7d9dc3323ba2293f89db765697a0bb7dc",
+      "public_nonce": "03aa4f9b49a6ce9c0675c4e7f807bcb8356b7d252668954add21086a56898f90e702f5111e75c5749164de65e7b7b844e72ab8016c1d1f32c9f942cb398d453ce7fa",
+      "seed": "65f2e8735fa632a3657d82d99a07b17b30486a70fff81972f7b85b08af82ab42",
+      "tag": "c944982dd75ac65f98a0ec2a29429fa4f890095f02307ada63de91e19e998ea4"
+    },
+    {
+      "scheme": 2,
+      "index": 31,
+      "header_fields": {
+        "version": 2,
+        "scheme": 2,
+        "owner": 1,
+        "proposer": 0,
+        "count": 32,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf93",
+        "owner_seal": "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+        "publisher": "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+        "policy": "3750b901065ec2910297265cef05c86b2fdec062b278c8602a089d4e63538203",
+        "salt": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "generation": 9,
+        "anchor": 1700000000,
+        "created_height": 100,
+        "created_block": "a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3",
+        "expires_height": 676
+      },
+      "policy": {
+        "version": 3,
+        "mode": 5,
+        "network": "06226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f",
+        "wallet": "3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d",
+        "configuration": "1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf93",
+        "history": "160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947",
+        "relays": [
+          "wss://r1.example/",
+          "wss://r2.example/"
+        ],
+        "roster": [
+          [
+            "4a5169f673aa632f538aaa128b6348536db2b637fd89073d49b6a23879cdb3ad",
+            "10947bf07ca0ca58f20ddadc97730741c94b9d8ab1742ce9ffb55b70f241d5dd"
+          ],
+          [
+            "9d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8",
+            "e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5"
+          ],
+          [
+            "70b55404702ffa86ecfa4e88e0f354004a0965a5eea5fbbd297436001ae920df",
+            "0189fcdf5275fab58ef95fb92c5496078810b3efa96099490a7556b5243bdce6"
+          ]
+        ],
+        "page": 128,
+        "max_page": 1024,
+        "max_pages": 512,
+        "max_events": 8192,
+        "max_bytes": 67108864,
+        "timeout_ms": 120000,
+        "lifetime": 576,
+        "naming": 144,
+        "refill": 144
+      },
+      "fixture_nonce_secret": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "fixture_seal_secret": "00000000000000000000000000000000000000000000000000000000000003e9",
+      "domain": "c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee",
+      "header": "020201002006226e46111a0b59caaf126043eb5bbf28c34f3a5e332a1fc7b2b73cf188910f3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d1c88dab9dc44fdd1809631289eb529f3c294f4bdb11e3f6e15c4d7a0e035bf939d1abaec9f5715a15c7628244170951e0f85e87f68ca5393d3f9fc3fa23a69c8e8273de15dcdc21ac3c2d19545e65ff98d3c98ed566a9d8abf0887b2e75b6db5160b76526811c23d18e2865de08e938e1cb1ac7538b0e6f9e4df3200db251947c54018ee4c87fa26a2cde3aae50a3f2308b74e5f219d2e1489c243c3f2d376ee3750b901065ec2910297265cef05c86b2fdec062b278c8602a089d4e63538203202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00000000000000096553f10000000064a6a79b65500067565bec91dc89a98e57a229eba92a0131cace87a142264643d3000002a4",
+      "header_hash": "5aa01d05e765bc871a323a0d083b65b7d9dc3323ba2293f89db765697a0bb7dc",
+      "public_nonce": "03bcbdf499b002ad31a2aabb334793aefbbf05729c33bd0be2ffbd98bffa659254029491599a243cf67eccd7041a261487924a2591d568256f278306a352f8d0199f",
+      "seed": "b90609c8de852505cde278e474295b13dedf014bb31b8f6baceec5a7abaf4b55",
+      "tag": "95ee3827d96e84f1de2671b5e5e45276170f80a1f03fd4cb74d5657a3b310e17"
+    }
+  ],
+  "tests": [
+    {
+      "name": "cross_language_vectors_scheme_1",
+      "passed": true
+    },
+    {
+      "name": "relabel_1_version",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_1_scheme",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_owner",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_proposer",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_1_count",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_1_network",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_wallet",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_configuration",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_owner_seal",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_1_publisher",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_history",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_domain",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_policy",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_salt",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_generation",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_anchor",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_created_height",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_created_block",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_1_expires_height",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "coherent_policy_relabel_1_mode",
+      "passed": true
+    },
+    {
+      "name": "coherent_policy_relabel_1_relays",
+      "passed": true
+    },
+    {
+      "name": "coherent_policy_relabel_1_max_page",
+      "passed": true
+    },
+    {
+      "name": "coherent_policy_relabel_1_history",
+      "passed": true
+    },
+    {
+      "name": "canonical_header_bounds_scheme_1",
+      "passed": true,
+      "truncations": 345
+    },
+    {
+      "name": "binary_v2_and_nip44_roundtrip_scheme_1",
+      "passed": true,
+      "wire_bytes": 14161
+    },
+    {
+      "name": "checkpoint_codec_1_4",
+      "passed": true,
+      "truncations": 408,
+      "checkpoint_bytes": 408,
+      "event_bytes": 1106
+    },
+    {
+      "name": "checkpoint_codec_1_5",
+      "passed": true,
+      "truncations": 408,
+      "checkpoint_bytes": 408,
+      "event_bytes": 14161
+    },
+    {
+      "name": "cross_language_vectors_scheme_2",
+      "passed": true
+    },
+    {
+      "name": "relabel_2_version",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_2_scheme",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_2_owner",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_proposer",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_2_count",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_2_network",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_wallet",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_configuration",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_owner_seal",
+      "passed": true,
+      "observed": "rejected header before signing"
+    },
+    {
+      "name": "relabel_2_publisher",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_history",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_domain",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_policy",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_salt",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_generation",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_anchor",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_created_height",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_created_block",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "relabel_2_expires_height",
+      "passed": true,
+      "observed": "owner-authenticated old resource rejected"
+    },
+    {
+      "name": "coherent_policy_relabel_2_mode",
+      "passed": true
+    },
+    {
+      "name": "coherent_policy_relabel_2_relays",
+      "passed": true
+    },
+    {
+      "name": "coherent_policy_relabel_2_max_page",
+      "passed": true
+    },
+    {
+      "name": "coherent_policy_relabel_2_history",
+      "passed": true
+    },
+    {
+      "name": "canonical_header_bounds_scheme_2",
+      "passed": true,
+      "truncations": 345
+    },
+    {
+      "name": "binary_v2_and_nip44_roundtrip_scheme_2",
+      "passed": true,
+      "wire_bytes": 14161
+    },
+    {
+      "name": "checkpoint_codec_2_4",
+      "passed": true,
+      "truncations": 408,
+      "checkpoint_bytes": 408,
+      "event_bytes": 1106
+    },
+    {
+      "name": "checkpoint_codec_2_5",
+      "passed": true,
+      "truncations": 408,
+      "checkpoint_bytes": 408,
+      "event_bytes": 14161
+    }
+  ],
+  "rpc_checks": 2498,
+  "all_passed": true
+}

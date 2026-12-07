@@ -1,0 +1,11 @@
+[
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"NotFound\",\"txid\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":null}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":true,\"execution_generation\":18446744073709551615,\"invocation\":\"MayHaveStarted\",\"signed\":false}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"NotFound\",\"txid\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":true}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":true,\"execution_generation\":18446744073709551615,\"invocation\":\"NotStarted\",\"signed\":null}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"Completed\",\"txid\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":false}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":true,\"execution_generation\":18446744073709551615,\"invocation\":\"Completed\",\"signed\":true}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"NeedsReconcile\",\"txid\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":null}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":true,\"execution_generation\":18446744073709551615,\"invocation\":\"MayHaveStarted\",\"signed\":false}",
+  "{\"operation_id\":\"opaque/ID\\u0000\",\"status\":\"NeedsReconcile\",\"txid\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":true}"
+]

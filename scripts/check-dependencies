@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Verify the standalone browser and library dependency graphs."""
+import json
+import subprocess
+from pathlib import Path
+
+repo = Path(__file__).resolve().parents[1]
+for manifest in ("Cargo.toml", "web/engine/Cargo.toml", "web/page/qr-reader/Cargo.toml"):
+    data = json.loads(subprocess.check_output([
+        "cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform",
+        "wasm32-unknown-unknown", "--manifest-path", str(repo / manifest),
+    ], cwd=repo))
+    packages = {p["id"]: p for p in data["packages"]}
+    for p in packages.values():
+        assert not p["name"].startswith("bitcoin-mdk-"), p["name"]
+        if p["source"] is None:
+            assert Path(p["manifest_path"]).is_relative_to(repo), p["manifest_path"]
+        else:
+            assert p["source"] == "registry+https://github.com/rust-lang/crates.io-index", (p["name"], p["source"])
+    if manifest != "web/engine/Cargo.toml":
+        continue
+    resolved = {packages[n["id"]]["name"]: (packages[n["id"]]["version"], n["features"]) for n in data["resolve"]["nodes"]}
+    for name, version in {
+        "bdk_wallet": "3.1.0", "bdk_chain": "0.23.4", "electrum-client": "0.25.2",
+        "electrum_streaming_client": "0.4.0", "nostr": "0.45.10", "musig2": "0.1.2",
+        "chilldkg-rs": "0.7.0", "rusqlite": "0.40.2",
+    }.items():
+        assert resolved[name][0] == version, (name, resolved.get(name))
+    assert "rusqlite" not in resolved["bdk_chain"][1]
+    assert "bdk_electrum" not in resolved
+    assert "proxy" not in resolved["electrum-client"][1]
+    assert "nip44" in resolved["nostr"][1]
+print("Standalone workspace, wallet and QR-reader graphs verified.")

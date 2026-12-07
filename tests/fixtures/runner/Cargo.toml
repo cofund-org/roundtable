@@ -1,0 +1,18 @@
+[package]
+name="roundtable-regtest"
+version="0.1.0"
+edition="2021"
+publish=false
+license="MIT OR Apache-2.0"
+[dependencies]
+
+roundtable-chain-fixture = {path="../chain"}
+roundtable-relay-fixture = {path="../relay"}
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "net", "io-util", "macros", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+# The stored nonce marker's rules are tested natively (tests/stored_marker.rs).

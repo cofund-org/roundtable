@@ -1,0 +1,1217 @@
+{
+  "purpose": "Canonical encoding and authority-signature evidence only. Independent example messages include contradictory decisions deliberately; they are not one conforming state-machine execution.",
+  "excluded_checks": [
+    "Bitcoin descriptor/address derivation",
+    "complete deterministic policy selection",
+    "NIP44 root-box encryption/decryption",
+    "signer admission",
+    "delivery and local decision lifecycle"
+  ],
+  "test_secrets": {
+    "founder_coordination": 1,
+    "founder_publisher": 2,
+    "invitation_authority": 3,
+    "invitee_coordination": 4,
+    "invitee_publisher": 5,
+    "founder_bitcoin_account_key": 21,
+    "invitee_bitcoin_account_key": 22
+  },
+  "aux_rand_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+  "table_root_hex": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "formation_secret_hex": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+  "configuration": {
+    "core": [
+      {
+        "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+      },
+      0,
+      [
+        [
+          [
+            {
+              "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+            },
+            0,
+            {
+              "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+            },
+            {
+              "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+            }
+          ],
+          [
+            1,
+            {
+              "bytes": "0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d5"
+            },
+            {
+              "bytes": "aabbccdd"
+            },
+            [
+              2147483696,
+              2147483648,
+              2147483648,
+              2147483650
+            ]
+          ]
+        ],
+        [
+          [
+            {
+              "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+            },
+            1,
+            {
+              "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+            },
+            {
+              "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+            }
+          ],
+          [
+            1,
+            {
+              "bytes": "0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc"
+            },
+            {
+              "bytes": "c0ffee00"
+            },
+            [
+              2147483696,
+              2147483648,
+              2147483648,
+              2147483650
+            ]
+          ]
+        ]
+      ],
+      [
+        8,
+        8,
+        16384,
+        4096
+      ],
+      [
+        0,
+        2,
+        4
+      ],
+      [
+        0
+      ]
+    ],
+    "cbor_hex": "865820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4008282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee58401584e0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d544aabbccdd841a800000301a800000001a800000001a8000000282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe48401584e0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc44c0ffee00841a800000301a800000001a800000001a80000002840808194000191000830002048100",
+    "semantic_id": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7"
+  },
+  "vectors": [
+    {
+      "name": "intent",
+      "semantic_id": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4",
+      "encoded_bytes": 381,
+      "wire": [
+        0,
+        [
+          {
+            "bytes": "ba8e293e9e5c187d740563490fc488612b5e0f546b3ba548a67e2d3c4167f8fd"
+          },
+          {
+            "bytes": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          [
+            0,
+            {
+              "bytes": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
+            },
+            {
+              "bytes": ""
+            }
+          ],
+          "HD P2WSH formation fixture",
+          [
+            "wss://formation.example.test"
+          ],
+          [
+            "wss://wallet.example.test"
+          ],
+          {
+            "bytes": "707750407777e2fe24f118a44fcc61cdff44eec649941586187926573c058f66"
+          },
+          2,
+          2,
+          {
+            "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          },
+          [
+            {
+              "bytes": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+            }
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            1,
+            2,
+            1024
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          1
+        ],
+        {
+          "bytes": "3cb1a03e4f20f5a7b8d9e46e3ec2288adeb980e2c7e866833eaeba4931afabd266373842bfc3d36a5534416e60535c5b0f3af0f113e5299ba29ff15bf618f802"
+        }
+      ],
+      "cbor_hex": "8300905820ba8e293e9e5c187d740563490fc488612b5e0f546b3ba548a67e2d3c4167f8fd5820222222222222222222222222222222222222222222222222222222222222222283005820000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f40781a484420503257534820666f726d6174696f6e206669787475726581781c7773733a2f2f666f726d6174696f6e2e6578616d706c652e746573748178197773733a2f2f77616c6c65742e6578616d706c652e746573745820707750407777e2fe24f118a44fcc61cdff44eec649941586187926573c058f660202582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798815820f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f981008100830102190400830002040158403cb1a03e4f20f5a7b8d9e46e3ec2288adeb980e2c7e866833eaeba4931afabd266373842bfc3d36a5534416e60535c5b0f3af0f113e5299ba29ff15bf618f802"
+    },
+    {
+      "name": "founder_claim",
+      "semantic_id": "e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b8639",
+      "encoded_bytes": 239,
+      "wire": [
+        1,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          0,
+          {
+            "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          },
+          {
+            "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+          }
+        ],
+        {
+          "bytes": ""
+        },
+        {
+          "bytes": "87a75ce3aea0a53c2d15ff7dfeaadf2c73d1c9482fafdcf60e9ce0ded5559306c41661a0f992f424f8e25b5fb13422e9500f23738781a24b4a4f3192c924707a"
+        },
+        {
+          "bytes": "ff6a011aa152b26c4f93fa6f545e173a3202026879d5e6cbd0896b6bfbf35cb2a681f73f0698f79df43ad4d5a021d26073a78abb18e5ff56f33b621f7a35725b"
+        }
+      ],
+      "cbor_hex": "8501845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee540584087a75ce3aea0a53c2d15ff7dfeaadf2c73d1c9482fafdcf60e9ce0ded5559306c41661a0f992f424f8e25b5fb13422e9500f23738781a24b4a4f3192c924707a5840ff6a011aa152b26c4f93fa6f545e173a3202026879d5e6cbd0896b6bfbf35cb2a681f73f0698f79df43ad4d5a021d26073a78abb18e5ff56f33b621f7a35725b"
+    },
+    {
+      "name": "invitee_claim",
+      "semantic_id": "f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42",
+      "encoded_bytes": 304,
+      "wire": [
+        1,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          1,
+          {
+            "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+          },
+          {
+            "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+          }
+        ],
+        {
+          "bytes": "535130db584764b59e3ce69c2c2d663b056a92745c4286cbb35a3b27e5a32aaf97a2f55e82a3587735b1a13f83bf1bb3eef365679f22ea89ff4f3429881a0b3a"
+        },
+        {
+          "bytes": "8cd22bffdb218c91287db37afcf78a8c82358eb8b641d56f11b9576fd4d5d2c02082c36a0c0e29aefb76561366042bc98632e208ccbae43d06feb57dc7417300"
+        },
+        {
+          "bytes": "bc079278f6920432ad22e7c519d9c07b7334690920598ac0c4f9a66180e03142e5e6e8f20144db321f2378a4aa24693e0533f19bfa1f6da6fb2c2921d3112f7d"
+        }
+      ],
+      "cbor_hex": "8501845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe45840535130db584764b59e3ce69c2c2d663b056a92745c4286cbb35a3b27e5a32aaf97a2f55e82a3587735b1a13f83bf1bb3eef365679f22ea89ff4f3429881a0b3a58408cd22bffdb218c91287db37afcf78a8c82358eb8b641d56f11b9576fd4d5d2c02082c36a0c0e29aefb76561366042bc98632e208ccbae43d06feb57dc74173005840bc079278f6920432ad22e7c519d9c07b7334690920598ac0c4f9a66180e03142e5e6e8f20144db321f2378a4aa24693e0533f19bfa1f6da6fb2c2921d3112f7d"
+    },
+    {
+      "name": "founder_account_offer",
+      "semantic_id": "ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e8702315785616",
+      "encoded_bytes": 276,
+      "wire": [
+        2,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          0,
+          {
+            "bytes": "e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b8639"
+          },
+          [
+            0
+          ],
+          [
+            1,
+            2,
+            1024
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            [
+              0,
+              [
+                1,
+                {
+                  "bytes": "0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d5"
+                },
+                {
+                  "bytes": "aabbccdd"
+                },
+                [
+                  2147483696,
+                  2147483648,
+                  2147483648,
+                  2147483650
+                ]
+              ],
+              [
+                0
+              ],
+              [
+                8,
+                8,
+                16384,
+                4096
+              ],
+              [
+                0,
+                2,
+                4
+              ]
+            ]
+          ]
+        ],
+        {
+          "bytes": "1db1e44bda87370abf091ef42918b7a426c892fc8909fb5dd8025f526b84d7101d86ffe52a28b952d09c29612427cc91d22cf0164fc627d865d2998014196da9"
+        }
+      ],
+      "cbor_hex": "8302875820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4005820e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b86398100830102190400830002048185008401584e0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d544aabbccdd841a800000301a800000001a800000001a8000000281008408081940001910008300020458401db1e44bda87370abf091ef42918b7a426c892fc8909fb5dd8025f526b84d7101d86ffe52a28b952d09c29612427cc91d22cf0164fc627d865d2998014196da9"
+    },
+    {
+      "name": "invitee_account_offer",
+      "semantic_id": "b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b3",
+      "encoded_bytes": 276,
+      "wire": [
+        2,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          1,
+          {
+            "bytes": "f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42"
+          },
+          [
+            0
+          ],
+          [
+            1,
+            2,
+            1024
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            [
+              0,
+              [
+                1,
+                {
+                  "bytes": "0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc"
+                },
+                {
+                  "bytes": "c0ffee00"
+                },
+                [
+                  2147483696,
+                  2147483648,
+                  2147483648,
+                  2147483650
+                ]
+              ],
+              [
+                0
+              ],
+              [
+                8,
+                8,
+                16384,
+                4096
+              ],
+              [
+                0,
+                2,
+                4
+              ]
+            ]
+          ]
+        ],
+        {
+          "bytes": "f778c46c876452c0ca7bf978bade9409e78f4d6657853c826eb1bd817202912c88e3a1892ce0ae7501d101864d3ae31dd296b3a1e4daeae47f2401d61e97ad01"
+        }
+      ],
+      "cbor_hex": "8302875820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c428100830102190400830002048185008401584e0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc44c0ffee00841a800000301a800000001a800000001a800000028100840808194000191000830002045840f778c46c876452c0ca7bf978bade9409e78f4d6657853c826eb1bd817202912c88e3a1892ce0ae7501d101864d3ae31dd296b3a1e4daeae47f2401d61e97ad01"
+    },
+    {
+      "name": "candidate",
+      "semantic_id": "bc0329258568136d495cf9611b22ce24a48e8d836f7602d4f90c6b9d63bf1d12",
+      "encoded_bytes": 853,
+      "wire": [
+        3,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          [
+            {
+              "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+            },
+            0,
+            [
+              [
+                [
+                  {
+                    "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                  },
+                  0,
+                  {
+                    "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+                  },
+                  {
+                    "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                  }
+                ],
+                [
+                  1,
+                  {
+                    "bytes": "0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d5"
+                  },
+                  {
+                    "bytes": "aabbccdd"
+                  },
+                  [
+                    2147483696,
+                    2147483648,
+                    2147483648,
+                    2147483650
+                  ]
+                ]
+              ],
+              [
+                [
+                  {
+                    "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                  },
+                  1,
+                  {
+                    "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+                  },
+                  {
+                    "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+                  }
+                ],
+                [
+                  1,
+                  {
+                    "bytes": "0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc"
+                  },
+                  {
+                    "bytes": "c0ffee00"
+                  },
+                  [
+                    2147483696,
+                    2147483648,
+                    2147483648,
+                    2147483650
+                  ]
+                ]
+              ]
+            ],
+            [
+              8,
+              8,
+              16384,
+              4096
+            ],
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0
+            ]
+          ],
+          [
+            {
+              "bytes": "ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e8702315785616"
+            },
+            {
+              "bytes": "b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b3"
+            }
+          ]
+        ],
+        [
+          {
+            "bytes": "027777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+          },
+          {
+            "bytes": "026666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+          }
+        ],
+        {
+          "bytes": "ce4df896b12d13d36e5605fe875ae6caf4bbd83b2c8f87ea7b25385787dde36388f61052c82a82690ad57a5b785c4b44d5e548fa8c7d13f023a73b1050b48301"
+        }
+      ],
+      "cbor_hex": "8403835820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4865820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4008282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee58401584e0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d544aabbccdd841a800000301a800000001a800000001a8000000282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe48401584e0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc44c0ffee00841a800000301a800000001a800000001a80000002840808194000191000830002048100825820ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e87023157856165820b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b382586302777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777758630266666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666665840ce4df896b12d13d36e5605fe875ae6caf4bbd83b2c8f87ea7b25385787dde36388f61052c82a82690ad57a5b785c4b44d5e548fa8c7d13f023a73b1050b48301"
+    },
+    {
+      "name": "founder_approval",
+      "semantic_id": "b6047cf6da378346c9f3ba4614638f71fa01e31920858db2c1a70715ca94a474",
+      "encoded_bytes": 172,
+      "wire": [
+        4,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          0,
+          {
+            "bytes": "e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b8639"
+          },
+          {
+            "bytes": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7"
+          }
+        ],
+        {
+          "bytes": "9af950ded9d21cff51a37e3e5c13445cb197f703f06d9f715f2b293a3640e374c691971353e59e028e5d5cfd356db72eb46fcfa5e1801873e8dd8beeabed48b0"
+        }
+      ],
+      "cbor_hex": "8304845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4005820e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b86395820a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c758409af950ded9d21cff51a37e3e5c13445cb197f703f06d9f715f2b293a3640e374c691971353e59e028e5d5cfd356db72eb46fcfa5e1801873e8dd8beeabed48b0"
+    },
+    {
+      "name": "invitee_approval",
+      "semantic_id": "68951795490efab9040fe22f74a0208f83a0ad99b49faaf952ea2535200ad285",
+      "encoded_bytes": 172,
+      "wire": [
+        4,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          1,
+          {
+            "bytes": "f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42"
+          },
+          {
+            "bytes": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7"
+          }
+        ],
+        {
+          "bytes": "a05911cddda00988658ae9f13fe173aee5822de1119a0cfc403ddffcf1534f4f6429d95a3123b6655f4169ed3580e54d51c507a97057b1abeb3ccb70bdf3d0bb"
+        }
+      ],
+      "cbor_hex": "8304845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c425820a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c75840a05911cddda00988658ae9f13fe173aee5822de1119a0cfc403ddffcf1534f4f6429d95a3123b6655f4169ed3580e54d51c507a97057b1abeb3ccb70bdf3d0bb"
+    },
+    {
+      "name": "invitation_rejection",
+      "semantic_id": "5432b4862867e61c7b5a49ea2cf3e537f7e104e28f8bb1f1e68a666b7fb2d6db",
+      "encoded_bytes": 109,
+      "wire": [
+        5,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          1,
+          0,
+          {
+            "bytes": ""
+          },
+          0,
+          {
+            "bytes": ""
+          },
+          []
+        ],
+        {
+          "bytes": "d869dd57a315f7aba8c122cb8c86d2c152ba4073bf82879ace718f8f39794ac2bfd50c99a9607de5444cb22fee425087402bcbf36b368eb6fc95aa9b2dec6c6a"
+        }
+      ],
+      "cbor_hex": "8305875820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec40100400040805840d869dd57a315f7aba8c122cb8c86d2c152ba4073bf82879ace718f8f39794ac2bfd50c99a9607de5444cb22fee425087402bcbf36b368eb6fc95aa9b2dec6c6a"
+    },
+    {
+      "name": "founder_receipt",
+      "semantic_id": null,
+      "encoded_bytes": 179,
+      "wire": [
+        6,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          0,
+          1,
+          {
+            "bytes": ""
+          },
+          [
+            [
+              5,
+              {
+                "bytes": "5432b4862867e61c7b5a49ea2cf3e537f7e104e28f8bb1f1e68a666b7fb2d6db"
+              }
+            ],
+            [
+              7,
+              {
+                "bytes": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7"
+              }
+            ]
+          ]
+        ],
+        {
+          "bytes": "34adbc598fbad758959f3a8d3a87429d90511aa922ee249830c9bd68b3c0c83e7c18fd7096334c266fb0c88b7031917d352e1f9f42424ec74d1e11013d21e2dd"
+        }
+      ],
+      "cbor_hex": "8306855820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400014082820558205432b4862867e61c7b5a49ea2cf3e537f7e104e28f8bb1f1e68a666b7fb2d6db82075820a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7584034adbc598fbad758959f3a8d3a87429d90511aa922ee249830c9bd68b3c0c83e7c18fd7096334c266fb0c88b7031917d352e1f9f42424ec74d1e11013d21e2dd"
+    },
+    {
+      "name": "agreement_archive",
+      "semantic_id": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7",
+      "encoded_bytes": 2603,
+      "wire": [
+        7,
+        [
+          0,
+          [
+            {
+              "bytes": "ba8e293e9e5c187d740563490fc488612b5e0f546b3ba548a67e2d3c4167f8fd"
+            },
+            {
+              "bytes": "2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            [
+              0,
+              {
+                "bytes": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
+              },
+              {
+                "bytes": ""
+              }
+            ],
+            "HD P2WSH formation fixture",
+            [
+              "wss://formation.example.test"
+            ],
+            [
+              "wss://wallet.example.test"
+            ],
+            {
+              "bytes": "707750407777e2fe24f118a44fcc61cdff44eec649941586187926573c058f66"
+            },
+            2,
+            2,
+            {
+              "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+            },
+            [
+              {
+                "bytes": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+              }
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ],
+            [
+              1,
+              2,
+              1024
+            ],
+            [
+              0,
+              2,
+              4
+            ],
+            1
+          ],
+          {
+            "bytes": "3cb1a03e4f20f5a7b8d9e46e3ec2288adeb980e2c7e866833eaeba4931afabd266373842bfc3d36a5534416e60535c5b0f3af0f113e5299ba29ff15bf618f802"
+          }
+        ],
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          0,
+          [
+            [
+              [
+                {
+                  "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                },
+                0,
+                {
+                  "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+                },
+                {
+                  "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                }
+              ],
+              [
+                1,
+                {
+                  "bytes": "0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d5"
+                },
+                {
+                  "bytes": "aabbccdd"
+                },
+                [
+                  2147483696,
+                  2147483648,
+                  2147483648,
+                  2147483650
+                ]
+              ]
+            ],
+            [
+              [
+                {
+                  "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                },
+                1,
+                {
+                  "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+                },
+                {
+                  "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+                }
+              ],
+              [
+                1,
+                {
+                  "bytes": "0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc"
+                },
+                {
+                  "bytes": "c0ffee00"
+                },
+                [
+                  2147483696,
+                  2147483648,
+                  2147483648,
+                  2147483650
+                ]
+              ]
+            ]
+          ],
+          [
+            8,
+            8,
+            16384,
+            4096
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            [
+              {
+                "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+              },
+              0,
+              {
+                "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+              },
+              {
+                "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+              }
+            ],
+            {
+              "bytes": ""
+            },
+            {
+              "bytes": "87a75ce3aea0a53c2d15ff7dfeaadf2c73d1c9482fafdcf60e9ce0ded5559306c41661a0f992f424f8e25b5fb13422e9500f23738781a24b4a4f3192c924707a"
+            },
+            {
+              "bytes": "ff6a011aa152b26c4f93fa6f545e173a3202026879d5e6cbd0896b6bfbf35cb2a681f73f0698f79df43ad4d5a021d26073a78abb18e5ff56f33b621f7a35725b"
+            }
+          ],
+          [
+            1,
+            [
+              {
+                "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+              },
+              1,
+              {
+                "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+              },
+              {
+                "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+              }
+            ],
+            {
+              "bytes": "535130db584764b59e3ce69c2c2d663b056a92745c4286cbb35a3b27e5a32aaf97a2f55e82a3587735b1a13f83bf1bb3eef365679f22ea89ff4f3429881a0b3a"
+            },
+            {
+              "bytes": "8cd22bffdb218c91287db37afcf78a8c82358eb8b641d56f11b9576fd4d5d2c02082c36a0c0e29aefb76561366042bc98632e208ccbae43d06feb57dc7417300"
+            },
+            {
+              "bytes": "bc079278f6920432ad22e7c519d9c07b7334690920598ac0c4f9a66180e03142e5e6e8f20144db321f2378a4aa24693e0533f19bfa1f6da6fb2c2921d3112f7d"
+            }
+          ]
+        ],
+        [
+          [
+            4,
+            [
+              {
+                "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+              },
+              0,
+              {
+                "bytes": "e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b8639"
+              },
+              {
+                "bytes": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7"
+              }
+            ],
+            {
+              "bytes": "9af950ded9d21cff51a37e3e5c13445cb197f703f06d9f715f2b293a3640e374c691971353e59e028e5d5cfd356db72eb46fcfa5e1801873e8dd8beeabed48b0"
+            }
+          ],
+          [
+            4,
+            [
+              {
+                "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+              },
+              1,
+              {
+                "bytes": "f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42"
+              },
+              {
+                "bytes": "a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c7"
+              }
+            ],
+            {
+              "bytes": "a05911cddda00988658ae9f13fe173aee5822de1119a0cfc403ddffcf1534f4f6429d95a3123b6655f4169ed3580e54d51c507a97057b1abeb3ccb70bdf3d0bb"
+            }
+          ]
+        ],
+        [
+          3,
+          [
+            {
+              "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+            },
+            [
+              {
+                "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+              },
+              0,
+              [
+                [
+                  [
+                    {
+                      "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                    },
+                    0,
+                    {
+                      "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+                    },
+                    {
+                      "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                    }
+                  ],
+                  [
+                    1,
+                    {
+                      "bytes": "0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d5"
+                    },
+                    {
+                      "bytes": "aabbccdd"
+                    },
+                    [
+                      2147483696,
+                      2147483648,
+                      2147483648,
+                      2147483650
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    {
+                      "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                    },
+                    1,
+                    {
+                      "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+                    },
+                    {
+                      "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+                    }
+                  ],
+                  [
+                    1,
+                    {
+                      "bytes": "0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc"
+                    },
+                    {
+                      "bytes": "c0ffee00"
+                    },
+                    [
+                      2147483696,
+                      2147483648,
+                      2147483648,
+                      2147483650
+                    ]
+                  ]
+                ]
+              ],
+              [
+                8,
+                8,
+                16384,
+                4096
+              ],
+              [
+                0,
+                2,
+                4
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              {
+                "bytes": "ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e8702315785616"
+              },
+              {
+                "bytes": "b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b3"
+              }
+            ]
+          ],
+          [
+            {
+              "bytes": "027777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+            },
+            {
+              "bytes": "026666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+            }
+          ],
+          {
+            "bytes": "ce4df896b12d13d36e5605fe875ae6caf4bbd83b2c8f87ea7b25385787dde36388f61052c82a82690ad57a5b785c4b44d5e548fa8c7d13f023a73b1050b48301"
+          }
+        ]
+      ],
+      "cbor_hex": "86078300905820ba8e293e9e5c187d740563490fc488612b5e0f546b3ba548a67e2d3c4167f8fd5820222222222222222222222222222222222222222222222222222222222222222283005820000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f40781a484420503257534820666f726d6174696f6e206669787475726581781c7773733a2f2f666f726d6174696f6e2e6578616d706c652e746573748178197773733a2f2f77616c6c65742e6578616d706c652e746573745820707750407777e2fe24f118a44fcc61cdff44eec649941586187926573c058f660202582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798815820f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f981008100830102190400830002040158403cb1a03e4f20f5a7b8d9e46e3ec2288adeb980e2c7e866833eaeba4931afabd266373842bfc3d36a5534416e60535c5b0f3af0f113e5299ba29ff15bf618f802865820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4008282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee58401584e0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d544aabbccdd841a800000301a800000001a800000001a8000000282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe48401584e0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc44c0ffee00841a800000301a800000001a800000001a80000002840808194000191000830002048100828501845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee540584087a75ce3aea0a53c2d15ff7dfeaadf2c73d1c9482fafdcf60e9ce0ded5559306c41661a0f992f424f8e25b5fb13422e9500f23738781a24b4a4f3192c924707a5840ff6a011aa152b26c4f93fa6f545e173a3202026879d5e6cbd0896b6bfbf35cb2a681f73f0698f79df43ad4d5a021d26073a78abb18e5ff56f33b621f7a35725b8501845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe45840535130db584764b59e3ce69c2c2d663b056a92745c4286cbb35a3b27e5a32aaf97a2f55e82a3587735b1a13f83bf1bb3eef365679f22ea89ff4f3429881a0b3a58408cd22bffdb218c91287db37afcf78a8c82358eb8b641d56f11b9576fd4d5d2c02082c36a0c0e29aefb76561366042bc98632e208ccbae43d06feb57dc74173005840bc079278f6920432ad22e7c519d9c07b7334690920598ac0c4f9a66180e03142e5e6e8f20144db321f2378a4aa24693e0533f19bfa1f6da6fb2c2921d3112f7d828304845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4005820e57a242f80bbd10daa88b36da51988c7d8c0c18326438eb6d86ee763ab3b86395820a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c758409af950ded9d21cff51a37e3e5c13445cb197f703f06d9f715f2b293a3640e374c691971353e59e028e5d5cfd356db72eb46fcfa5e1801873e8dd8beeabed48b08304845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c425820a7d4faab1b332894ece216077f2b29a384d7e6f93547579fa562e157bdd173c75840a05911cddda00988658ae9f13fe173aee5822de1119a0cfc403ddffcf1534f4f6429d95a3123b6655f4169ed3580e54d51c507a97057b1abeb3ccb70bdf3d0bb8403835820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4865820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4008282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee58401584e0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d544aabbccdd841a800000301a800000001a800000001a8000000282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe48401584e0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc44c0ffee00841a800000301a800000001a800000001a80000002840808194000191000830002048100825820ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e87023157856165820b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b382586302777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777758630266666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666665840ce4df896b12d13d36e5605fe875ae6caf4bbd83b2c8f87ea7b25385787dde36388f61052c82a82690ad57a5b785c4b44d5e548fa8c7d13f023a73b1050b48301"
+    },
+    {
+      "name": "founder_rejection",
+      "semantic_id": "b81ca1cddbb1273a7fe77c6ca97d91674bd10a004bfd293df249307da15c4731",
+      "encoded_bytes": 109,
+      "wire": [
+        5,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          0,
+          1,
+          {
+            "bytes": ""
+          },
+          0,
+          {
+            "bytes": ""
+          },
+          []
+        ],
+        {
+          "bytes": "79b96e0472ec2bb5021750a6cf02de4152e467c11de63b136f5f053f575318d4c458d1f7c3698d3b2440b486adaea379f57d44a4db771b0c038241b65aa172ec"
+        }
+      ],
+      "cbor_hex": "8305875820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4000140004080584079b96e0472ec2bb5021750a6cf02de4152e467c11de63b136f5f053f575318d4c458d1f7c3698d3b2440b486adaea379f57d44a4db771b0c038241b65aa172ec"
+    },
+    {
+      "name": "member_rejection",
+      "semantic_id": "5432b4862867e61c7b5a49ea2cf3e537f7e104e28f8bb1f1e68a666b7fb2d6db",
+      "encoded_bytes": 175,
+      "wire": [
+        5,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          1,
+          1,
+          {
+            "bytes": "f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42"
+          },
+          3,
+          {
+            "bytes": "bc0329258568136d495cf9611b22ce24a48e8d836f7602d4f90c6b9d63bf1d12"
+          },
+          []
+        ],
+        {
+          "bytes": "81032d98d6769fdc8fbdb73112aad9588c37c4314cbd16762bfa89a4db80e4e67c04536aae0ef35ede527fd6a4f401e85e8250d7c829fdc95b77a7fdb1daf602"
+        }
+      ],
+      "cbor_hex": "8305875820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec401015820f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42035820bc0329258568136d495cf9611b22ce24a48e8d836f7602d4f90c6b9d63bf1d1280584081032d98d6769fdc8fbdb73112aad9588c37c4314cbd16762bfa89a4db80e4e67c04536aae0ef35ede527fd6a4f401e85e8250d7c829fdc95b77a7fdb1daf602"
+    }
+  ],
+  "valid_variants": [
+    {
+      "name": "candidate_box_variant",
+      "semantic_id": "bc0329258568136d495cf9611b22ce24a48e8d836f7602d4f90c6b9d63bf1d12",
+      "encoded_bytes": 853,
+      "wire": [
+        3,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          [
+            {
+              "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+            },
+            0,
+            [
+              [
+                [
+                  {
+                    "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                  },
+                  0,
+                  {
+                    "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+                  },
+                  {
+                    "bytes": "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+                  }
+                ],
+                [
+                  1,
+                  {
+                    "bytes": "0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d5"
+                  },
+                  {
+                    "bytes": "aabbccdd"
+                  },
+                  [
+                    2147483696,
+                    2147483648,
+                    2147483648,
+                    2147483650
+                  ]
+                ]
+              ],
+              [
+                [
+                  {
+                    "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+                  },
+                  1,
+                  {
+                    "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+                  },
+                  {
+                    "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+                  }
+                ],
+                [
+                  1,
+                  {
+                    "bytes": "0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc"
+                  },
+                  {
+                    "bytes": "c0ffee00"
+                  },
+                  [
+                    2147483696,
+                    2147483648,
+                    2147483648,
+                    2147483650
+                  ]
+                ]
+              ]
+            ],
+            [
+              8,
+              8,
+              16384,
+              4096
+            ],
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0
+            ]
+          ],
+          [
+            {
+              "bytes": "ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e8702315785616"
+            },
+            {
+              "bytes": "b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b3"
+            }
+          ]
+        ],
+        [
+          {
+            "bytes": "028888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"
+          },
+          {
+            "bytes": "029999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+          }
+        ],
+        {
+          "bytes": "60e0ce261cb9182eb8d240a5baab1379d0e08e66bf619cee6a46a37a34e9fcdeab0c60aa476292de489a9efdd0e8109a34ef0bfcd7472637e2eebef1935a18ed"
+        }
+      ],
+      "cbor_hex": "8403835820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4865820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4008282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec400582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817985820c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee58401584e0488b21e040203040580000002444444444444444444444444444444444444444444444444444444444444444402352bbf4a4cdd12564f93fa332ce333301d9ad40271f8107181340aef25be59d544aabbccdd841a800000301a800000001a800000001a8000000282845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe48401584e0488b21e045566778880000002555555555555555555555555555555555555555555555555555555555555555503421f5fc9a21065445c96fdb91c0c1e2f2431741c72713b4b99ddcb316f31e9fc44c0ffee00841a800000301a800000001a800000001a80000002840808194000191000830002048100825820ba6da02ee80bdc3305f48369ea95c0392634ecc5a6a6ff6d97e87023157856165820b132b471795aee1a231cb473e4f6e10800f6962147f9c1413960d37121e165b38258630288888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888885863029999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999584060e0ce261cb9182eb8d240a5baab1379d0e08e66bf619cee6a46a37a34e9fcdeab0c60aa476292de489a9efdd0e8109a34ef0bfcd7472637e2eebef1935a18ed"
+    },
+    {
+      "name": "claim_signature_variant",
+      "semantic_id": "f44f98bf7cf30d37c897900bf6e0ccf19d3d2708029d3b54f80b89731c055c42",
+      "encoded_bytes": 304,
+      "wire": [
+        1,
+        [
+          {
+            "bytes": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4"
+          },
+          1,
+          {
+            "bytes": "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+          },
+          {
+            "bytes": "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4"
+          }
+        ],
+        {
+          "bytes": "e1d60cc5054e0b8bdc72227367c61da4d7fc8c61dde16115e1afddd5750ea1fd9f23630c28c4d2450ba6b8d924b2624bddafe612bba5cba0ed1cee332926ca69"
+        },
+        {
+          "bytes": "1a51b6e19edc4b164c55daee139fc414ec468b86e2c7081a95416a2f8609ca3c57f265b8a62030ecf3944ab40f2413c04ae04f704719d7684e2218c764d9dbd7"
+        },
+        {
+          "bytes": "2ffca271f1a900cf8c36cc909ee7ea1b73f4de0a43df7c00ae5182909336ef2a502946470639f0a4b760b23a00a6a2cec8095f34c07d2cc60cf1f5651cb3085e"
+        }
+      ],
+      "cbor_hex": "8501845820e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4015820e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1358202f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe45840e1d60cc5054e0b8bdc72227367c61da4d7fc8c61dde16115e1afddd5750ea1fd9f23630c28c4d2450ba6b8d924b2624bddafe612bba5cba0ed1cee332926ca6958401a51b6e19edc4b164c55daee139fc414ec468b86e2c7081a95416a2f8609ca3c57f265b8a62030ecf3944ab40f2413c04ae04f704719d7684e2218c764d9dbd758402ffca271f1a900cf8c36cc909ee7ea1b73f4de0a43df7c00ae5182909336ef2a502946470639f0a4b760b23a00a6a2cec8095f34c07d2cc60cf1f5651cb3085e"
+    }
+  ],
+  "private_invitation": {
+    "value": [
+      [
+        0,
+        [
+          {
+            "bytes": "ba8e293e9e5c187d740563490fc488612b5e0f546b3ba548a67e2d3c4167f8fd"
+          },
+          {
+            "bytes": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          [
+            0,
+            {
+              "bytes": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
+            },
+            {
+              "bytes": ""
+            }
+          ],
+          "HD P2WSH formation fixture",
+          [
+            "wss://formation.example.test"
+          ],
+          [
+            "wss://wallet.example.test"
+          ],
+          {
+            "bytes": "707750407777e2fe24f118a44fcc61cdff44eec649941586187926573c058f66"
+          },
+          2,
+          2,
+          {
+            "bytes": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          },
+          [
+            {
+              "bytes": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+            }
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            1,
+            2,
+            1024
+          ],
+          [
+            0,
+            2,
+            4
+          ],
+          1
+        ],
+        {
+          "bytes": "3cb1a03e4f20f5a7b8d9e46e3ec2288adeb980e2c7e866833eaeba4931afabd266373842bfc3d36a5534416e60535c5b0f3af0f113e5299ba29ff15bf618f802"
+        }
+      ],
+      1,
+      {
+        "bytes": "0000000000000000000000000000000000000000000000000000000000000003"
+      },
+      {
+        "bytes": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      }
+    ],
+    "cbor_hex": "848300905820ba8e293e9e5c187d740563490fc488612b5e0f546b3ba548a67e2d3c4167f8fd5820222222222222222222222222222222222222222222222222222222222222222283005820000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f40781a484420503257534820666f726d6174696f6e206669787475726581781c7773733a2f2f666f726d6174696f6e2e6578616d706c652e746573748178197773733a2f2f77616c6c65742e6578616d706c652e746573745820707750407777e2fe24f118a44fcc61cdff44eec649941586187926573c058f660202582079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798815820f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f981008100830102190400830002040158403cb1a03e4f20f5a7b8d9e46e3ec2288adeb980e2c7e866833eaeba4931afabd266373842bfc3d36a5534416e60535c5b0f3af0f113e5299ba29ff15bf618f80201582000000000000000000000000000000000000000000000000000000000000000035820b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "encoded_bytes": 451
+  },
+  "transport_derivation": {
+    "setup_id": "e3522ea96b2efd34c9389d4185e7ff155b6299ad57fd1958fb79e30886aafec4",
+    "formation_secret": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "prk": "bfa3cd725000be4cb17b90454b31fc71101e786c9d81d71d4e6bece6b45f857e",
+    "transport_root": "44e9137e91b391221b3cc43ac6065d82d7f7151af339a35b6e0bb2437734c9a8",
+    "control_root": "d6a33d60bce90aef04ed088923a1aa4f6a76d15d2fda2d5019fe4af6204c48e2"
+  }
+}

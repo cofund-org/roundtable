@@ -1,0 +1,37 @@
+[info]
+relay_url = "ws://127.0.0.1:__PORT__/"
+name = "MDK Roundtable authenticated relay A"
+description = "Local stored-carrier qualification for Roundtable delivery-v2."
+
+[database]
+engine = "sqlite"
+data_directory = "__DATA_PATH__"
+in_memory = false
+min_conn = 1
+max_conn = 2
+
+[network]
+address = "127.0.0.1"
+port = __PORT__
+ping_interval = 300
+
+[options]
+reject_future_seconds = 1800
+
+[limits]
+subscriptions_per_min = 0
+limit_scrapers = false
+event_persist_buffer = 16
+broadcast_buffer = 16
+
+# NIP-42 is connection-scoped. nip42_dms additionally binds delivery of a
+# stored kind-1059 event to either its author or the first `p` recipient.
+[authorization]
+nip42_auth = true
+nip42_dms = true
+
+[verified_users]
+mode = "disabled"
+
+[pay_to_relay]
+enabled = false

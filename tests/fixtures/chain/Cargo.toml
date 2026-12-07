@@ -1,0 +1,19 @@
+[package]
+name = "roundtable-chain-fixture"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Start a pinned bitcoind and electrs for chain-backed tests"
+repository = "https://github.com/Strata-Labs/bitcoin-mdk"
+license = "MIT OR Apache-2.0"
+
+# Test support. Never a dependency of a shipping crate.
+publish = false
+
+[dependencies]
+# Pinned to what the existing ceremony harness already uses, so two harnesses
+# in one repository cannot disagree about what a regtest node is.
+bdk_bitcoind_rpc = "=0.22.0"
+
+[dev-dependencies]
+bdk_bitcoind_rpc = "=0.22.0"

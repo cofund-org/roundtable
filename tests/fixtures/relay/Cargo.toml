@@ -1,0 +1,13 @@
+[package]
+name = "roundtable-relay-fixture"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Start the pinned nostr-rs-relay for relay-backed tests"
+repository = "https://github.com/Strata-Labs/bitcoin-mdk"
+license = "MIT OR Apache-2.0"
+
+# Test support. Never a dependency of a shipping crate.
+publish = false
+
+[dependencies]

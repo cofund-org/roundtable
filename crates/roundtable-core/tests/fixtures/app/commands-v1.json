@@ -1,0 +1,182 @@
+[
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"1\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"λ😀\\n\\u0000\\\"\\\\ \",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"0\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "4e5ec918c30ffc565b6b07d561dfc3c6bdafe4edf4b02d30bdba1d298e52f1c3",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"1\",\"request\":\"4e5ec918c30ffc565b6b07d561dfc3c6bdafe4edf4b02d30bdba1d298e52f1c3\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"NotStarted\",\"signed\":null},\"failure\":{\"reason\":\"Busy\",\"stage\":\"Command\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"2\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PrepareReplacement\":{\"parent_txid\":\"abababababababababababababababababababababababababababababababab\",\"recipient\":\"r\",\"amount_sat\":\"9007199254740993\",\"fee_rate_sat_per_vb\":\"18446744073709551615\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "c92076dec10ddd87f192f814df631411ccd12fe43d39cb125585f764534f4a00",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"2\",\"request\":\"c92076dec10ddd87f192f814df631411ccd12fe43d39cb125585f764534f4a00\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":null},\"failure\":{\"reason\":\"EvidenceChanged\",\"stage\":\"SyncWallet\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"3\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":\"Decline\",\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "31535e3abece12c0c9736257e8babe082f83327489a294357eb9596eb488d163",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"3\",\"request\":\"31535e3abece12c0c9736257e8babe082f83327489a294357eb9596eb488d163\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"NotStarted\",\"signed\":null},\"failure\":{\"reason\":\"BackendUnavailable\",\"stage\":\"WalletOpen\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"4\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Resume\":{\"endpoint\":\"e\",\"acknowledgement\":null}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "3029f85f1bb59c5e083d5d63cefe154d2752c008aa737a2e0b2b6c91e714a9e4",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"4\",\"request\":\"3029f85f1bb59c5e083d5d63cefe154d2752c008aa737a2e0b2b6c91e714a9e4\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":null},\"failure\":{\"reason\":\"TimedOut\",\"stage\":\"ReservedInputs\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"5\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Approve\":{\"endpoint\":\"e\",\"acknowledgement\":\"\\b\\t\\n\\f\\r\\u001f\"}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "46bd4e9ec27543459ada684ada9801abf4f96fbbe608b25fe42541b9e0e8f408",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"5\",\"request\":\"46bd4e9ec27543459ada684ada9801abf4f96fbbe608b25fe42541b9e0e8f408\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":null},\"failure\":{\"reason\":\"Canceled\",\"stage\":\"BuildCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"6\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Republish\":{\"txid\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}},\"review\":null}}}",
+    "digest": "b088f25de6b4525e61b9ab7c6d6baa429bd6509947ac21a1d53acc0a7ec8fceb",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"6\",\"request\":\"b088f25de6b4525e61b9ab7c6d6baa429bd6509947ac21a1d53acc0a7ec8fceb\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":null},\"failure\":{\"reason\":\"InvalidPayment\",\"stage\":\"CommitCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"7\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"λ😀\\n\\u0000\\\"\\\\ \",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"0\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "89fb18563b2a44c23366301a13e115fdc92b76bd8a21b1243e7d80a1214f3584",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"7\",\"request\":\"89fb18563b2a44c23366301a13e115fdc92b76bd8a21b1243e7d80a1214f3584\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"Completed\",\"signed\":null},\"failure\":{\"reason\":\"InsufficientFunds\",\"stage\":\"ReviewPayment\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"8\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PrepareReplacement\":{\"parent_txid\":\"abababababababababababababababababababababababababababababababab\",\"recipient\":\"r\",\"amount_sat\":\"9007199254740993\",\"fee_rate_sat_per_vb\":\"18446744073709551615\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "438d974a56fae15318c80d05e56f0d638ac417f0fa88bb048dc0eb345df7e528",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"8\",\"request\":\"438d974a56fae15318c80d05e56f0d638ac417f0fa88bb048dc0eb345df7e528\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":null},\"failure\":{\"reason\":\"StorageUnavailable\",\"stage\":\"PaymentProjection\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"9\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":\"Decline\",\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "f0520e063b80d96bdad68f2d31e929a9be8d27b243593ef70d91b943917a426d",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"9\",\"request\":\"f0520e063b80d96bdad68f2d31e929a9be8d27b243593ef70d91b943917a426d\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"Completed\",\"signed\":null},\"failure\":{\"reason\":\"SigningDataChecking\",\"stage\":\"ProjectMotions\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"10\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Resume\":{\"endpoint\":\"e\",\"acknowledgement\":null}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "d62c04ac8107cc0094358a4573e1c26e247c3e449f22bad6b59a2f23768d84fa",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"10\",\"request\":\"d62c04ac8107cc0094358a4573e1c26e247c3e449f22bad6b59a2f23768d84fa\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":false},\"failure\":{\"reason\":\"SigningDataInsufficient\",\"stage\":\"Review\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"11\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Approve\":{\"endpoint\":\"e\",\"acknowledgement\":\"\\b\\t\\n\\f\\r\\u001f\"}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "1b4cf9fe6963c2be918bc51f158e64775980cfd20b3e1302ee682e06781f5982",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"11\",\"request\":\"1b4cf9fe6963c2be918bc51f158e64775980cfd20b3e1302ee682e06781f5982\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"NotStarted\",\"signed\":false},\"failure\":{\"reason\":\"SigningEvidenceUnavailable\",\"stage\":\"Approve\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"12\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Republish\":{\"txid\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}},\"review\":null}}}",
+    "digest": "9fe04ea5ae9a6cea70989b3401e6d3790fe5543026dbcc5fe24a478d358b3df8",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"12\",\"request\":\"9fe04ea5ae9a6cea70989b3401e6d3790fe5543026dbcc5fe24a478d358b3df8\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":false},\"failure\":{\"reason\":\"ChainUnavailable\",\"stage\":\"Musig2\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"13\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"λ😀\\n\\u0000\\\"\\\\ \",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"0\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "936a3c9b0079c149d3f4cea11db57a9efedde9c3d76de46f02e295a813e01ebc",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"13\",\"request\":\"936a3c9b0079c149d3f4cea11db57a9efedde9c3d76de46f02e295a813e01ebc\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":false},\"failure\":{\"reason\":\"CapacityUnavailable\",\"stage\":\"Frost\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"14\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PrepareReplacement\":{\"parent_txid\":\"abababababababababababababababababababababababababababababababab\",\"recipient\":\"r\",\"amount_sat\":\"9007199254740993\",\"fee_rate_sat_per_vb\":\"18446744073709551615\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "342012e933e5b0ebe7d7fcf40f89ccb81f078c3579a661569c18a3bcef203234",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"14\",\"request\":\"342012e933e5b0ebe7d7fcf40f89ccb81f078c3579a661569c18a3bcef203234\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":false},\"failure\":{\"reason\":\"SigningRecoveryRequired\",\"stage\":\"Unknown\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"15\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":\"Decline\",\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "2bd5a4d94c550bf080ca0948b1cf15fbe9baee724aefff173b0ee99453db324e",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"15\",\"request\":\"2bd5a4d94c550bf080ca0948b1cf15fbe9baee724aefff173b0ee99453db324e\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":false},\"failure\":{\"reason\":\"SigningPolicyChanging\",\"stage\":\"Command\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"16\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Resume\":{\"endpoint\":\"e\",\"acknowledgement\":null}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "b579c3aa67db17f0be982f95ba30133711ddf56502d4c3ee92a3161486e4d22c",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"16\",\"request\":\"b579c3aa67db17f0be982f95ba30133711ddf56502d4c3ee92a3161486e4d22c\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":false},\"failure\":{\"reason\":\"SigningRouteBlocked\",\"stage\":\"SyncWallet\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"17\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Approve\":{\"endpoint\":\"e\",\"acknowledgement\":\"\\b\\t\\n\\f\\r\\u001f\"}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "565cd2ae747e9fcd593c14d6a0ae8387dd34ac6aadca3d9eeca38a1e92064283",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"17\",\"request\":\"565cd2ae747e9fcd593c14d6a0ae8387dd34ac6aadca3d9eeca38a1e92064283\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"Completed\",\"signed\":false},\"failure\":{\"reason\":\"Unknown\",\"stage\":\"WalletOpen\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Republish\":{\"txid\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}},\"review\":null}}}",
+    "digest": "f6bd37d8cad46059a9ac9cf70973aef334c338128af710fd57ff49af1e95265a",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"18\",\"request\":\"f6bd37d8cad46059a9ac9cf70973aef334c338128af710fd57ff49af1e95265a\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":false},\"failure\":{\"reason\":\"Busy\",\"stage\":\"ReservedInputs\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"19\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"λ😀\\n\\u0000\\\"\\\\ \",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"0\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "7f3b8bd6114953f0a220bb3b58c48f4ec59fad410c39b3cc1cec7ee027ae30c6",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"19\",\"request\":\"7f3b8bd6114953f0a220bb3b58c48f4ec59fad410c39b3cc1cec7ee027ae30c6\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"NotStarted\",\"signed\":true},\"failure\":{\"reason\":\"EvidenceChanged\",\"stage\":\"BuildCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"20\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PrepareReplacement\":{\"parent_txid\":\"abababababababababababababababababababababababababababababababab\",\"recipient\":\"r\",\"amount_sat\":\"9007199254740993\",\"fee_rate_sat_per_vb\":\"18446744073709551615\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "3ba17e9233df1a8f9e72595ae3a6ea57833d20ded7af02d45bed510c15953431",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"20\",\"request\":\"3ba17e9233df1a8f9e72595ae3a6ea57833d20ded7af02d45bed510c15953431\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":true},\"failure\":{\"reason\":\"BackendUnavailable\",\"stage\":\"CommitCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"21\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":\"Decline\",\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "754d4aea83fd6b32a80e78eb07af9d7816f4784cbf477f355e1dd82078cf1cff",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"21\",\"request\":\"754d4aea83fd6b32a80e78eb07af9d7816f4784cbf477f355e1dd82078cf1cff\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"NotStarted\",\"signed\":true},\"failure\":{\"reason\":\"TimedOut\",\"stage\":\"ReviewPayment\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"22\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Resume\":{\"endpoint\":\"e\",\"acknowledgement\":null}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "4129cb71cfec49d37de48a73db9b6c34453edc5d7908b4e9ec31b9b9461059ba",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"22\",\"request\":\"4129cb71cfec49d37de48a73db9b6c34453edc5d7908b4e9ec31b9b9461059ba\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":true},\"failure\":{\"reason\":\"Canceled\",\"stage\":\"PaymentProjection\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"23\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Approve\":{\"endpoint\":\"e\",\"acknowledgement\":\"\\b\\t\\n\\f\\r\\u001f\"}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "7c9392f6f9c3397730e6143986bd1d7afa127c3c78f20d53a9290063318b0d64",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"23\",\"request\":\"7c9392f6f9c3397730e6143986bd1d7afa127c3c78f20d53a9290063318b0d64\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":true},\"failure\":{\"reason\":\"InvalidPayment\",\"stage\":\"ProjectMotions\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"24\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Republish\":{\"txid\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}},\"review\":null}}}",
+    "digest": "a5b6d823d4e2a6d1d1b9489837b3dcbc9a573567ab551eab2a6a0bcf2750f495",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"24\",\"request\":\"a5b6d823d4e2a6d1d1b9489837b3dcbc9a573567ab551eab2a6a0bcf2750f495\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":true},\"failure\":{\"reason\":\"InsufficientFunds\",\"stage\":\"Review\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"25\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"λ😀\\n\\u0000\\\"\\\\ \",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"0\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "5386e64d4b905184c6bc5f2d289ddff28251ea013eb640e043662a790c388d00",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"25\",\"request\":\"5386e64d4b905184c6bc5f2d289ddff28251ea013eb640e043662a790c388d00\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"Completed\",\"signed\":true},\"failure\":{\"reason\":\"StorageUnavailable\",\"stage\":\"Approve\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"26\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PrepareReplacement\":{\"parent_txid\":\"abababababababababababababababababababababababababababababababab\",\"recipient\":\"r\",\"amount_sat\":\"9007199254740993\",\"fee_rate_sat_per_vb\":\"18446744073709551615\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "f7b7a22c6b524593c4fede4f069261efbe38f8e756ae3b04acf768dc7223cb39",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"26\",\"request\":\"f7b7a22c6b524593c4fede4f069261efbe38f8e756ae3b04acf768dc7223cb39\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":true},\"failure\":{\"reason\":\"SigningDataChecking\",\"stage\":\"Musig2\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"27\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":\"Decline\",\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "fffadee1862d7c625609be7f82db8e36929a174d1bf737231d06cbba3bf9d463",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"27\",\"request\":\"fffadee1862d7c625609be7f82db8e36929a174d1bf737231d06cbba3bf9d463\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"Completed\",\"signed\":true},\"failure\":{\"reason\":\"SigningDataInsufficient\",\"stage\":\"Frost\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"28\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Resume\":{\"endpoint\":\"e\",\"acknowledgement\":null}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "43e56e706a54a0d4c5e952c6909cbbf3a06b510990dd707419fba7fb63d04773",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"28\",\"request\":\"43e56e706a54a0d4c5e952c6909cbbf3a06b510990dd707419fba7fb63d04773\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":null},\"failure\":{\"reason\":\"SigningEvidenceUnavailable\",\"stage\":\"Unknown\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"29\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Approve\":{\"endpoint\":\"e\",\"acknowledgement\":\"\\b\\t\\n\\f\\r\\u001f\"}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "d2cb5328b5c637be925c8203bce285f7a88ecaa0f5db45555bb93f5aa70fe284",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"29\",\"request\":\"d2cb5328b5c637be925c8203bce285f7a88ecaa0f5db45555bb93f5aa70fe284\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"NotStarted\",\"signed\":null},\"failure\":{\"reason\":\"ChainUnavailable\",\"stage\":\"Command\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"30\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Republish\":{\"txid\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}},\"review\":null}}}",
+    "digest": "633eb049f9946aa45215639611542aa2d26ec6a5a6b0bac0a107bb2482c38c3a",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"30\",\"request\":\"633eb049f9946aa45215639611542aa2d26ec6a5a6b0bac0a107bb2482c38c3a\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"NotStarted\",\"signed\":null},\"failure\":{\"reason\":\"CapacityUnavailable\",\"stage\":\"SyncWallet\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"31\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PreparePayment\":{\"recipient\":\"λ😀\\n\\u0000\\\"\\\\ \",\"amount_sat\":\"18446744073709551615\",\"fee_rate_sat_per_vb\":\"0\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "24d3a3e0c9a13d64f86c050da94444a66066d812b61fe91ad66a3ffaa0c3afef",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"31\",\"request\":\"24d3a3e0c9a13d64f86c050da94444a66066d812b61fe91ad66a3ffaa0c3afef\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":null},\"failure\":{\"reason\":\"SigningRecoveryRequired\",\"stage\":\"WalletOpen\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"32\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"PrepareReplacement\":{\"parent_txid\":\"abababababababababababababababababababababababababababababababab\",\"recipient\":\"r\",\"amount_sat\":\"9007199254740993\",\"fee_rate_sat_per_vb\":\"18446744073709551615\",\"endpoint\":\"wss://example\"}},\"review\":null}}}",
+    "digest": "19c6ff3c29a416bd0329cdf3acfabfa509528d18efc8fd7c1acb310a12c03256",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"32\",\"request\":\"19c6ff3c29a416bd0329cdf3acfabfa509528d18efc8fd7c1acb310a12c03256\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"MayHaveStarted\",\"signed\":null},\"failure\":{\"reason\":\"SigningPolicyChanging\",\"stage\":\"ReservedInputs\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"33\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":\"Decline\",\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "f7f3e4457a1eb0816e2950d79c9f1243e377db867f2756b963077ab75532a47e",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"33\",\"request\":\"f7f3e4457a1eb0816e2950d79c9f1243e377db867f2756b963077ab75532a47e\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"MayHaveStarted\",\"signed\":null},\"failure\":{\"reason\":\"SigningRouteBlocked\",\"stage\":\"BuildCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"34\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Resume\":{\"endpoint\":\"e\",\"acknowledgement\":null}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "30c31beb5625ebbd462812b930848702a3770985cc46711ff885bb279796aad6",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"34\",\"request\":\"30c31beb5625ebbd462812b930848702a3770985cc46711ff885bb279796aad6\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NotFound\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":null},\"failure\":{\"reason\":\"Unknown\",\"stage\":\"CommitCandidate\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"35\",\"body\":{\"Execute\":{\"operation_id\":\"op\\u0000exact\",\"command\":{\"Approve\":{\"endpoint\":\"e\",\"acknowledgement\":\"\\b\\t\\n\\f\\r\\u001f\"}},\"review\":\"1212121212121212121212121212121212121212121212121212121212121212\"}}}",
+    "digest": "fd72555d1378aa19b1ff25f7f3443d8fa642c1e1c19398dc9824ffbb33978571",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"35\",\"request\":\"fd72555d1378aa19b1ff25f7f3443d8fa642c1e1c19398dc9824ffbb33978571\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"Completed\",\"txid\":\"abababababababababababababababababababababababababababababababab\",\"refresh_pending\":true,\"execution_generation\":\"18446744073709551615\",\"invocation\":\"Completed\",\"signed\":null},\"failure\":{\"reason\":\"Busy\",\"stage\":\"ReviewPayment\"}}}}"
+  },
+  {
+    "request": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"36\",\"body\":{\"Outcome\":{\"operation_id\":\"op\\u0000exact\"}}}",
+    "digest": "4241ebd4f0ada510e642e8dfc3cdbc85730fbab1e2822a9e5b7a479800f055d4",
+    "response": "{\"version\":1,\"channel\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"message\":\"36\",\"request\":\"4241ebd4f0ada510e642e8dfc3cdbc85730fbab1e2822a9e5b7a479800f055d4\",\"body\":{\"Command\":{\"outcome\":{\"operation_id\":\"op\\u0000exact\",\"status\":\"NeedsReconcile\",\"txid\":null,\"refresh_pending\":false,\"execution_generation\":null,\"invocation\":\"Completed\",\"signed\":null},\"failure\":null}}}"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "invitation-zero",
+    "request": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"1\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"action\":{\"WriteInvitation\":{\"seat\":0}},\"now\":\"18446744073709551615\"}}}",
+    "response": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"1\",\"request\":\"70db456dd52d3233a2580a41532fcf0dd04cb7dff543fe9efd935b8e748a55f8\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"result\":\"Saved\"}}}",
+    "digest": "70db456dd52d3233a2580a41532fcf0dd04cb7dff543fe9efd935b8e748a55f8"
+  },
+  {
+    "name": "invitation-max",
+    "request": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"2\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"action\":{\"WriteInvitation\":{\"seat\":255}},\"now\":\"18446744073709551615\"}}}",
+    "response": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"2\",\"request\":\"d37673cdbf71105d5b2342a74ddac709f3e0e75d5f5692d4f25c3f6928030f14\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"result\":\"Saved\"}}}",
+    "digest": "d37673cdbf71105d5b2342a74ddac709f3e0e75d5f5692d4f25c3f6928030f14"
+  },
+  {
+    "name": "export",
+    "request": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"3\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"action\":\"ExportRecovery\",\"now\":\"18446744073709551615\"}}}",
+    "response": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"3\",\"request\":\"24c6c4f23556ec94c199d03666e9de5ffc3cbb1cfe4433450bc52c6d779a65f4\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"result\":\"Saved\"}}}",
+    "digest": "24c6c4f23556ec94c199d03666e9de5ffc3cbb1cfe4433450bc52c6d779a65f4"
+  },
+  {
+    "name": "verify",
+    "request": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"4\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"action\":\"VerifyRecovery\",\"now\":\"18446744073709551615\"}}}",
+    "response": "{\"version\":3,\"channel\":\"3434343434343434343434343434343434343434343434343434343434343434\",\"message\":\"4\",\"request\":\"6fb9b5ec02f7acfc536157efae106f60452167f43a37a638e75401fed53f23ec\",\"body\":{\"Archive\":{\"file\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"result\":{\"Verified\":{\"snapshot\":{\"storage_pending\":true,\"table_name\":\"field-2-1-λ\\\\\\\"\\n\",\"initial_member_name\":null,\"member_seats\":[],\"formation\":{\"frost\":null,\"stage\":\"CertifiedHandoff\",\"claimed_seats\":4294967286,\"complete_roster\":true,\"approvals\":null,\"own_join_saved\":true,\"own_approval_saved\":false,\"candidate_id\":null,\"can_approve\":false,\"can_reject\":true,\"policy_summary\":null,\"own_claim_id\":null,\"shareable_seats\":[],\"failure\":null,\"incompatibility\":null,\"replay_evidence_complete\":true,\"retained_artifacts\":4294967272,\"repair_generation\":\"9007199254741016\",\"repair_acknowledged\":\"9007199254741017\",\"delivery\":null},\"execution\":{\"relay_active\":true,\"service_eligible\":false,\"service_deadline_unix\":null,\"next_wake_unix\":null,\"retry_available\":true},\"revision\":\"9007199254741000\",\"phase\":\"Formed\",\"certified\":true,\"canceled_seat\":null,\"cancellation_id\":null,\"threshold\":4294967282,\"participant_count\":4294967281,\"wallet_kind\":\"ScriptMultisig\",\"my_slot\":4294967279,\"admitted_join_count\":4294967278,\"wallet_id\":\"field-17-1-λ\\\\\\\"\\n\",\"transport_kind\":65516,\"publisher_public\":\"field-19-1-λ\\\\\\\"\\n\",\"seal_public\":\"field-20-1-λ\\\\\\\"\\n\",\"publisher_roster\":[],\"draft_commitment\":null,\"external_descriptor_checksum\":null,\"internal_descriptor_checksum\":null,\"receive_address\":null,\"confirmed_balance_sat\":\"9007199254741019\",\"pending_balance_sat\":\"9007199254741020\",\"transactions\":[],\"relay_count\":4294967265,\"relays_down\":4294967264,\"relays_refused\":4294967263,\"relay_diagnostics\":[],\"owed_wraps\":4294967261,\"backend_health\":\"Unavailable\",\"work\":{\"formation\":false,\"publication\":true,\"broadcast\":false,\"retry_at\":null},\"relay_retry_at\":null,\"maintenance\":{\"policy_id\":\"field-1-38-λ\\\\\\\"\\n\",\"retained\":4294967255,\"pending_generations\":4294967254,\"next_action_at\":null,\"generated\":\"9007199254741035\",\"acknowledged\":\"9007199254741036\",\"expired\":\"9007199254741037\",\"receipts\":[]},\"publication_refused\":false,\"motions\":[]}}}}}}",
+    "digest": "6fb9b5ec02f7acfc536157efae106f60452167f43a37a638e75401fed53f23ec"
+  }
+]
