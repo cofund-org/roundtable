@@ -1,8 +1,43 @@
 # Research preview limits
 
-- The reference application runs in a browser with WebAssembly, workers, persistent origin storage and cross-origin isolation. Use a separate browser profile for each participant when testing on one computer.
-- Test on regtest or a supported test Signet. The browser stores software signing material. The web preview provides no hardware-backed protection for those secrets.
-- Relay history is shared storage subject to the retention and availability of the chosen relays. Electrum supplies the wallet's chain observations. The static origin supplies the code that executes in the browser.
-- Save the recovery words and the table recovery file according to the wallet's instructions. FROST verifies a readback of the exported file. Browser storage deletion can remove keys and local progress.
-- The nonce-use marker persists across ordinary reloads. Restoring an entire browser profile to an older snapshot can roll back the marker along with the wallet. Recovery and nonce-safety results must be interpreted for the particular interruption or restore tested.
-- Create, join and restore support the P2WSH HD, MuSig2 Tally and FROST Tally profiles. A table invitation or recovery archive that requests either retired threshold profile is rejected.
+RoundTable is a research preview intended for test funds. This page lists what the preview does not protect against and what it does not support. The [protocol](protocol.md), [Tally](tally.md) and [architecture](architecture.md) documents describe how it works.
+
+## Environment
+
+- The reference application runs in a browser with WebAssembly, workers, persistent origin storage and cross-origin isolation. The static origin supplies the code that executes in the browser.
+- Use a separate browser profile for each participant when testing on one computer.
+- One tab holds the wallet at a time. A second tab on the same profile waits until the first one closes.
+- The reference application accepts regtest, Signet and Mutinynet. Test on regtest or a supported test Signet.
+
+## Secrets
+
+- The browser stores software signing material. Each table's recovery words are kept as an unencrypted file in the origin's private storage. Nothing protects that file beyond the browser's separation of sites.
+- The table root, which keys a table's relay traffic, is also stored unencrypted in the table's local database. So are the formation secret and, on the founder's device, every seat's invitation secret.
+- The web preview provides no hardware-backed protection for those secrets and no hardware wallet support.
+- Browser storage deletion can remove keys and local progress.
+
+## Relays and chain data
+
+- Relay history is shared storage subject to the retention and availability of the chosen relays.
+- Electrum supplies the wallet's chain observations.
+- A MuSig2 or FROST member can sign only after every relay configured for the table has accepted that member's Tally checkpoint and returned it on a read. There is no quorum of relays. One unreachable relay blocks MuSig2 and FROST signing until it returns.
+
+## MuSig2 and FROST signing
+
+- A signing attempt that is interrupted after it has reserved its nonces cannot be resumed. The reserved nonces are given up, and that member cannot contribute to the same signing session again. The payment then needs a different signer group or a new session.
+- A signing attempt, including every input of the payment, must finish within one 30-second relay exchange.
+- The nonce-use marker persists across ordinary reloads and is stored outside each table's own folder, so a table restored or copied on its own does not carry it.
+- Restoring an entire browser profile to an older snapshot rolls back the marker along with the wallet. In that case protection against nonce reuse rests on the checkpoints held by the relays. Recovery and nonce-safety results must be interpreted for the particular interruption or restore tested.
+- Running two copies of the same member at once, for example the same profile cloned to two computers, is outside what Tally protects against.
+
+## Profiles and quorums
+
+- Create, join and restore support three profiles: P2WSH HD script multisig, MuSig2 Tally and FROST Tally. A table invitation or recovery archive that requests any other profile is rejected.
+- MuSig2 tables are n-of-n.
+- FROST tables are 2-of-2, 2-of-3 or 3-of-5. They can be created on regtest and on Signet networks, Mutinynet included, and on no other network.
+
+## Backup and restore
+
+- Save the recovery words and the table recovery file according to the wallet's instructions. Both are needed to restore.
+- FROST verifies a readback of the exported recovery file before the wallet activates.
+- Restore starts from an empty local history for that table. It does not import an earlier approval or nonce history.

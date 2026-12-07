@@ -1,8 +1,21 @@
 # RoundTable website
 
-Edit the landing page in [dist/index.html](dist/index.html) and the protocol pages in [dist/protocol/](dist/protocol/). The packager builds one static site for the docs and wallet. The [wallet source](../web/) builds separately and the website serves a pinned release at `/wallet/`.
+Edit the landing page in [dist/index.html](dist/index.html). The pages in [dist/protocol/](dist/protocol/) are built from sources, as described under Developer documentation. The packager builds one static site for the docs and wallet. The [wallet source](../web/) builds separately and the website serves a pinned release at `/wallet/`.
 
 The Formation and Spending sequences are authored in [build-protocol-diagrams.mjs](scripts/build-protocol-diagrams.mjs). After editing the steps, run `node website/scripts/build-protocol-diagrams.mjs` from the repository root to update the home page.
+
+## Developer documentation
+
+The developer pages under `/protocol/` are built from the repository's own documentation, so edit the source and rebuild. Run the scripts from the repository root.
+
+| Page | Source | Rebuild with |
+| --- | --- | --- |
+| `protocol.html`, `tally.html`, `architecture.html`, `preview-limits.html` | [docs/](../docs/) | `node website/scripts/build-docs.mjs` |
+| `technical.html` | [build-technical-profile.mjs](scripts/build-technical-profile.mjs), a summary of `docs/` | `node website/scripts/build-technical-profile.mjs` |
+
+The tests fail when a committed page no longer matches its source, or when a documentation link has no target. The builder supports the Markdown the documents use: headings, paragraphs, lists, tables, code blocks, links between the four documents, and two kinds of Mermaid diagram. A sequence diagram is drawn with one column per participant, and repeated as a table for narrow screens. A flowchart becomes boxes of grouped components and a list of their connections, so every node must sit inside a `subgraph`.
+
+`/protocol/` itself redirects to the technical profile. The interactive protocol book that used to live there described the September 2026 implementation and was removed; it is in the Git history.
 
 ## Test and package
 

@@ -149,12 +149,12 @@
   .use-diagram{padding:12px}
   .use-outcome span,.nonce-strip span{font-size:12px}
 }
-@media(max-width:350px){
+@media(max-width:520px){
   #rt-website-concept .rt-nav{display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:0;min-height:78px}
   #rt-website-concept .rt-logo{grid-column:1}
-  #rt-website-concept .rt-links{grid-column:1 / -1;gap:16px}
+  #rt-website-concept .rt-links{grid-column:1 / -1;gap:clamp(6px,2vw,12px)}
   #rt-website-concept .rt-links>a{padding-block:5px}
-  #rt-website-concept .rt-theme{position:absolute;top:1px;right:var(--rt-gutter)}
+  #rt-website-concept .rt-theme{margin-inline-start:auto}
 }
 
 .formation-key-label, .institution-signers legend {

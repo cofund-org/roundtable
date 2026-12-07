@@ -3,10 +3,12 @@ on:
   push:
     paths:
       - 'website/**'
+      - 'docs/**'
       - '.github/workflows/website.yml'
   pull_request:
     paths:
       - 'website/**'
+      - 'docs/**'
       - '.github/workflows/website.yml'
 permissions:
   contents: read

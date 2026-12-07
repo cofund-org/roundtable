@@ -1,4 +1,4 @@
-:is(#rt-protocol, #rt-use-cases) {
+:is(#rt-protocol, #rt-use-cases, #rt-developers) {
   --surface: light-dark(#fffefa, #141317);
   --signal: light-dark(#5e43a8, #c3a8ff);
   --reading-top: clamp(108px, 14vh, 156px);
@@ -6,7 +6,7 @@
 }
 [data-section-scroll] { padding-inline: var(--rt-shell-inset); }
 /* Keep the footer in its own row so it stays in view at any reading length. */
-html[data-screen-deck] #rt-website-concept :is(#rt-protocol, #rt-use-cases) {
+html[data-screen-deck] #rt-website-concept :is(#rt-protocol, #rt-use-cases, #rt-developers) {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   padding-block: 0 var(--rt-footer-bottom);
@@ -17,11 +17,11 @@ html[data-screen-deck] [data-section-scroll] {
   padding-top: var(--reading-top);
   scroll-padding-top: 90px;
 }
-#rt-website-concept:is([data-active-screen="rt-protocol"], [data-active-screen="rt-use-cases"]) .rt-header { background: var(--rt-bg); }
+#rt-website-concept:is([data-active-screen="rt-protocol"], [data-active-screen="rt-use-cases"], [data-active-screen="rt-developers"]) .rt-header { background: var(--rt-bg); }
 :is(#rt-protocol, #rt-use-cases) [hidden] { display: none; }
-:is(#rt-protocol, #rt-use-cases) .rt-kicker { color: var(--rt-purple); }
+:is(#rt-protocol, #rt-use-cases, #rt-developers) .rt-kicker { color: var(--rt-purple); }
 .protocol-heading { display: flex; align-items: flex-start; gap: clamp(10px, 2.2vw, 32px); margin: 8px 0 clamp(20px, 3vh, 38px); }
-:is(#rt-protocol, #rt-use-cases) .protocol-heading h2 { margin: 0; min-width: 0; min-block-size: 2lh; font-size: clamp(30px, 3.5vw, 52px); line-height: 1.1; letter-spacing: -.045em; }
+:is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { margin: 0; min-width: 0; min-block-size: 2lh; font-size: clamp(30px, 3.5vw, 52px); line-height: 1.1; letter-spacing: -.045em; }
 .protocol-heading img { display: block; width: clamp(70px, 10vw, 144px); height: auto; flex: none; }
 .protocol-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--rt-rule); }
 :is(#rt-protocol, #rt-use-cases) button { border: 0; color: inherit; background: transparent; }
@@ -108,7 +108,7 @@ html[data-screen-deck] [data-section-scroll] {
 .message-arrow.local::after { left: 0; right: auto; top: auto; bottom: -4px; width: 6px; height: 6px; transform: rotate(-135deg); }
 .protocol-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
 .protocol-footer a:last-child:hover { color: var(--rt-purple); }
-:is(#rt-protocol, #rt-use-cases) :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+:is(#rt-protocol, #rt-use-cases, #rt-developers) :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 :is(#rt-protocol, #rt-use-cases) .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 800px) {
@@ -119,10 +119,10 @@ html[data-screen-deck] [data-section-scroll] {
 }
 @media (max-width: 680px) {
   #rt-protocol [role="tabpanel"] > figure { min-block-size: 24rem; }
-  :is(#rt-protocol, #rt-use-cases) { --reading-top: 94px; }
+  :is(#rt-protocol, #rt-use-cases, #rt-developers) { --reading-top: 94px; }
   .protocol-heading { gap: 8px; margin: 6px 0 20px; }
-  :is(#rt-protocol, #rt-use-cases) .protocol-heading h2 { max-width: 25ch; font-size: 28px; }
-  .protocol-heading br { display: none; }
+  :is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { max-width: 25ch; font-size: 28px; }
+  #rt-protocol .protocol-heading br { display: none; }
   .protocol-heading img { width: clamp(64px, 17vw, 95px); }
   .protocol-tabs { gap: 23px; }
   .protocol-panel { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 17px 0 13px; }
@@ -142,7 +142,8 @@ html[data-screen-deck] [data-section-scroll] {
   .flow-controls { margin-top: 12px; }
 }
 @media (max-width: 365px) {
-  :is(#rt-protocol, #rt-use-cases) { --reading-top: 85px; }
+  #developers-title br { display: none; }
+  :is(#rt-protocol, #rt-use-cases, #rt-developers) { --reading-top: 85px; }
 }
 
 .table-feed-drawing {
@@ -165,5 +166,47 @@ html[data-screen-deck] [data-section-scroll] {
   :is(#rt-protocol, #rt-use-cases) [role="tab"] { text-align: left; font-size: 13px; min-height: 44px; padding-block: 2px; }
 }
 @media (max-width: 480px) {
-  :is(#rt-protocol, #rt-use-cases) .protocol-heading h2 { min-block-size: 3lh; }
+  :is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { min-block-size: 3lh; }
+}
+
+/* Developer resources are ordinary links so the directory also works without JavaScript. */
+.developer-resources {
+  display: grid;
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: clamp(24px, 6vw, 104px);
+  margin-block: 0 clamp(18px, 3.5vh, 42px);
+  padding-top: clamp(18px, 3.5vh, 42px);
+  border-top: 1px solid var(--rt-rule);
+}
+.developer-resources .flow-reading p + p { margin-top: 12px; }
+#rt-developers .developer-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 9px 17px;
+  border-radius: 999px;
+  background: var(--rt-fg);
+  color: var(--rt-bg);
+  font-size: 14px;
+  font-weight: 550;
+}
+#rt-developers .developer-repo:hover { background: var(--signal); color: var(--surface); }
+.developer-guides h3 { margin: 0 0 5px; font-size: 19px; font-weight: 580; letter-spacing: -.03em; }
+#rt-developers .developer-guides a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 3px 12px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--rt-rule);
+}
+.developer-guides a strong { font-size: 16px; font-weight: 580; }
+.developer-guides a span { grid-column: 1; color: var(--rt-muted); font-size: 14px; line-height: 1.5; }
+.developer-guides a::after { content: '→' / ''; grid-area: 1 / 2; color: var(--rt-purple); }
+#rt-developers .developer-guides a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 680px) {
+  .developer-resources { grid-template-columns: 1fr; }
 }
