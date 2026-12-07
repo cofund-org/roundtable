@@ -8,6 +8,7 @@ export function initScreenDeck(doc = document) {
   const nav = doc.querySelector('.rt-screen-nav');
   if (!deck || !root || !nav || root.dataset.deckReady) return;
   const sections = [...deck.children].filter(el => el.tagName === 'SECTION');
+  const scrollers = sections.map(section => section.querySelector('[data-section-scroll]') || section);
   const buttons = [...nav.querySelectorAll('[data-screen-select]')];
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   let current = 0, lockedUntil = 0, touch = null;
@@ -53,6 +54,14 @@ export function initScreenDeck(doc = document) {
     }
     return false;
   }
+  // The footer sits outside the reading pane but scrolling over it should
+  // still advance the content before the deck changes sections.
+  function scrollFromFooter(target, delta) {
+    const scroller = scrollers[current];
+    if (!sections[current].contains(target) || scroller.contains(target) || !canScroll(scroller, Math.sign(delta))) return false;
+    scroller.scrollBy(0, delta);
+    return true;
+  }
   function sync(index) {
     current = index;
     sections.forEach((section, i) => { section.inert = i !== index; });
@@ -72,14 +81,14 @@ export function initScreenDeck(doc = document) {
       // Pointer navigation must not leave focus pinning the overlay open.
       if (leavingFocus || markerFocus) doc.activeElement.blur();
     } else if (target !== current && (leavingFocus || markerFocus)) buttons[target]?.focus({preventScroll:true});
-    if (target !== current || instant) sections[target].scrollTop = 0;
+    if (target !== current || instant) scrollers[target].scrollTop = 0;
     deck.toggleAttribute('data-instant', instant || reduced.matches);
     sections.forEach((section, i) => section.style.setProperty('--rt-section-y', `${(i - target) * 100}%`));
     sync(target);
     if (!instant) revealNavigation();
   }
   function openSection(index, event) {
-    if (index === current) sections[index].scrollTop = 0;
+    if (index === current) scrollers[index].scrollTop = 0;
     go(index, false, event.detail === 0 ? 'keyboard' : 'pointer');
   }
   buttons.forEach((button, i) => button.addEventListener('click', event => openSection(i, event)));
@@ -97,6 +106,7 @@ export function initScreenDeck(doc = document) {
     if (canScroll(event.target, Math.sign(event.deltaY))) return;
     event.preventDefault();
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? deck.clientHeight : 1);
+    if (scrollFromFooter(event.target, delta)) return;
     const direction = wheelIntent(delta, win.performance.now());
     if (direction) go(current + direction, false, 'pointer');
   }
@@ -115,7 +125,8 @@ export function initScreenDeck(doc = document) {
     if (Math.abs(touch.dy) < 10 || Math.abs(touch.dx) > Math.abs(touch.dy)) return;
     if (Math.abs(touch.dy) > 42) revealNavigation(false);
     if (canScroll(touch.target, -Math.sign(stepY))) return;
-    touch.vertical = true; event.preventDefault();
+    event.preventDefault();
+    if (!scrollFromFooter(touch.target, -stepY)) touch.vertical = true;
   }, {passive:false});
   deck.addEventListener('touchend', () => {
     const flick = touch && Math.abs(touch.dy) > 42 && Math.abs(touch.dy) > Math.abs(touch.dx);
@@ -136,10 +147,10 @@ export function initScreenDeck(doc = document) {
     if (canScroll(event.target, direction)) return;
     // Direct fragment visits can leave focus on the document. Route page and
     // arrow keys to the visible scrollable section before changing screens.
-    const section = sections[current];
-    if (!section.contains(event.target) && direction && canScroll(section, direction)) {
-      const distance = event.key.startsWith('Arrow') ? 40 : section.clientHeight;
-      section.scrollBy(0, direction * distance);
+    const scroller = scrollers[current];
+    if (!scroller.contains(event.target) && direction && canScroll(scroller, direction)) {
+      const distance = event.key.startsWith('Arrow') ? 40 : scroller.clientHeight;
+      scroller.scrollBy(0, direction * distance);
       event.preventDefault();
       return;
     }
