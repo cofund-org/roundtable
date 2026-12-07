@@ -1,7 +1,7 @@
 // Builds the technical profile: the short overview a wallet developer reads before the
 // reference documentation in docs/. It assumes the reader knows Bitcoin multisig and
 // explains only what RoundTable adds. Each section ends with links to the part of docs/
-// it summarises. When a fact changes, change it in docs/ first, then here, and run:
+// it summarizes. When a fact changes, change it in docs/ first, then here, and run:
 //
 //   node website/scripts/build-technical-profile.mjs
 import { writeFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ ${more(protocol(2))}</section>
 ${grid(['Type', 'Quorum', 'On chain'], [
   ['Script multisig', 'k-of-n, with 2 to 20 members', '<code>wsh(sortedmulti(k, …))</code>, spent with k ECDSA signatures'],
   ['MuSig2', 'n-of-n, with 2 to 20 members', 'A <code>tr()</code> key path over the BIP-327 aggregate key, spent with one Schnorr signature'],
-  ['FROST', '2-of-2, 2-of-3 or 3-of-5', 'A <code>tr()</code> key path over the group key, spent with one Schnorr signature. Signet and regtest only.'],
+  ['FROST', '2-of-2, 2-of-3 or 3-of-5', 'A <code>tr()</code> key path over the group key, spent with one Schnorr signature. Regtest and Signet networks only, Mutinynet included.'],
 ])}
 <p>Descriptors are never sent. Each wallet builds them from the keys in the configuration everyone approved, with <code>/0/*</code> for receiving and <code>/1/*</code> for change. For MuSig2 the aggregate key becomes a synthetic xpub as in BIP-328. FROST has no standard for that yet, so the chain code is a tagged hash of the group key, a rule specific to RoundTable.</p>
 ${more(protocol(4))}</section>

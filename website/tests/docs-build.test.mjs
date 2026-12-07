@@ -56,17 +56,32 @@ test('the Markdown subset renders as the documents rely on', () => {
       'sequenceDiagram',
       '    participant A as Alice',
       '    A->>B: Hello',
+      '    B-->>A: Reply',
+      '    Note over A,B: Both agree',
       '```',
+      'See `crates/roundtable/src/addressing.rs` and `ws://`.',
     ].join('\n'),
     'protocol',
   );
   assert.equal(title, 'Title');
   assert.deepEqual(sections.map((s) => s.id), ['section-7', 'the-problem']);
-  assert.ok(html.includes('<h3 id="section-7-4">'));
+  assert.ok(html.includes('<h3 id="section-7-4">7.4 FROST<a class="doc-anchor" href="#section-7-4"'));
+  assert.deepEqual(sections[0].children.map((c) => c.id), ['section-7-4']);
   assert.ok(html.includes('<a href="./tally.html#assumptions">Tally</a>'));
   assert.ok(html.includes('<code>a | b</code> with &lt;angle&gt; text.'));
   assert.ok(html.includes('<td><code>x|y</code></td><td><a href="https://example.org/">spec</a></td>'));
   assert.ok(html.includes('<ol start="5"><li>fifth</li><li>sixth</li></ol>'));
+  // A sequence diagram is drawn, one row per step, and repeated as a table for narrow screens.
+  assert.ok(html.includes('<div class="doc-seq-msg" data-dir="right" style="grid-row:1;grid-column:2/4"><span><b>1</b> Hello</span></div>'));
+  assert.ok(html.includes('<div class="doc-seq-msg" data-dir="left" data-dashed style="grid-row:2;grid-column:2/4"><span><b>2</b> Reply</span></div>'));
+  assert.ok(html.includes('<div class="doc-seq-note" style="grid-row:3;grid-column:1/5">Both agree</div>'));
   assert.ok(html.includes('<td>1</td><td>Alice</td><td>B</td><td>Hello</td>'));
+  // A path may wrap after a separator, and a URL scheme is left whole.
+  assert.ok(html.includes('<code>crates/<wbr>roundtable/<wbr>src/<wbr>addressing.rs</code>'));
+  assert.ok(html.includes('<code>ws://</code>'));
   assert.throws(() => renderMarkdown('# T\n[gone](missing.md)', 'protocol'), /cannot resolve/);
+  const flow = renderMarkdown('# T\n```mermaid\nflowchart LR\n  subgraph g["Group"]\n    a["First"]\n    b["Second"]\n  end\n  a <-->|"data"| b\n```', 'architecture').html;
+  assert.ok(flow.includes('<section><h4>Group</h4><ul><li>First</li><li>Second</li></ul></section>'));
+  assert.ok(flow.includes('<td>First ↔ Second</td><td>data</td>'));
+  assert.throws(() => renderMarkdown('# T\n```mermaid\nflowchart LR\n  a["Loose"]\n```', 'architecture'), /outside every subgraph/);
 });

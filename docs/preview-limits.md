@@ -34,7 +34,7 @@ RoundTable is a research preview intended for test funds. This page lists what t
 
 - Create, join and restore support three profiles: P2WSH HD script multisig, MuSig2 Tally and FROST Tally. A table invitation or recovery archive that requests any other profile is rejected.
 - MuSig2 tables are n-of-n.
-- FROST tables are 2-of-2, 2-of-3 or 3-of-5, on Signet or regtest only.
+- FROST tables are 2-of-2, 2-of-3 or 3-of-5. They can be created on regtest and on Signet networks, Mutinynet included, and on no other network.
 
 ## Backup and restore
 

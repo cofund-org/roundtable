@@ -22,10 +22,14 @@ flowchart LR
     files["OPFS file access"]
     sockets["Electrum sockets"]
   end
-  origin["Static origin"]
-  relays["Nostr relays"]
-  electrum["Electrum server"]
-  storage["Origin private storage"]
+  subgraph browser["Browser storage"]
+    storage["Origin private storage"]
+  end
+  subgraph outside["Outside the browser"]
+    origin["Static origin"]
+    relays["Nostr relays"]
+    electrum["Electrum server"]
+  end
 
   origin -->|"page, programs, worker scripts"| ui
   qr -->|"decoded text"| ui
@@ -58,7 +62,7 @@ The engine has no threads. It is built for `wasm32-unknown-unknown` without shar
 
 ## Layers and their rules
 
-Dependencies point one way: `web/engine` depends on `roundtable`, which depends on `roundtable-core`. On the Kotlin side `web/page` depends on `web/src`, and both `web/src` and `web/host` depend on `web/contract`.
+Dependencies point one way: `web/engine` depends on `roundtable`, which depends on `roundtable-core`. On the Kotlin side `web/page` depends on `web/src`, and both `web/src` and `web/host` depend on `web/contract`. `web/src` is the source set of the root Gradle project in `web/`, not a module of its own. `web/fixtures` holds sample screen values for previews and depends on that root project.
 
 | Path | Owns | Notable dependencies | Deliberately kept out |
 | --- | --- | --- | --- |
@@ -80,14 +84,14 @@ All persistent state is in the origin private file system. The page asks the bro
 
 Rust code reaches OPFS through `crates/roundtable/src/browser_files`, which sends each call to the helper worker. `crates/roundtable/src/platform/browser.rs` presents those calls under the names the store uses from the standard library and `rustix`, so the store code is the same in the browser and in native tests. SQLite runs through a custom VFS (`web/engine/src/storage`) registered as the default, so each database and its write-ahead log are ordinary OPFS files under their real paths. SQLite's locks and WAL index live in worker memory.
 
-The host keeps its files under `/roundtable/<network>/`: custody files in `secret-vault/`, the table catalog in a `table-catalog/` folder, and staging folders for chosen invitation and recovery files. The nonce-use marker is in `/roundtable-nonce-markers/`, beside the application data and not inside it. Each table has a folder of its own with these stores (names from `web/engine/src/wallet/session/table_home.rs`):
+The host keeps its files under `/roundtable/<network>/`: custody files in `secret-vault/`, the table catalog in `table-catalog/`, the tables themselves under `runtime/`, and two staging folders, `invitation-imports/` and `restore-staging/`, for files the person has chosen. The nonce-use marker is in `/roundtable-nonce-markers/`, beside the application data and not inside it. Each table has a folder of its own with these stores. Most of the names are defined in `web/engine/src/wallet/session/table_home.rs`.
 
 | Store | Files | Holds |
 | --- | --- | --- |
 | Session context | `member-context.v3` | Identity, relay lists, invitation and names, encrypted under a custody-derived key |
 | Formation store | `formation.db`, `formation.latchlog`, `formation.lease`, `formation-signing/` | Negotiation state and the member's final formation decision |
 | Member store | `member-v3.db`, `member-v3.latchlog`, `member-v3.lease`, `member-v3-signing/` | Proposals, approvals, the outbox, relay cursors, Tally records |
-| Wallet database | `wallet-v3.sqlite3`, `wallet-v3-musig2.sqlite3` or `wallet-v3-frost.sqlite3` | The BDK wallet: public descriptors, chain data, scan coverage, the published balance |
+| Wallet database | One file, named for the wallet type: `wallet-v3.sqlite3` for script multisig, `wallet-v3-musig2.sqlite3` for MuSig2 or `wallet-v3-frost.sqlite3` for FROST | The BDK wallet: public descriptors, chain data, scan coverage, the published balance |
 | Command journal | `command-outcomes-v1/` | One encrypted record per invoked command, at most 4,096 records |
 
 A restored table also has `restore-recipe.v3`. A `wallet-registry` file binds the table to a `wallet-policies` store shared by the installation.
@@ -100,7 +104,7 @@ The formation store and the member store have the same four parts, named by `Sto
 
 1. Lease (`<name>.lease`, `lease.rs`). An exclusive lock taken before any other file is read and never released early. There is one writer per store because two writers could each sign a different transaction over the same coins. In the browser the lock is an OPFS access handle that the helper worker holds open and another tab cannot take.
 2. SQLite database (`<name>.db`, `sqlite.rs`). WAL mode, exclusive locking, `synchronous=FULL` and automatic checkpoints off, all checked again at the start of every ordering. There is one schema version and there are no migrations: a database written under another version is refused and has to be deleted.
-3. Protected journal (`<name>.latchlog`, `log.rs`). An append-only file of frames. Each frame carries a sequence number, the digest of its predecessor and its own digest, which is bound to an identity minted for this store. A payload is at most 4,096 bytes and a journal file at most 64 MiB. A long journal rotates into an immutable checkpoint file and a new tail (`journal_checkpoint.rs`).
+3. Protected journal (`<name>.latchlog`, `log.rs`). An append-only file of frames. Each frame carries a sequence number, the digest of its predecessor and its own digest, which is bound to an identity minted for this store. A payload is at most 4,096 bytes and a journal file at most 64 MiB. A long journal rotates into an immutable checkpoint file and a new tail (`journal_checkpoint.rs`). Each rotation is a new generation, so on disk the journal is several files that share the `<name>.latchlog` prefix.
 4. Blobs (`<name>-signing/`, `signing_blobs.rs`). Immutable files for bounded signing evidence such as manifests, approvals and the encrypted nonce-domain secret. A file is written into a slot, synced, then renamed to the hex digest of its contents. Records refer to it by a `BlobRef` that carries the digest. The quota is 256 MiB and 8,192 files.
 
 ### Which part is authoritative
@@ -231,7 +235,7 @@ The toolchain is Rust 1.85.0 (`rust-toolchain.toml`), JDK 17, Node.js 22.13 or l
 | Browser payments | `scripts/test-wallets`, with Bitcoin Core, electrs, a Nostr relay, Chrome and Tesseract as described in the README | `./scripts/test-wallets dist` | No |
 | Website tests | `website/tests`: the landing page's scripts, and that the documentation pages match `docs/` | `node --test tests/*.test.mjs` from `website/` | Yes |
 
-CI has two workflows. `.github/workflows/browser.yml` runs on every push and pull request that changes anything outside `website/`. It runs `check-dependencies`, the three `cargo test` commands above, the Node worker tests and `build-web`. `.github/workflows/website.yml` runs the website tests when `website/` or `docs/` changes. Neither runs a formatter or lint step, Gradle tests or browser payments. The end-to-end payment flows, including reload, restore and all three wallet kinds, are run only locally.
+CI has two workflows. `.github/workflows/browser.yml` runs on every push and pull request that changes anything other than `website/` and the website workflow file. It runs `check-dependencies`, the three `cargo test` commands above, the Node worker tests and `build-web`. `.github/workflows/website.yml` runs the website tests when `website/` or `docs/` changes. Neither runs a formatter or lint step, Gradle tests or browser payments. The end-to-end payment flows, including reload, restore and all three wallet kinds, are run only locally.
 
 ## Where things are
 
@@ -253,7 +257,7 @@ CI has two workflows. `.github/workflows/browser.yml` runs on every push and pul
 | `crates/roundtable/src/table/tally_exchange.rs`, `tally_signing.rs`, `tally_delivery.rs`, `tally_chain.rs` | Tally's live protocol: relay exchange, signing gate, delivery, chain view |
 | `crates/roundtable/src/table/nonce_marker.rs` | The nonce-use marker contract |
 | `crates/roundtable/src/wallet_signer.rs` | Wallet capability traits for MuSig2 and FROST signing and for the private participant in FROST formation |
-| `crates/roundtable/src/browser_files/`, `platform/browser.rs`, `js/` | The file bridge to the helper worker and the operating-system shim over it |
+| `crates/roundtable/src/browser_files/`, `crates/roundtable/src/platform/browser.rs`, `crates/roundtable/js/` | The file bridge to the helper worker and the operating-system shim over it |
 | `web/engine/src/app_calls.rs`, `host_calls.rs` | Entry points for envelope requests and for the host's own services |
 | `web/engine/src/wallet/session/` | Table sessions: commands, custody (`seeded_custody.rs`), scan jobs, review, recovery (`recovery.rs`, `restore.rs`), the table folder layout (`table_home.rs`) |
 | `web/engine/src/wallet/signers/` | BDK P2WSH signing, MuSig2, FROST and private ChillDKG participant transitions |

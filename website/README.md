@@ -13,7 +13,7 @@ The developer pages under `/protocol/` are built from the repository's own docum
 | `protocol.html`, `tally.html`, `architecture.html`, `preview-limits.html` | [docs/](../docs/) | `node website/scripts/build-docs.mjs` |
 | `technical.html` | [build-technical-profile.mjs](scripts/build-technical-profile.mjs), a summary of `docs/` | `node website/scripts/build-technical-profile.mjs` |
 
-The tests fail when a committed page no longer matches its source, or when a documentation link has no target. The builder supports the Markdown the documents use: headings, paragraphs, lists, tables, code blocks, links between the four documents, and Mermaid sequence diagrams and flowcharts, which it renders as tables.
+The tests fail when a committed page no longer matches its source, or when a documentation link has no target. The builder supports the Markdown the documents use: headings, paragraphs, lists, tables, code blocks, links between the four documents, and two kinds of Mermaid diagram. A sequence diagram is drawn with one column per participant, and repeated as a table for narrow screens. A flowchart becomes boxes of grouped components and a list of their connections, so every node must sit inside a `subgraph`.
 
 `/protocol/` itself redirects to the technical profile. The interactive protocol book that used to live there described the September 2026 implementation and was removed; it is in the Git history.
 

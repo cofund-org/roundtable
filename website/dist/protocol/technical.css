@@ -13,4 +13,12 @@
 .tp-envelope div { padding:16px; margin-top:12px; border:1px solid var(--pb-rule); border-radius:12px; }
 .tp-envelope span { display:block; margin-top:5px; font-size:13px; opacity:.8; }
 .tp-more { font-size:14px; color:var(--pb-muted); }
-@media(max-width:600px) { .tp-envelope { padding:12px; } .tp-envelope div { padding:9px; border-radius:8px; } .tp-reading th:first-child { width:32%; } .tp-reading th,.tp-reading td { padding:10px 8px; font-size:13px; } }
+/* On a narrow screen each table row becomes a block: the row's name, then its cells beneath it. */
+@media(max-width:600px) {
+  .tp-envelope { padding:12px; }
+  .tp-envelope div { padding:9px; border-radius:8px; }
+  .tp-reading table,.tp-reading tbody,.tp-reading tr,.tp-reading th,.tp-reading td { display:block; width:auto; }
+  .tp-reading thead { display:none; }
+  .tp-reading tr { padding:14px 0; border-bottom:1px solid var(--pb-rule); }
+  .tp-reading th,.tp-reading td,.tp-reading th:first-child { width:auto; padding:2px 0; border:0; font-size:14px; }
+}

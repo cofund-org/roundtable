@@ -6,7 +6,17 @@ This document describes the RoundTable protocol at design level: the parties and
 
 It does not cover the internals of Tally, the nonce and checkpoint mechanism used by the MuSig2 and FROST profiles. Those are in [Tally](tally.md). Components, storage and the browser runtime are in [architecture](architecture.md). The operating limits of the browser wallet are in [preview limits](preview-limits.md).
 
-RoundTable is a research preview intended for test funds. Every format, label and constant here can change. The MuSig2 and FROST profiles sit behind the build features `experimental-tally` and `experimental-frost`, which are enabled by default. The code is the authority: wire values, codecs and public verification rules are in `crates/roundtable-core/src/`, signing, storage and relay transport are in `crates/roundtable/src/`, and the browser wallet under `web/` is the reference client.
+RoundTable is a research preview intended for test funds. Every format, label and constant here can change. The MuSig2 and FROST profiles sit behind the build features `experimental-tally` and `experimental-frost`, which are enabled by default. The code is the authority: wire values, codecs and public verification rules are in `crates/roundtable-core/src/`, signing, storage and relay transport are in `crates/roundtable/src/`, and the browser wallet under `web/` is the reference client. This document calls the `roundtable` library the coordinator. It runs inside each wallet, and no coordinator is shared between wallets.
+
+### In brief
+
+1. A founder creates a table: one multisig wallet and the group that controls it. The founder signs the table's parameters and gives each other member an invitation out of band.
+2. Every member publishes signed setup messages to the formation relays. When all of them have approved the same configuration, each wallet derives the same descriptors on its own. This is formation, section 7.
+3. From then on the members exchange encrypted messages on the table's relays. Any member can propose a transaction. Each wallet checks a proposal against its own coins and its own view of the chain before its owner approves, and then adds its signature. This is spending, section 8.
+4. When enough signatures exist, any member broadcasts the transaction.
+5. A member who loses a device restores from recovery words and a table recovery file, then reads the table's history back from the relays. This is recovery, section 9.
+
+Sections 2 to 6 define the parties, keys and message format that these steps rely on.
 
 ## 2. Model
 
@@ -15,14 +25,14 @@ RoundTable is a research preview intended for test funds. Every format, label an
 | Party | Role | Trusted for |
 | --- | --- | --- |
 | Founder | Creates the table and holds seat 0. Signs the intent. Generates the formation secret, the table root and one invitation secret for every other seat. Later signs the candidate configuration. | Choosing the parameters and relays, and handing each invitation to the intended person. The founder cannot form a table alone. |
-| Seat | A numbered position in the table. Seats from 1 are each authorised by one invitation secret. | Nothing. A seat is a slot until a member claims it. |
+| Seat | A numbered position in the table. Seats from 1 are each authorized by one invitation secret. | Nothing. A seat is a slot until a member claims it. |
 | Member | A seat bound to keys by a signed claim. Holds a coordination key, a publisher key, and a Bitcoin account key or FROST share. | Its own approvals. A member can read all table traffic, withhold its own messages, forward any message it retains, and decline a proposal. It cannot spend below the threshold. |
 | Relay | A Nostr relay named in the intent. Stores and serves events. | Availability only. |
 | Chain backend | The Electrum server a wallet uses. Supplies chain observations and accepts broadcasts. | Truthful, current chain data. The wallet does not perform SPV validation. |
 
 ### Two kinds of signature
 
-Nostr-side signatures authenticate communication. BIP-340 signatures by coordination keys, publisher keys, invitation keys and stream keys say who wrote or carried a message. They never authorise a spend. Bitcoin signatures authorise spending. ECDSA signatures for script multisig, and Schnorr partial signatures for MuSig2 and FROST, are made with the keys of the wallet descriptor and are the only thing that moves funds. The reference client derives the coordination key and the Bitcoin account key separately from the same recovery words.
+Nostr-side signatures authenticate communication. BIP-340 signatures by coordination keys, publisher keys, invitation keys and stream keys say who wrote or carried a message. They never authorize a spend. Bitcoin signatures authorize spending. ECDSA signatures for script multisig, and Schnorr partial signatures for MuSig2 and FROST, are made with the keys of the wallet descriptor and are the only thing that moves funds. The reference client derives the coordination key and the Bitcoin account key separately from the same recovery words.
 
 ### What a relay sees and can do
 
@@ -60,7 +70,7 @@ The founder picks one profile for the table. It is a field of the intent and can
 | Profile | Id | Quorum | Descriptor pair | Spend |
 | --- | --- | --- | --- | --- |
 | Script multisig (P2WSH HD) | 0 | threshold 1 to members, members 2 to 20 | `wsh(sortedmulti(k,[fp/origin]xpub/0/*,...))` and the same with `/1/*` | k ECDSA signatures, `SIGHASH_ALL` |
-| MuSig2 | 7 | n-of-n, members 2 to 20 | `tr(<aggregate xpub>/0/*)` and `/1/*` | one Schnorr signature, key path |
+| MuSig2 | 7 | n-of-n, members 2 to 20. The intent must set the threshold equal to the member count. | `tr(<aggregate xpub>/0/*)` and `/1/*` | one Schnorr signature, key path |
 | FROST | 8 | 2-of-2, 2-of-3 or 3-of-5 | `tr(<group xpub>/0/*)` and `/1/*` | one Schnorr signature, key path |
 
 Ids 1, 2, 3, 5 and 6 are refused as unsupported wherever a profile id is parsed: in an intent and therefore an invitation, in an offer, and in a configuration and therefore a recovery file. Id 4 and ids above 8 are malformed.
@@ -77,19 +87,19 @@ The intent names the chain by network code (0 mainnet, 1 testnet3, 2 Signet, 3 r
 | --- | --- | --- | --- |
 | Formation secret | Founder, 32 random bytes | Founder and every invitation holder | Keys both formation lanes. The intent commits to it. |
 | Table root | Founder, 32 random bytes, independent of the formation secret | Founder, and each other seat once it opens its root box | Keys the table stream. The intent commits to it. It is not in the invitation. |
-| Invitation secret | Founder, one random secp256k1 key for each seat from 1 | Founder, and whoever holds that seat's invitation | Authorises a claim of the seat, and a rejection or receipt in the seat's name. |
+| Invitation secret | Founder, one random secp256k1 key for each seat from 1 | Founder, and whoever holds that seat's invitation | Authorizes a claim of the seat, and a rejection or receipt in the seat's name. |
 | Coordination key | Each member | That member | Signs seals, formation messages, origin stamps and declines. |
 | Bitcoin key | Each member | That member | Signs spends. An HD account key for script multisig and MuSig2, a FROST share for FROST. |
 
 ### Derivations
 
-HKDF is HKDF-SHA256 (RFC 5869) used as separate extract and expand steps. `‖` is concatenation. `CBOR` is the canonical encoding of section 7.2.
+HKDF is HKDF-SHA256 (RFC 5869) used as separate extract and expand steps. `‖` is concatenation. `CBOR` is the canonical encoding of section 7.2. The intent carries the formation commitment in its field `nonce` and the root commitment in its field `root_commitment`. In both commitments the secret is hashed as a CBOR byte string, not as raw bytes.
 
 ```text
 H(kind, v)           = SHA256(T ‖ T ‖ CBOR(v)),  T = SHA256("Roundtable/Negotiation/" ‖ kind)
 setup id             = H("Intent", intent core)
-formation commitment = H("FormationSecret", formation secret)     intent field `nonce`
-root commitment      = H("TableRoot", table root)                 intent field `root_commitment`
+formation commitment = H("FormationSecret", formation secret)
+root commitment      = H("TableRoot", table root)
 
 prk          = HKDF-Extract(salt = setup id, ikm = formation secret)
 setup root   = HKDF-Expand(prk, "Roundtable/FormationTransport", 32)
@@ -134,13 +144,47 @@ Every message travels as three nested JSON objects.
 | Seal | 20013 | The author's coordination key | `[]` | base64 of the NIP-44 payload of the rumor JSON |
 | Rumor | 78 | Unsigned. It has no `id`, `pubkey` or `sig`. | `[["d","roundtable"],["w",<wallet id hex>],["e","0"]]` | base64 of the padded frame |
 
+The three objects of one message look like this. Values in angle brackets are placeholders. Each object is shown on several lines here. On the wire it is a single line with no whitespace.
+
+```text
+Outer event, as a relay stores it
+{
+  "id": "<64 hex>",
+  "pubkey": "<publisher key of the sender>",
+  "created_at": 1765000000,
+  "kind": 9389,
+  "tags": [],
+  "content": "<base64 of the encrypted seal>",
+  "sig": "<128 hex>"
+}
+
+Seal, after decrypting the outer content
+{
+  "id": "<64 hex>",
+  "pubkey": "<coordination key of the author>",
+  "created_at": 1765000000,
+  "kind": 20013,
+  "tags": [],
+  "content": "<base64 of the encrypted rumor>",
+  "sig": "<128 hex>"
+}
+
+Rumor, after decrypting the seal content
+{
+  "created_at": 1765000000,
+  "kind": 78,
+  "tags": [["d", "roundtable"], ["w", "<wallet id hex>"], ["e", "0"]],
+  "content": "<base64 of the padded frame>"
+}
+```
+
 Both NIP-44 layers use the stream's conversation key, so the inner layer adds no secrecy against anyone who holds that key. On a table that uses Tally an outer event may carry exactly one `["c",<64 hex>]` tag instead of the empty list. Events have one byte layout: the fields `id`, `pubkey`, `created_at`, `kind`, `tags`, `content`, `sig` in that order, lowercase hex, no whitespace and no JSON escapes. A received seal and rumor must equal that rendering byte for byte, so nothing can be added around the signed fields.
 
 The outer signer need not be the seal author. Any member may wrap a seal it retains in a new outer event under its own publisher key. The seal keeps its author's signature and timestamp. Outer authentication says whose key carried an event to the relay. Authorship comes from the seal, and the seal's event id is the message's identity for deduplication.
 
 ### Frames and padding
 
-The rumor carries a frame that is zero-padded to the smallest of three size classes. A frame that does not fit the largest class cannot be sent. Padding happens before both encryption layers, so the events of a stream fall into three sizes.
+The rumor carries a frame that is zero-padded to the smallest of three size classes. A frame that does not fit the largest class cannot be sent. Padding happens before both encryption layers, so the events of a stream fall into three sizes. The class sizes are frame sizes. Two layers of NIP-44 and base64 make the outer event larger: the largest class gives an event of 55,149 bytes.
 
 - Table stream frame: one version byte, a 4-byte big-endian body length, the body, zero padding. The body starts with a kind byte (8 `PsbtWithTerms`, 9 `ProposalLifecycle`, 15 `FixedSigning`), repeats the wallet id, and ends with a reserved zero byte. It is a fixed-order, length-prefixed binary encoding.
 - Formation frame: a 4-byte big-endian length, one canonical CBOR formation message, zero padding. It has no version byte.
@@ -156,7 +200,7 @@ A receiver performs these checks in order. A failure drops the event and is coun
 3. Seal: the outer content decrypts under the conversation key; the seal is within the event cap; kind 20013 and tags `[]`; the id is recomputed and the signature verified against the seal's own author key; the text must be the canonical rendering.
 4. Rumor: the seal content decrypts under the same key; kind 78; the tags must equal the binding tags for this wallet id and epoch, otherwise the event belongs to another table; the text must be the canonical rendering.
 5. Frame: class length, version, length prefix, zero padding, body. A seal whose id is already retained is a redelivery and changes nothing.
-6. Authorisation. On the table stream the verified seal author must be a coordination key on the roster, and the rules of section 8 apply. On the formation stream the seal author is not used. Each formation message carries its own signatures, and section 7 applies.
+6. Authorization. On the table stream the verified seal author must be a coordination key on the roster, and the rules of section 8 apply. On the formation stream the seal is signed by the coordination key of the seat that carried the message, and receivers do not use it: each formation message carries its own signatures, and section 7 applies.
 
 An event that fails steps 3 to 5 is remembered by outer id in a bounded cache so that it is not opened again. The table stream opens a bounded number of events per turn and per publisher.
 
@@ -164,7 +208,7 @@ An outer event is inside the window if `table_created − backdate margin ≤ cr
 
 ### Relays and publication
 
-The intent fixes two ordered relay lists, one for the formation stream and one for the table stream. Each has 1 to 8 distinct `ws://` or `wss://` URLs, and the lists may overlap. An event counts as published only when every relay in the list has answered `OK` with `true`. The outbox keeps the exact event bytes and never rebuilds them. An unanswered attempt expires and is retried with exponential backoff. A relay refusal prefixed `auth-required`, `rate-limited` or `error` is retried. Any other refusal blocks that event on that relay.
+The intent fixes two ordered relay lists, one for the formation stream and one for the table stream. Each has 1 to 8 distinct `ws://` or `wss://` URLs, and the lists may overlap. An event counts as published only when every relay in the list has answered `OK` with `true`. The outbox keeps the exact event bytes and never rebuilds them. An unanswered attempt expires and is retried with exponential backoff. A relay refusal prefixed `auth-required`, `rate-limited`, `banned` or `error` is retried. Any other refusal blocks that event on that relay.
 
 A client answers NIP-42 only when a relay asks. The answer is a kind 22242 event signed by the key that signs outer events on that stream. Besides the `relay` and `challenge` tags it carries a `request` tag that makes each answer's id unique. A relay must store kind 9389 as a regular event and serve it by author with NIP-01 filters on `kinds`, `authors`, `ids`, `since`, `until` and `limit`, plus `#c` for Tally.
 
@@ -180,7 +224,7 @@ Coverage records are local hints and never authority. A page counts as covered o
 
 An invitation is a canonical CBOR array of four items: the founder-signed intent, the seat number, that seat's invitation secret, and the formation secret. It has no magic and no version field.
 
-The intent carries the commitment to the formation secret, the wallet id, the chain, the table name, both relay lists, the commitment to the table root, the threshold, the member count, the founder's coordination public key, the invitation public keys in seat order, the profile, the behaviour list (always `[0]`), minimum input, output and PSBT capacities, required recipient script types, and the creation time.
+The intent carries the commitment to the formation secret, the wallet id, the chain, the table name, both relay lists, the commitment to the table root, the threshold, the member count, the founder's coordination public key, the invitation public keys in seat order, the profile, the behavior list (always `[0]`), minimum input, output and PSBT capacities, required recipient script types, and the creation time.
 
 An invitation is a per-seat bearer capability. Whoever holds it can claim the seat, read and write both formation lanes, and sign a rejection in the seat's name. Neither the invitation nor the intent has an expiry field. The founder delivers each invitation out of band. The reference client exports it as a `.seat` file or shows it as QR codes.
 
@@ -188,7 +232,7 @@ A joiner checks the founder's signature over the intent, that the seat is in ran
 
 ### 7.2 Messages
 
-Formation messages are canonical CBOR restricted to unsigned integers, byte strings, text strings and definite-length arrays. A decoder re-encodes what it read and requires the same bytes. Each signature is BIP-340 over `H("Sign/{Kind}/{role}", value)`.
+Formation messages are canonical CBOR restricted to unsigned integers, byte strings, text strings and definite-length arrays. A decoder re-encodes what it read and requires the same bytes. Each signature is BIP-340 over `H("Sign/{Kind}/{role}", value)`. `{Kind}` is the message name from the table below, except that Frost messages use `FrostFormation/v1`. `{role}` is `founder` for the Intent and the Candidate, and otherwise `invitation`, `coordination` or `publisher` for the key that signs.
 
 | Kind | Message | Sender | Signed by | Lane |
 | --- | --- | --- | --- | --- |
@@ -209,8 +253,8 @@ A message that arrives on the wrong lane is refused. Offer, Approval and Frost m
 
 1. The founder generates the formation secret, the table root and the invitation secrets, signs the intent, and stores all of it before any invitation leaves the device.
 2. Every seat, the founder included, publishes a Claim and then an Offer. The Claim binds the seat to a coordination key and a publisher key and proves possession of each, and of the invitation secret for seats from 1. The Offer carries the seat's account xpub with fingerprint and origin path, the origin patterns it accepts from other seats, its limits and the recipient script types it accepts. An Offer is frozen: repeating the step must reproduce the same Claim and Offer.
-3. When every seat's Offer is present, each seat runs the same deterministic selection. It projects the Bitcoin policy from the keys, checks every seat's origin patterns against every other seat's origin, intersects the recipient types, takes the component-wise minimum of the limits and the maximum of the minimums, and checks that the descriptors and a worst-case PSBT fit. A seat that finds a conclusive incompatibility publishes a Reject.
-4. The founder publishes the Candidate: the selected configuration, the offer ids in seat order and one root box per seat. Sending it is not the founder's approval.
+3. When every seat's Offer is present, each seat runs the same deterministic selection. It projects the Bitcoin policy from the keys, checks every seat's origin patterns against every other seat's origin, intersects the recipient types, takes the component-wise minimum of the limits and the maximum of the minimums, and checks that the descriptors fit and that a fully signed PSBT with the required minimum number of inputs and outputs fits. A seat that finds a conclusive incompatibility publishes a Reject.
+4. The founder publishes the Candidate: the selected configuration, the offer ids in seat order and one root box per seat, the founder's own included. A root box is the 32-byte table root as a NIP-44 v2 payload in binary, not base64. Sending the Candidate is not the founder's approval.
 5. Each seat checks that the Candidate equals its own selection result, that its own key sits at its own seat, and that the scripts it derives match the candidate's. It opens its root box and checks the table root against the intent's commitment. An undecided seat that finds a failure publishes a Reject.
 6. The user approves the exact configuration id and the seat signs an Approval.
 7. A seat that holds the Candidate and a matching Claim and Approval from every seat assembles the Agreement locally and verifies it. The Agreement is never sent.
@@ -269,11 +313,11 @@ A seat in Conflict or Rejected refuses to enrol, propose or approve. A seat that
 
 Every seat retains every authenticated message it receives, not only its own, and re-publishes each one until every other seat has acknowledged it. Outer events on the formation stream prove nothing about the sender, so any invitation holder can carry any message. A Receipt lists up to eight message identities the sender holds durably. It acknowledges storage and is never consent. A message identity excludes signatures and root box ciphertext, so re-signed or re-encrypted copies are the same message. A seat keeps at most one Intent and one Reject per slot, and at most two of any other message, which is enough to hold a conflicting pair.
 
-Unacknowledged messages are re-sent with increasing delays, then at a slow sweep once every seat has acknowledged. Publication is rate-limited. Automatic delivery runs under a service lease counted from the latest of the start, the seat's decision, the first terminal outcome and an explicit retry. After a seat forms, its formation participant keeps running beside the wallet to serve seats that have not finished.
+A message that every other seat has acknowledged is not sent again unless the user asks for a retry. An unacknowledged message is re-sent after 30, 120, 600 and 3,600 seconds, and then every 6 hours. Each seat also publishes its own Receipt again every 6 hours. Publication is rate-limited. Automatic delivery runs under a service lease counted from the latest of the start, the seat's decision, the first terminal outcome and an explicit retry. After a seat forms, its formation participant keeps running beside the wallet to serve seats that have not finished.
 
 ### 7.7 What the agreement commits to
 
-Every Approval signs the setup id, the seat, the seat's claim id and the configuration id. The configuration id is `H("Configuration", [setup id, profile, [claim core, key binding] per seat, limits, recipient types, behaviours])`. A claim core is the setup id, seat, coordination key and publisher key. A key binding is an HD account (xpub, fingerprint, origin) or, for FROST, the seat's host key, the group key and the seat's public share. Through the setup id the configuration id also commits to every field of the intent, including both relay lists and the table-root commitment.
+Every Approval signs the setup id, the seat, the seat's claim id and the configuration id. The configuration id is `H("Configuration", [setup id, profile, [claim core, key binding] per seat, limits, recipient types, behaviors])`. A claim core is the setup id, seat, coordination key and publisher key. A key binding is an HD account (xpub, fingerprint, origin) or, for FROST, the seat's host key, the group key and the seat's public share. Through the setup id the configuration id also commits to every field of the intent, including both relay lists and the table-root commitment.
 
 An Agreement contains the intent, the configuration, every seat's Claim and Approval, and the Candidate with its root boxes. Verification checks the founder's signatures, that each Claim equals the configuration's entry for its seat, and that each Approval names its seat, that claim and this configuration. A FrostAgreement contains the intent, the configuration, the claims and every Frost action in canonical order. Verification re-runs the public coordinator steps over the Round1 and Round2 messages and requires the published recovery data and configuration to be exactly what they produce.
 
@@ -299,7 +343,7 @@ A proposal is one unsigned Bitcoin transaction. Its identity is the unsigned txi
 | 70..102 | Payment identity |
 | 102..166 | BIP-340 signature by the signer seat's coordination key |
 
-`tagged(tag, x)` is `SHA256(SHA256(tag) ‖ SHA256(tag) ‖ x)`. The signature is over `tagged("MDK/RoundtableProposalOrigin/v2", bytes 0..102)`. The payment identity is `tagged("MDK/RoundtablePaymentIdentity/v2", configuration id ‖ txid)`. The table context commitment is `tagged("MDK/RoundtableInvitationContext/v1", context)`, where the context is a fixed record built from the intent: setup id, wallet id, network, member count, threshold, creation time, table-root commitment, founder key, a hash of each relay list and a hash of the table name.
+`tagged(tag, x)` is `SHA256(SHA256(tag) ‖ SHA256(tag) ‖ x)`. The signature is over `tagged("MDK/RoundtableProposalOrigin/v2", bytes 0..102)`. The payment identity is `tagged("MDK/RoundtablePaymentIdentity/v2", configuration id ‖ txid)`. The table context commitment is `tagged("MDK/RoundtableInvitationContext/v1", context)`, where the context is a fixed record built from the intent: setup id, wallet id, network, member count, threshold, creation time, table-root commitment, founder key, a hash of each relay list and a hash of the table name. Its exact 238-byte encoding is in `crates/roundtable/src/table/invitation.rs`. A txid in the stamp, the decline and the payment identity is the 32 hash bytes in internal order, not the reversed hex that block explorers show.
 
 The stamp therefore signs the table, the configuration, the txid and the signer's seat. It does not cover the memo, the header's proposer seat or the replaced txid, and it has no timestamp or expiry. Any roster member can sign a stamp for any txid. A stamp shows that a member vouched for this transaction under this table and configuration. It does not show who proposed first. A wallet creates a proposal it does not yet hold only from a message whose stamp verifies against the roster for this txid and configuration. A copy of a proposal it already holds needs no valid stamp, and its valid signatures still count.
 
@@ -313,14 +357,26 @@ For MuSig2 and FROST the header comes from the proposer's manifest. The manifest
 
 A proposal has no expiry. Stamps and declines that arrive before their transaction are staged within bounds and verified again when the transaction arrives.
 
-- Decline. A member may decline a proposal it has not signed, while no quorum, broadcast or own signing intent is recorded. A decline is a 135-byte statement: version 1, table context commitment, epoch, txid, seat, the byte `0x01`, and a signature over `tagged("MDK/RoundtableProposalDeclined/v1", bytes 0..71)`. It is permanent, one per seat, and verified against the roster whoever forwards it. It travels in a `ProposalLifecycle` payload together with the origin stamp and every other decline the sender holds.
+- Decline. A member may decline a proposal it has not signed, while no quorum, broadcast or own signing intent is recorded. A decline is a 135-byte signed statement, laid out in the table below. It is permanent, one per seat, and verified against the roster whichever member forwards it. It travels in a `ProposalLifecycle` payload together with the origin stamp, if the sender holds one, and every other decline the sender holds.
 - Closure. A proposal closes when declines from members − threshold + 1 distinct seats are held, because the threshold can no longer be reached. In an n-of-n table one decline closes a proposal. This is the only closure rule. A closed proposal permits no signing. Decline proofs can still be re-published.
 - Pause. A confirmed spend of one of the proposal's inputs by another transaction pauses dispatch. Resuming is an explicit reviewed action. A competing mempool transaction pauses nothing.
-- Settlement. A proposal settles when a fresh chain observation shows this transaction, or any transaction spending one of its inputs, at the settlement depth. It leaves live state and becomes a history record. Later messages about it are dropped before any signature check. No later chain answer, a reorganisation included, reopens it.
+- Settlement. A proposal settles when a fresh chain observation shows this transaction, or any transaction spending one of its inputs, at the settlement depth. It leaves live state and becomes a history record. Later messages about it are dropped before any signature check. No later chain answer, a reorganization included, reopens it.
+
+The decline statement:
+
+| Bytes | Content |
+| --- | --- |
+| 0 | Version, 1 |
+| 1..33 | Table context commitment |
+| 33..37 | Epoch, u32 big-endian |
+| 37..69 | Unsigned txid |
+| 69 | Declining seat |
+| 70 | The byte `0x01` |
+| 71..135 | BIP-340 signature by that seat's coordination key over `tagged("MDK/RoundtableProposalDeclined/v1", bytes 0..71)` |
 
 ### 8.4 Overlapping proposals
 
-Proposals that spend the same inputs are not blocked. Each approval authorises one exact txid and grants nothing to another transaction. When a wallet prepares a review it computes an overlap fingerprint over the other proposals that name the same inputs and over whether this wallet has signed or intends to sign each one. Approval must echo the current fingerprint. A new competitor therefore invalidates a pending review until the user acknowledges it.
+Proposals that spend the same inputs are not blocked. Each approval authorizes one exact txid and grants nothing to another transaction. When a wallet prepares a review it computes an overlap fingerprint over the other proposals that name the same inputs and over whether this wallet has signed or intends to sign each one. Approval must echo the current fingerprint. A new competitor therefore invalidates a pending review until the user acknowledges it.
 
 ### 8.5 Checks before approving
 
@@ -330,13 +386,13 @@ A wallet approves only from a review it derived itself. At approval it performs 
 2. Previous outputs come from the wallet's own view, never from the PSBT a peer sent. A proposal with an input the wallet cannot resolve is not rejected. It is retried after the wallet syncs.
 3. Outputs are classified locally and the fee is computed from the wallet's own input values. Every output that is not the wallet's own internal-keychain change must be a recipient script type the configuration allows. Input count, output count and PSBT size must be within the configuration's limits.
 4. The proposal's state must permit signing: not declined here, not closed, not discarded, not stopped. If it is paused, the review must carry the current pause generation.
-5. The chain observation must be fresh. The transaction must be unconfirmed, no input may have an observed spender, and the chain backend must report every input as spendable.
+5. The chain observation must be fresh, which means at most 3 seconds old. The transaction must be unconfirmed, no input may have an observed spender, and the chain backend must report every input as spendable.
 
 ### 8.6 Durable write before action
 
 The code names its durable-write orderings in `crates/roundtable/src/store/orderings.rs`. Four of them, F1 to F4, apply to spending. In each, the protected journal is written before the database. [Architecture](architecture.md) describes the stores and all five orderings. Formation follows the same rule: a seat's decision and each FROST action are stored before release.
 
-- F1, before the signer runs: the exact authorisation (txid, inputs, baseline commitment, review commitment, origin stamp identity) is appended to the journal.
+- F1, before the signer runs: the exact authorization (txid, inputs, baseline commitment, review commitment, origin stamp identity) is appended to the journal.
 - F2, after signing: the signed state is appended to the journal, then the verified transaction, the outbox row holding the exact event bytes and the retained seal commit together. Only then can the event reach a relay.
 - F3, per inbound batch: merged proposals, retained seals, lifecycle records, the seen set and history coverage commit in one transaction.
 - F4, before a broadcast: the attempt is recorded first, so an unanswered broadcast reads as possibly sent.
@@ -344,10 +400,10 @@ The code names its durable-write orderings in `crates/roundtable/src/store/order
 ### 8.7 Script multisig flow
 
 1. The proposer's wallet admits the PSBT against its own inputs, signs the origin stamp and stores the proposal privately. Nothing is published and no Bitcoin signature exists yet.
-2. The proposer approves. After the checks and F1, the signer produces one ECDSA signature per input under BIP-143 `SIGHASH_ALL`. The coordinator verifies each against the expected key and sighash, performs F2, and publishes a `PsbtWithTerms`: wallet id, txid, proposer seat, memo, PSBT with partial signatures, origin stamp.
+2. The proposer approves. After the checks and F1, the signer produces one ECDSA signature per input under BIP-143 `SIGHASH_ALL`. The coordinator verifies each against the expected key and sighash, performs F2, and publishes a `PsbtWithTerms`: wallet id, txid, proposer seat, memo, an optional replaced txid, PSBT with partial signatures, origin stamp.
 3. Each receiver requires the seal author to be on the roster and verifies the stamp. It rebuilds the transaction against its own inputs and verifies every signature against the script and amount it derives itself. Invalid signatures are dropped and counted. Only signatures are adopted from a peer's PSBT.
 4. A member that approves adds its signatures to those it holds and publishes a `PsbtWithTerms` with all of them and the header and stamp it holds.
-5. The transaction is complete when every input has the threshold number of signatures. A wallet that holds a complete transaction finalises it with the first threshold signatures in script order, checks the txid, performs F4 and submits it through its chain backend. A retry waits for the retry spacing and a new chain observation.
+5. The transaction is complete when every input has the threshold number of signatures. A wallet that holds a complete transaction finalizes each input with the signatures of the first threshold keys, in ascending public-key order, that have signed. It then checks the txid, performs F4 and submits it through its chain backend. A retry waits for the retry spacing and a new chain observation.
 
 ```mermaid
 sequenceDiagram
@@ -375,10 +431,10 @@ sequenceDiagram
 Key-path profiles exchange `FixedSigning` payloads. A `PsbtWithTerms` carries only a finished transaction.
 
 1. Ahead of any payment, members publish nonce offers on the table stream. These payloads carry a zero txid. MuSig2 and FROST tables use Tally for nonce supply and accounting.
-2. The proposer reviews and consents locally, then fixes one signing session in a manifest. The manifest holds the proposal (proposer seat, PSBT, origin stamp, memo), the nonce offers it uses, and for each signer group and each input the nonce references of the other signers, the proposer's public nonce and the proposer's partial signature. Every group includes the proposer. The manifest is split into fragments, each sent as a `FixedSigning` payload that carries the payment's txid and is sealed by the proposer.
+2. The proposer reviews and consents locally, then fixes one signing session in a manifest. The manifest holds the proposal (proposer seat, PSBT, origin stamp, memo, optional replaced txid), the nonce offers it uses, and for each signer group and each input the nonce references of the other signers, the proposer's public nonce and the proposer's partial signature. Every group includes the proposer. The manifest is split into fragments, each sent as a `FixedSigning` payload that carries the payment's txid and is sealed by the proposer.
 3. A receiver reassembles the manifest and holds the transaction against its own wallet view. It verifies the nonce offers, the proposer's partial signatures and the origin stamp. This is how other members first learn of a key-path payment. Checking a manifest is not consent.
 4. Each co-signer that approves publishes one approval: its partial signatures for that manifest, in a `FixedSigning` payload with the payment's txid.
-5. A wallet that holds the needed partial signatures aggregates them and publishes the finished transaction as a `PsbtWithTerms` with an empty memo. A receiver accepts a `PsbtWithTerms` on a key-path table only if every input carries a final key-path signature, and verifies each one against the output key of its own resolved previous output.
+5. A wallet that holds the needed partial signatures aggregates them and publishes the finished transaction as a `PsbtWithTerms` with an empty memo. A receiver accepts a `PsbtWithTerms` on a key-path table only if every input carries a key-path signature in the PSBT field `tap_key_sig`, and verifies each one against the output key of its own resolved previous output.
 
 A wallet that holds the finished transaction can broadcast it through its chain backend. Nonce windows, checkpoints and the steps a co-signer completes before it signs are described in [Tally](tally.md).
 
@@ -388,11 +444,11 @@ Nothing a wallet receives counts as its own approval. An approval exists only as
 
 ## 9. Recovery
 
-A member keeps two things: recovery words and a table recovery file. The recovery words are a reference-client rule, not a protocol format, because the protocol crates take the coordination key as an input. The reference client keeps 12 English BIP-39 words per table and derives from them the Bitcoin account key at `m/48'/1'/0'/2'`, the coordination key, and for FROST the ChillDKG host key.
+A member keeps two things: recovery words and a table recovery file. The recovery words are a reference-client rule, not a protocol format, because the protocol crates take the coordination key as an input. The reference client keeps 12 English BIP-39 words per table. From them it derives the Bitcoin account key at `m/48'/1'/0'/2'`, with coin type `1'` on every network. The coordination key is not a BIP-32 child: the client signs a fixed message with the key at `m/48'/1'/0'/3'` and derives the coordination key from that signature with HMAC-SHA256. For FROST it also derives the ChillDKG host key.
 
 | Profile | Magic | Layout | Content | Encrypted |
 | --- | --- | --- | --- | --- |
-| Script multisig, MuSig2 | `RTBLRCV1` | magic, then a NIP-44 v2 payload | The Agreement | Yes, under a key the reference client derives from the recovery words. The Agreement itself is public data. |
+| Script multisig, MuSig2 | `RTBLRCV1` | magic, then a NIP-44 v2 payload as raw bytes, not base64 | The Agreement | Yes, under a key the reference client derives from the recovery words. The Agreement itself is public data. |
 | FROST | `RTBLF445` | magic, one version byte, then the archive | The FrostAgreement | No. It is authenticated by its signatures and the key generation transcript. |
 
 Restoring a script multisig or MuSig2 seat requires all of the following. The file decrypts with the key from the words. The archive verifies as an Agreement for the expected chain. The coordination key from the words equals a seat's coordination key, which identifies the seat. The publisher key derived from that coordination key equals the one in the seat's Claim. The account key from the words equals the seat's key binding. The seat's own Approval is in the archive. The seat's root box opens to a root that matches the intent's commitment.
@@ -403,33 +459,127 @@ The reference client restores only into a location with no existing stores or jo
 
 ## 10. Current values
 
+Every value below is what the code uses today. The last column names the file that defines it.
+
+### Events and encryption
+
 | Item | Value | Defined in |
 | --- | --- | --- |
-| Event kinds: outer, seal, rumor, NIP-42 answer | 9389, 20013, 78, 22242 | `crates/roundtable/src/addressing.rs`, `crates/roundtable/src/envelope/build.rs`, `crates/roundtable/src/socket/auth.rs` |
-| NIP-44 version; plaintext; payload | 2; 1 to 65,535 bytes; 99 to 65,603 bytes | `crates/roundtable-core/src/crypto/nip44.rs` |
+| Outer event kind | 9389 | `crates/roundtable/src/addressing.rs` |
+| Seal kind | 20013 | `crates/roundtable/src/envelope/build.rs` |
+| Rumor kind | 78 | `crates/roundtable/src/envelope/build.rs` |
+| NIP-42 answer kind | 22242 | `crates/roundtable/src/socket/auth.rs` |
+| NIP-44 version | 2 | `crates/roundtable-core/src/crypto/nip44.rs` |
+| NIP-44 plaintext | 1 to 65,535 bytes | `crates/roundtable-core/src/crypto/nip44.rs` |
+| NIP-44 payload | 99 to 65,603 bytes | `crates/roundtable-core/src/crypto/nip44.rs` |
 | Largest relay event | 65,536 bytes | `crates/roundtable-core/src/transport/limits.rs` |
 | Frame size classes | 5,007, 10,383 and 21,135 bytes | `crates/roundtable/src/envelope/payload.rs`, `crates/roundtable/src/table/negotiation/carrier.rs` |
-| Table frame version; body kinds; stream epoch | 2; 8, 9, 15; 0 | `crates/roundtable/src/envelope/payload.rs`, `crates/roundtable/src/crypto/stream.rs` |
-| Backdate margin; future bound; sender backdate for script multisig proposals, declines and re-wraps | 7,200 s; 1,800 s; 60 s | `crates/roundtable/src/table/member.rs`, `crates/roundtable/src/addressing.rs`, `crates/roundtable/src/table/member/maintenance.rs` |
-| Relays per list; relay URL length; publishers in one author set | 1 to 8; 1 to 256 bytes; at most 20 | `crates/roundtable-core/src/negotiation/types.rs`, `crates/roundtable/src/addressing.rs` |
-| Publish attempt timeout; retry backoff | 30 s; 2 s doubling to 300 s | `crates/roundtable/src/socket/outbox.rs` |
-| Events opened per turn; per publisher | 64; 16 | `crates/roundtable/src/table/pump.rs` |
-| History page; largest page; head interval; overlap audit; deep audit | 32; 256; 60 s (180 s when quiet); 900 s; 6 h | `crates/roundtable/src/socket/incremental_recovery.rs`, `crates/roundtable/src/socket/recovery_state.rs` |
-| Maintenance re-wrap: first; recurring; retry lifetime; pending; byte budget | 60 to 120 s; 6 h plus up to 2,160 s; 15 min; 8; 1 MiB per hour | `crates/roundtable/src/table/republication.rs` |
-| Members; threshold; FROST quorums; FROST seats; FROST networks | 2 to 20; 1 to members; 2-of-2, 2-of-3, 3-of-5; at most 5; codes 2 and 3 | `crates/roundtable-core/src/negotiation/types.rs`, `crates/roundtable-core/src/negotiation/frost.rs` |
-| Invitation; configuration; table name | at most 8,448 bytes; at most 12,288 bytes; 1 to 64 bytes | `crates/roundtable/src/table/negotiation/messages.rs`, `crates/roundtable-core/src/negotiation/types.rs` |
-| Formation message limits, kinds 0 to 9; CBOR depth; CBOR items | 8,192; 512; 4,096; 16,384; 256; 512; 1,024; 65,536; 8,192; 65,526 bytes; at most 12; at most 4,096 | `crates/roundtable-core/src/negotiation/messages.rs`, `crates/roundtable-core/src/negotiation/codec.rs` |
-| Limit ceilings: inputs, outputs, PSBT, descriptor; FROST fixed limits: inputs, outputs, PSBT | 512; 512; 16,384 bytes; 8,192 bytes; 32; 32; 16,384 bytes | `crates/roundtable-core/src/negotiation/types.rs`, `crates/roundtable-core/src/negotiation/frost.rs` |
+| Table frame version | 2 | `crates/roundtable/src/envelope/payload.rs` |
+| Table frame body kinds | 8, 9 and 15 | `crates/roundtable/src/envelope/payload.rs` |
+| Stream epoch | 0 | `crates/roundtable/src/crypto/stream.rs` |
+| Backdate margin | 7,200 s | `crates/roundtable/src/table/member.rs`, `crates/roundtable/src/addressing.rs` |
+| Future bound | 1,800 s | `crates/roundtable/src/addressing.rs` |
+| Sender backdate for script multisig proposals, declines and re-wraps | 60 s | `crates/roundtable/src/table/member.rs`, `crates/roundtable/src/table/member/maintenance.rs` |
+
+### Relays and delivery
+
+| Item | Value | Defined in |
+| --- | --- | --- |
+| Relays per list | 1 to 8 | `crates/roundtable-core/src/negotiation/types.rs`, `crates/roundtable/src/addressing.rs` |
+| Relay URL length | 1 to 256 bytes | `crates/roundtable-core/src/negotiation/types.rs`, `crates/roundtable/src/addressing.rs` |
+| Publishers in one author set | at most 20 | `crates/roundtable-core/src/negotiation/types.rs`, `crates/roundtable/src/addressing.rs` |
+| Publish attempt timeout | 30 s | `crates/roundtable/src/socket/outbox.rs` |
+| Publish retry backoff | 4 s, doubling to at most 300 s | `crates/roundtable/src/socket/outbox.rs` |
+| Events opened per turn | 64 | `crates/roundtable/src/table/pump.rs` |
+| Events opened per turn from one publisher | 16 | `crates/roundtable/src/table/pump.rs` |
+| History page | 32 events | `crates/roundtable/src/socket/incremental_recovery.rs`, `crates/roundtable/src/socket/recovery_state.rs` |
+| Largest history page | 256 events | `crates/roundtable/src/socket/incremental_recovery.rs`, `crates/roundtable/src/socket/recovery_state.rs` |
+| Head query interval | 60 s, or 180 s when quiet | `crates/roundtable/src/socket/incremental_recovery.rs`, `crates/roundtable/src/socket/recovery_state.rs` |
+| Overlap audit interval | 900 s | `crates/roundtable/src/socket/recovery_state.rs` |
+| Deep audit interval | 6 h | `crates/roundtable/src/socket/recovery_state.rs` |
+| Maintenance re-wrap, first | 60 to 120 s after retention | `crates/roundtable/src/table/republication.rs` |
+| Maintenance re-wrap, recurring | 6 h plus up to 2,160 s | `crates/roundtable/src/table/republication.rs` |
+| Maintenance re-wrap, retry lifetime | 15 min | `crates/roundtable/src/table/republication.rs` |
+| Maintenance re-wrap, pending at once | 8 | `crates/roundtable/src/table/republication.rs` |
+| Maintenance re-wrap, byte budget | 1 MiB per hour | `crates/roundtable/src/table/republication.rs` |
+
+### Formation
+
+| Item | Value | Defined in |
+| --- | --- | --- |
+| Members | 2 to 20 | `crates/roundtable-core/src/negotiation/types.rs` |
+| Threshold | 1 to members | `crates/roundtable-core/src/negotiation/types.rs` |
+| FROST quorums | 2-of-2, 2-of-3 and 3-of-5 | `crates/roundtable-core/src/negotiation/frost.rs` |
+| FROST seats | at most 5 | `crates/roundtable-core/src/negotiation/frost.rs` |
+| FROST networks | codes 2 and 3 | `crates/roundtable-core/src/negotiation/frost.rs` |
+| Invitation | at most 8,448 bytes | `crates/roundtable/src/table/negotiation/messages.rs` |
+| Configuration | at most 12,288 bytes | `crates/roundtable-core/src/negotiation/types.rs` |
+| Table name | 1 to 64 bytes | `crates/roundtable/src/table/negotiation/messages.rs`, `crates/roundtable-core/src/negotiation/types.rs` |
+| CBOR nesting depth | at most 12 | `crates/roundtable-core/src/negotiation/codec.rs` |
+| CBOR items in one message | at most 4,096 | `crates/roundtable-core/src/negotiation/codec.rs` |
+| Limit ceiling, inputs | 512 | `crates/roundtable-core/src/negotiation/types.rs` |
+| Limit ceiling, outputs | 512 | `crates/roundtable-core/src/negotiation/types.rs` |
+| Limit ceiling, PSBT | 16,384 bytes | `crates/roundtable-core/src/negotiation/types.rs` |
+| Limit ceiling, descriptor | 8,192 bytes | `crates/roundtable-core/src/negotiation/types.rs` |
+| FROST fixed limit, inputs | 32 | `crates/roundtable-core/src/negotiation/frost.rs` |
+| FROST fixed limit, outputs | 32 | `crates/roundtable-core/src/negotiation/frost.rs` |
+| FROST fixed limit, PSBT | 16,384 bytes | `crates/roundtable-core/src/negotiation/frost.rs` |
 | Recipient type codes | 0 P2PKH, 1 P2SH, 2 P2WPKH, 3 P2WSH, 4 P2TR | `crates/roundtable-core/src/negotiation/selection.rs` |
 | Root box | 99 to 1,024 bytes | `crates/roundtable-core/src/negotiation/messages.rs` |
-| Formation re-send delays; sweep; service lease; publication rate; retained evidence | 30, 120, 600, 3,600, 21,600 s; 6 h; 7 days; 60 relay publications and 1 MiB per 60 s; at most 4 MiB | `crates/roundtable/src/table/negotiation/session.rs` |
-| Memo; origin stamp; decline; declines per payload | at most 256 bytes; 166 bytes; 135 bytes; at most 20 | `crates/roundtable-core/src/limits.rs`, `crates/roundtable/src/table/proposal_lifecycle.rs` |
-| Key path: manifest; fragment; fragments; approval; PSBT; inputs; outputs; groups | at most 256 KiB; 16 KiB; at most 16; at most 8,192 bytes; at most 16,384 bytes; 1 to 32; 1 to 32; at most 6 | `crates/roundtable-core/src/motion/sign_protocol.rs` |
-| Own open proposals; unapproved proposals per peer | 32; 32 | `crates/roundtable/src/table/member/spending.rs`, `crates/roundtable/src/store/orderings.rs` |
-| Staged early records: count; bytes; per signer; lifetime | 256; 1 MiB; 32; 60 days | `crates/roundtable/src/store/proposals.rs` |
+| Re-send delays for an unacknowledged message | 30, 120, 600 and 3,600 s, then every 21,600 s | `crates/roundtable/src/table/negotiation/session.rs` |
+| Receipt cycle | 6 h | `crates/roundtable/src/table/negotiation/session.rs` |
+| Service lease | 7 days | `crates/roundtable/src/table/negotiation/session.rs` |
+| Publication rate | 60 relay publications and 1 MiB per 60 s | `crates/roundtable/src/table/negotiation/session.rs` |
+| Retained evidence | at most 4 MiB | `crates/roundtable/src/table/negotiation/session.rs` |
+
+The largest size of each formation message, from `crates/roundtable-core/src/negotiation/messages.rs`:
+
+| Kind | Message | Largest size |
+| --- | --- | --- |
+| 0 | Intent | 8,192 bytes |
+| 1 | Claim | 512 bytes |
+| 2 | Offer | 4,096 bytes |
+| 3 | Candidate | 16,384 bytes |
+| 4 | Approval | 256 bytes |
+| 5 | Reject | 512 bytes |
+| 6 | Receipt | 1,024 bytes |
+| 7 | Agreement | 65,536 bytes |
+| 8 | Frost | 8,192 bytes |
+| 9 | FrostAgreement | 65,526 bytes |
+
+### Spending
+
+| Item | Value | Defined in |
+| --- | --- | --- |
+| Memo | at most 256 bytes | `crates/roundtable-core/src/limits.rs` |
+| Origin stamp | 166 bytes | `crates/roundtable/src/table/proposal_lifecycle.rs` |
+| Decline | 135 bytes | `crates/roundtable/src/table/proposal_lifecycle.rs` |
+| Declines in one payload | at most 20 | `crates/roundtable/src/table/proposal_lifecycle.rs` |
+| Key path, manifest | at most 256 KiB | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, fragment | 16 KiB | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, fragments in a manifest | at most 16 | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, approval | at most 8,192 bytes | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, PSBT | at most 16,384 bytes | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, inputs | 1 to 32 | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, outputs | 1 to 32 | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Key path, signer groups | at most 6 | `crates/roundtable-core/src/motion/sign_protocol.rs` |
+| Own open proposals | 32 | `crates/roundtable/src/table/member/spending.rs`, `crates/roundtable/src/store/orderings.rs` |
+| Unapproved proposals per peer | 32 | `crates/roundtable/src/table/member/spending.rs`, `crates/roundtable/src/store/orderings.rs` |
+| Staged early records | at most 256 | `crates/roundtable/src/store/proposals.rs` |
+| Staged early records, total size | 1 MiB | `crates/roundtable/src/store/proposals.rs` |
+| Staged early records per signer | 32 | `crates/roundtable/src/store/proposals.rs` |
+| Staged early records, lifetime | 60 days | `crates/roundtable/src/store/proposals.rs` |
 | Chain evidence maximum age | 3 s | `crates/roundtable-core/src/runtime/payment_chain.rs` |
-| Settlement depth; broadcast retry spacing | 6 confirmations; 30 s | `crates/roundtable/src/store/latch.rs`, `crates/roundtable/src/table/member/spending.rs` |
-| Recovery files: FROST version; FROST size; attachment size | 1; at most 65,535 bytes; at most 128 KiB | `crates/roundtable-core/src/app/files.rs` |
+| Settlement depth | 6 confirmations | `crates/roundtable/src/store/latch.rs` |
+| Broadcast retry spacing | 30 s | `crates/roundtable/src/table/member/spending.rs` |
+
+### Recovery files
+
+| Item | Value | Defined in |
+| --- | --- | --- |
+| FROST recovery file version | 1 | `crates/roundtable-core/src/app/files.rs` |
+| FROST recovery file | at most 65,535 bytes | `crates/roundtable-core/src/app/files.rs` |
+| Recovery file as an attachment | at most 128 KiB | `crates/roundtable-core/src/app/files.rs` |
 
 ## 11. Test vectors
 
@@ -438,6 +588,6 @@ The reference client restores only into a location with no existing stores or jo
 | `crates/roundtable-core/tests/fixtures/negotiation/cbor_vectors.json` | Valid and invalid canonical CBOR encodings, with the depth and item-count convention | `crates/roundtable-core/src/negotiation/tests.rs`, `crates/roundtable/src/table/negotiation/tests.rs` |
 | `crates/roundtable-core/tests/fixtures/negotiation/message_vectors.json` | One 2-seat script multisig example: formation messages of kinds 0 to 7, rejections in both roles, variants with the same identity and a different signature or root box, and the test secrets | The same two test files: exact re-encoding, signatures, message identities, both commitments, tamper cases |
 | `crates/roundtable-core/tests/fixtures/negotiation/frost-2of2.hex`, `frost-2of3.hex`, `frost-3of5.hex` | One complete FrostAgreement per supported quorum | `crates/roundtable-core/src/negotiation/tests.rs`: byte-exact re-encoding, policy projection, a flipped signature in each action, dropped or reordered records |
-| `crates/roundtable/tests/fixtures/nip44/` | The official NIP-44 vectors, and a second NIP-44 implementation kept only for tests with one captured event, described in its `README.md` | NIP-44 compatibility tests in `crates/roundtable` |
+| `crates/roundtable/tests/fixtures/nip44/` | The official NIP-44 vectors, and a second NIP-44 implementation kept only for tests with one captured event, described in its `README.md` | `crates/roundtable-core/src/app/recovery/tests.rs` reads the official vectors. No test in this repository reads the second implementation or the captured event. |
 
 The message vectors state their own limits. They are evidence of canonical encoding and signature authority only. The example messages include contradictory decisions on purpose and are not one run of the state machine. The file lists what it does not check: descriptor and address derivation, complete policy selection, root box encryption, signer admission, and delivery and decision lifecycle. `tests/fixtures/relay` and `tests/fixtures/chain` are helper crates for the `roundtable` crate's tests, not vectors.
