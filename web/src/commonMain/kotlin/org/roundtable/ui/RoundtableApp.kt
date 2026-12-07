@@ -163,7 +163,6 @@ fun RoundtableApp(
         return
     }
     val restoreVisible = restoreDraft != null || showRestore
-    val savedFile = restoreDraft?.savedTable
     val kitVisible = recoveryKit != null && snapshot !is RoundtableSnapshot.Opening
     val tableId = workspaceUiState.selectedTableId
     val alignedTable = workspaceUiState.tables.firstOrNull { it.id == tableId }?.snapshot == snapshot
@@ -217,7 +216,7 @@ fun RoundtableApp(
     ProvideRoundtableLayout {
         val pageHeader = wideWalletHeader?.takeIf {
             LocalRoundtableLayout.current == RoundtableLayout.WIDE && snapshot is RoundtableSnapshot.Wallet &&
-                !showWelcome && !showCreate && !showJoin && (!restoreVisible || savedFile != null) &&
+                !showWelcome && !showCreate && !showJoin && !restoreVisible &&
                 !kitVisible
         }
         CompositionLocalProvider(LocalPageHasWalletHeader provides (pageHeader != null),
@@ -243,10 +242,10 @@ fun RoundtableApp(
             Box(Modifier.weight(1f).fillMaxWidth()) {
             val key = workspaceUiState.selectedTableId?.let { "table:$it" } ?: "single-table"
             val canShowForm = workspaceUiState.supportsMultipleTables || snapshot !is RoundtableSnapshot.Unavailable
-            val showRestoreScreen = restoreVisible && savedFile == null && !decisionVisible && canShowForm
+            val showRestoreScreen = restoreVisible && !decisionVisible && canShowForm
             val setupPage = when {
-                scannerVisible || showRestoreScreen || decisionVisible ||
-                    kitVisible -> null
+                scannerVisible || decisionVisible || kitVisible -> null
+                showRestoreScreen -> SetupPage.Restore
                 showCreate && canShowForm -> SetupPage.Create
                 showJoin && canShowForm -> SetupPage.Join
                 snapshot is RoundtableSnapshot.Opening || snapshot is RoundtableSnapshot.Unavailable ||
@@ -266,6 +265,7 @@ fun RoundtableApp(
                 val pageKey = when (page) {
                     SetupPage.Create -> "workspace:create"
                     SetupPage.Join -> "workspace:join"
+                    SetupPage.Restore -> "workspace:restore"
                     SetupPage.Welcome -> key
                     null -> stateKey
                 }
@@ -293,7 +293,6 @@ fun RoundtableApp(
                         message = message,
                         onAction = pageAction,
                         resumeWelcome = showWelcome,
-                        showRestore = showRestoreScreen,
                         onBack = if (workspaceUiState.supportsMultipleTables) { { pageAction(RoundtableAction.BackToWelcome) } } else onBack,
                         walletRelaySavePending = walletRelaySavePending,
                         createForm = createForm,
@@ -303,7 +302,7 @@ fun RoundtableApp(
                         invitationSource = invitationSource,
                         invitationScannerUiState = invitationScannerUiState.takeIf { scannerVisible },
                         invitationScannerPreview = invitationScannerPreview,
-                        restoreDraft = restoreDraft.takeIf { savedFile == null },
+                        restoreDraft = restoreDraft,
                         recoveryKit = recoveryKit,
                     )
                 }
@@ -312,8 +311,6 @@ fun RoundtableApp(
                 SettingsSeedSheet(settingsSeed, onAction)
             }
 
-            if (savedFile != null && workspaceUiState.activeMenu == null)
-                org.roundtable.ui.screens.SavedTableLoadSheet(savedFile, restoreDraft, workspaceUiState, message, onAction)
             if (workspaceUiState.activeMenu != null && !developerLogUiState.visible)
                 org.roundtable.ui.screens.TableManagementMenu(workspaceUiState, onAction)
 
@@ -370,7 +367,6 @@ private fun RoundtableScreens(
     message: String?,
     onAction: (RoundtableAction) -> Unit,
     resumeWelcome: Boolean,
-    showRestore: Boolean,
     onBack: () -> Unit,
     walletRelaySavePending: Boolean,
     createForm: RoundtableCreateForm,
@@ -399,7 +395,7 @@ private fun RoundtableScreens(
                 preview = invitationScannerPreview,
             )
 
-        showRestore ->
+        setupPage == SetupPage.Restore ->
             RestoreScreen(
                 draft = restoreDraft ?: RoundtableRestoreDraft(),
                 onAction = onAction,

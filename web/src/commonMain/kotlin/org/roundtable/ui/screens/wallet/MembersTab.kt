@@ -44,6 +44,7 @@ import org.roundtable.ui.components.StatusDot
 import org.roundtable.ui.mark.Mark
 import org.roundtable.ui.mark.MarkConfigs
 import org.roundtable.ui.mark.rememberMarkFrame
+import org.roundtable.ui.screens.RecoveryKitCopy
 import org.roundtable.ui.shell.LocalRoundtableLayout
 import org.roundtable.ui.shell.RoundtableLayout
 import org.roundtable.ui.theme.RoundtableType
@@ -157,13 +158,13 @@ fun LazyListScope.membersTab(
             Kicker("Backup")
             Spacer(Modifier.height(if (wide) 6.dp else 4.dp))
             BackupRow(
-                label = "Recovery kit",
+                label = RecoveryKitCopy.FileTitle,
                 action = "Re-export",
                 onClick = { onAction(RoundtableAction.ReexportRecoveryKit) },
                 testTag = "members_reexport_kit",
             )
             BackupRow(
-                    label = "Seed words",
+                    label = RecoveryKitCopy.KeyTitle,
                     value = "12 words",
                     action = "Reveal",
                     onClick = { onAction(RoundtableAction.RevealSettingsSeed) },
@@ -176,7 +177,7 @@ fun LazyListScope.membersTab(
                 testTag = "members_copy_descriptor",
             )
             Text(
-                text = if (snapshot.walletType == RoundtableWalletType.FROST) "The first line watches receive addresses and the second watches change. Restoring your spending share and table identity requires your phrase plus the common recovery file. ${org.roundtable.ui.screens.RecoveryKitCopy.FrostMissingFileNote}" else "Import both descriptors to watch this wallet. The first line is for receive addresses and the second is for change.",
+                text = if (snapshot.walletType == RoundtableWalletType.FROST) "The first line watches receive addresses and the second watches change. Restoring your seat requires your recovery phrase and a valid table file. ${RecoveryKitCopy.FrostMissingFileNote}" else "Import both descriptors to watch this wallet. The first line is for receive addresses and the second is for change.",
                 style = deviceNote(wide),
                 color = colors.ink(32),
             )

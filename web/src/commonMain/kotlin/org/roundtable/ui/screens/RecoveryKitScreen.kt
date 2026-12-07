@@ -32,12 +32,12 @@ object RecoveryKitCopy {
     const val Formed: String = "Formed"
     const val Kicker: String = "Recovery kit"
     const val Title: String = "Two things bring this wallet back"
-    const val KeyTitle: String = "Your key"
+    const val KeyTitle: String = "Recovery phrase"
     const val Reveal: String = "Reveal"
     const val WrittenDown: String = "I wrote them down"
     const val WrittenDone: String = "✓ Written down"
     const val PaperNote: String = "Paper or metal. Never a photo."
-    const val FileTitle: String = "The RoundTable file"
+    const val FileTitle: String = "Table file (.table)"
     const val SaveFile: String = "Save file"
     const val Saved: String = "✓ Saved"
     const val FileNote: String = "The wallet configuration and connection information. Save it along with your key backup so you can restore this table."
@@ -46,7 +46,7 @@ object RecoveryKitCopy {
     const val CopyDescriptor: String = "Copy descriptors"
     const val DescriptorCopied: String = "Copied"
     const val OpenWallet: String = "Open wallet"
-    const val SettingsKicker: String = "Your key"
+    const val SettingsKicker: String = KeyTitle
     const val SettingsTitle: String = "Twelve words"
     const val SettingsClose: String = "Hide words"
 
@@ -127,7 +127,7 @@ fun RecoveryKitScreen(
                         TextPill(if (details) "Hide recovery details" else "Recovery details", { details = !details }, testTag = "recovery_details_toggle")
                         if (details) {
                             Text(if (kit.walletType == RoundtableWalletType.FROST)
-                                "You can use any member’s table file with your own phrase. Keep the file private."
+                                "${RestoreCopy.FrostNote} Keep the file private."
                             else "The file contains the wallet configuration and connection information. A descriptor can also be used to watch the wallet in compatible software.",
                                 style = RoundtableType.footnote12, color = colors.ink(65))
                             if (kit.walletType == RoundtableWalletType.FROST && !kit.frostActivated) {
@@ -158,7 +158,7 @@ private fun RecoveryPhraseStep(kit: RoundtableRecoveryKit, wide: Boolean, onActi
         Text(when {
 
             kit.wordsConfirmed -> "✓  Recovery phrase backed up"
-            else -> "1  Back up your recovery phrase"
+            else -> RecoveryKitCopy.KeyTitle
         }, style = RoundtableType.rowName16, color = colors.ink)
         Spacer(Modifier.height(8.dp))
         if (kit.keyBackupDone && !shown) TextPill("View phrase again", { reviewWords = true; onAction(RoundtableAction.RevealRecoveryWords) },
@@ -190,8 +190,8 @@ private fun RecoveryFileStep(kit: RoundtableRecoveryKit, onAction: (RoundtableAc
     Column(Modifier.fillMaxWidth().testTag("recovery_file_step")) {
         Text(when {
             kit.fileBackupDone -> "✓  Table file saved and verified"
-            kit.keyBackupDone -> "2  Table file"
-            else -> "Next · Save your table file"
+            kit.keyBackupDone -> RecoveryKitCopy.FileTitle
+            else -> "Next · ${RecoveryKitCopy.FileTitle}"
         }, style = RoundtableType.rowName16, color = if (kit.keyBackupDone) colors.ink else colors.ink(55))
         if (!kit.keyBackupDone) return@Column
         Spacer(Modifier.height(8.dp))
@@ -203,7 +203,7 @@ private fun RecoveryFileStep(kit: RoundtableRecoveryKit, onAction: (RoundtableAc
             if (verifyExisting != null || kit.walletType == RoundtableWalletType.FROST) {
                 Text(
                     if (verifyExisting != null) "Saved file needs verification."
-                    else "Verify the file to open the wallet. Keep it with your phrase.",
+                    else "Verify the file to open the wallet. Keep it with your recovery phrase.",
                     style = RoundtableType.bodySub13, color = colors.ink(65),
                 )
             }

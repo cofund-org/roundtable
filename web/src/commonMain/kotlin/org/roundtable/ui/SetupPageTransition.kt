@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 import org.roundtable.ui.components.LocalBrowserViewLayers
 import org.roundtable.ui.theme.rememberMotionScale
 
-internal enum class SetupPage { Welcome, Create, Join }
+internal enum class SetupPage { Welcome, Create, Join, Restore }
 
 // Match the horizontal push and pop in Bitcoin Core GUI QML's PageStack.
 private const val SlideDurationMs = 500
