@@ -45,11 +45,14 @@ internal fun FormationSetupScreen(
     val tagPrefix = if (type == RoundtableWalletType.FROST) "frost" else "formation"
 
     val invitations = creator?.let(::formingSeats).orEmpty().filter { it.shareable }
+    val review = progress?.takeIf {
+        state.step == FormationSetupStep.REVIEW && it.candidateId != null && !state.stopped && !state.blocked
+    }
 
     Column(Modifier.fillMaxWidth().testTag(if (joining != null) "joining_progress" else "${tagPrefix}_forming_progress")) {
         Box(Modifier.fillMaxWidth().padding(horizontal = if (wide) 48.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 960.dp).fillMaxWidth().testTag("formation_progress")) {
-                FormationSetupHeading(tableName, type, state, network, onAction)
+                FormationSetupHeading(tableName, type, state, network, onAction, showProtocol = review == null)
                 if (state.step == FormationSetupStep.MEMBERS && progress != null && n > 0 && !state.stopped && !state.blocked) {
                     FormationMembershipWorkspace(type, progress, members, localSeat, creator, capabilities, onAction)
                     Spacer(Modifier.height(28.dp))
@@ -61,8 +64,8 @@ internal fun FormationSetupScreen(
                     Spacer(Modifier.height(28.dp))
                     return@Column
                 }
-                if (state.step == FormationSetupStep.REVIEW && progress?.candidateId != null && !state.stopped && !state.blocked) {
-                    FormationReviewWorkspace(type, network, threshold, localSeat, n, members, progress, state, onAction)
+                if (review != null) {
+                    FormationReviewWorkspace(type, network, threshold, localSeat, n, members, review, state, onAction)
                     Spacer(Modifier.height(28.dp))
                     return@Column
                 }
@@ -209,24 +212,26 @@ private fun FormationReviewWorkspace(
         val split = maxWidth >= 730.dp * LocalDensity.current.fontScale
         val facts: @Composable ColumnScope.() -> Unit = {
             Column(Modifier.fillMaxWidth().testTag("formation_review_details")) {
-                Text(state.title, style = RoundtableType.displayTitle(if (split) RoundtableType.title32 else RoundtableType.title26), color = colors.ink,
-                    modifier = Modifier.testTag("formation_stage").semantics { heading(); liveRegion = LiveRegionMode.Polite })
-                val message = when {
-                    state.showApproval -> null
-                    progress.ownApprovalSaved && !state.working && progress.localPublicationPending -> "Your approval is saved on this device and waiting to send."
-                    progress.ownApprovalSaved && !state.working -> "Your approval is saved."
-                    else -> state.detail.takeIf(String::isNotBlank)
+                if (!state.showApproval && (!progress.ownApprovalSaved || state.working)) {
+                    Text(state.title, style = RoundtableType.displayTitle(if (split) RoundtableType.title32 else RoundtableType.title26),
+                        color = colors.ink, modifier = Modifier.testTag("formation_stage").semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        })
+                    if (state.detail.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(state.detail, style = RoundtableType.bodySub14, color = colors.ink(65))
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
-                if (message != null) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(message, style = RoundtableType.body14, color = colors.ink(65))
+                Column(Modifier.fillMaxWidth().hairline(colors.ink(18), top = true, bottom = false)) {
+                    ReviewFactRow("Wallet type", formationProtocolLabel(type), colors.ink, colors.ink(65), "formation_review_wallet_type")
+                    ReviewFactRow("Spending policy", threshold?.let { "$it of $n signatures" } ?: progress.policySummary ?: "Checking",
+                        colors.ink, colors.ink(65), "formation_policy_summary")
+                    ReviewFactRow("Network", network.replaceFirstChar(Char::uppercase), colors.ink, colors.ink(65), "formation_review_network")
                 }
-                Spacer(Modifier.height(22.dp))
-                ReviewFactRow("Spending policy", threshold?.let { "$it of $n signatures" } ?: progress.policySummary ?: "Checking", colors.ink, colors.ink(65), "formation_policy_summary")
-                ReviewFactRow("Setup approval", "All $n members", colors.ink, colors.ink(65), "formation_setup_required")
-                ReviewFactRow("Network", network.replaceFirstChar(Char::uppercase), colors.ink, colors.ink(65), "formation_review_network")
-                Spacer(Modifier.height(12.dp))
-                FormationApprovalProgress(progress, colors.ink, colors.ink(65), accent, showLocalStatus = false, showCountCaption = false)
+                Spacer(Modifier.height(if (split) 20.dp else 14.dp))
+                FormationApprovalProgress(progress, colors.ink, colors.ink(65), accent)
             }
         }
         val roster: @Composable ColumnScope.() -> Unit = {
@@ -245,10 +250,16 @@ private fun FormationReviewWorkspace(
         val actions: @Composable () -> Unit = {
             Spacer(Modifier.height(16.dp))
             if (state.showApproval) {
-                FormationConsent(progress, onAction, showSetupCode = false, showSummary = false, showActions = false)
                 FormationReviewActions(progress, onAction)
             } else if (state.working && state.instruction.isNotBlank()) {
                 Text(state.instruction, style = RoundtableType.bodySub13, color = colors.ink(65))
+            } else if (progress.ownApprovalSaved) {
+                Text(
+                    if (progress.localPublicationPending) "Approval saved. Waiting to send." else "✓ Your approval is saved.",
+                    style = RoundtableType.textPill13,
+                    color = if (progress.localPublicationPending) colors.ink(65) else colors.good,
+                    modifier = Modifier.testTag("formation_own_approval_saved").semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
         if (split) Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
@@ -256,7 +267,7 @@ private fun FormationReviewWorkspace(
             Column(Modifier.weight(1f), content = roster)
         } else Column {
             facts()
-            Spacer(Modifier.height(23.dp))
+            Spacer(Modifier.height(15.dp))
             roster()
             actions()
         }
@@ -292,7 +303,7 @@ private fun PendingFormationSetupScreen(snapshot: RoundtableSnapshot.SetupPendin
 /** Identical heading and step placement before and after a member session attaches. */
 @Composable
 private fun FormationSetupHeading(tableName: String, type: RoundtableWalletType?,
-    state: FormationSetupPresentation, network: String, onAction: (RoundtableAction) -> Unit) {
+    state: FormationSetupPresentation, network: String, onAction: (RoundtableAction) -> Unit, showProtocol: Boolean = true) {
     val wide = LocalRoundtableLayout.current == RoundtableLayout.WIDE
     val colors = roundtableColors
     val accent = when (type) {
@@ -307,17 +318,19 @@ private fun FormationSetupHeading(tableName: String, type: RoundtableWalletType?
         Spacer(Modifier.height(28.dp))
     } else {
         ScreenHeader(onBack = { onAction(RoundtableAction.BackToWelcome) }, backTestTag = "back_to_welcome", netLabel = network.takeUnless { state.step == FormationSetupStep.REVIEW })
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(if (showProtocol) 16.dp else 8.dp))
     }
-    Text(type?.let { "WALLET SETUP · ${formationProtocolLabel(it).uppercase()}" } ?: "WALLET SETUP",
-        style = RoundtableType.kicker, color = accent, modifier = Modifier.testTag("formation_protocol"))
+    val protocol = type?.takeIf { showProtocol }
+    Text(protocol?.let { "WALLET SETUP · ${formationProtocolLabel(it).uppercase()}" } ?: "WALLET SETUP",
+        style = RoundtableType.kicker, color = if (protocol == null) colors.ink(65) else accent,
+        modifier = Modifier.testTag("formation_protocol"))
     Spacer(Modifier.height(12.dp))
     ScreenTitle(tableName, heading = true,
         style = RoundtableType.displayTitle(if (wide) RoundtableType.title34 else RoundtableType.title28))
     val compactReview = !wide && state.step == FormationSetupStep.REVIEW
-    Spacer(Modifier.height(if (compactReview) 18.dp else 28.dp))
+    Spacer(Modifier.height(if (compactReview) 12.dp else 28.dp))
     FormationSetupSteps(state, type)
-    Spacer(Modifier.height(if (compactReview) 18.dp else 28.dp))
+    Spacer(Modifier.height(if (compactReview) 14.dp else 28.dp))
 }
 
 @Composable

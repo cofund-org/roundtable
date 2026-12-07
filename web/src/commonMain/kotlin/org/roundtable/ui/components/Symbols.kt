@@ -76,7 +76,7 @@ fun FrostKicker(
  * stroke is whole pixels, and the figure's centre falls where the upright arm covers whole pixels.
  * Below 13 pixels across there is no room for the V branches, and the six arms alone are drawn.
  */
-private fun DrawScope.drawSnowflake(color: Color, emPx: Float) {
+internal fun DrawScope.drawSnowflake(color: Color, emPx: Float) {
     val stroke = max(1f, floor(0.1f * emPx + 0.25f))
     var side = floor(size.minDimension)
     if ((side - stroke).roundToInt() % 2 != 0) side -= 1f
