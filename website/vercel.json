@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/package-site.mjs",
+  "installCommand": "",
+  "outputDirectory": "release/public",
   "headers": [
     {
       "source": "/wallet/(.*)",
@@ -41,6 +44,5 @@
     }
   ],
   "framework": null,
-  "outputDirectory": "public",
   "trailingSlash": true
 }

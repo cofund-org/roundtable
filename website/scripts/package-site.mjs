@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,7 @@ const next = join(stage, 'public');
 
 try {
   mkdirSync(next);
-  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'dist'], { cwd: root, encoding: 'utf8' });
-  for (const path of tracked.split('\0').filter(Boolean)) {
+  for (const path of docsFiles()) {
     const target = join(next, path.slice('dist/'.length));
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(root, path), target);
@@ -43,4 +42,19 @@ try {
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }
+
+/**
+ * The tracked files under dist/. A host that builds from a checkout without
+ * Git metadata (Vercel) has only tracked files, so it takes all of dist/.
+ */
+function docsFiles() {
+  if (existsSync(join(root, '..', '.git'))) {
+    const tracked = execFileSync('git', ['ls-files', '-z', '--', 'dist'], { cwd: root, encoding: 'utf8' });
+    return tracked.split('\0').filter(Boolean);
+  }
+  return readdirSync(join(root, 'dist'), { recursive: true })
+    .map((path) => join('dist', path))
+    .filter((path) => statSync(join(root, path)).isFile());
+}
+
 console.log('Packaged landing page and wallet build ' + lock.build + ' in release/public/.');
