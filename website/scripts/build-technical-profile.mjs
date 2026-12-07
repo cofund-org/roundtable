@@ -37,7 +37,7 @@ ${grid(['Party', 'Trusted for'], [
   ['Founder', 'Choosing the wallet type, quorum and relays, and handing each invitation to the right person. The founder cannot form a table alone.'],
   ['Member', 'Its own approvals. A member can read everything, withhold its own messages and decline a proposal. It cannot spend below the threshold.'],
   ['Relay', 'Being available. It stores and serves ciphertext.'],
-  ['Chain backend', 'Telling the truth about the chain. The reference wallet uses an Electrum server and does no SPV validation.'],
+  ['Chain backend', 'Telling the truth about the chain. The reference wallet uses an Electrum server. It checks Merkle proofs against the server’s headers but not proof of work.'],
 ])}
 ${more(protocol(2))}</section>
 
@@ -67,7 +67,7 @@ ${more(protocol(5))}</section>
 <p>If you haven’t used Nostr: an event is a small signed JSON object with an author key, a kind number, tags and content. Relays store events and return the ones that match a filter, such as “kind 9389 from these authors”. That is all RoundTable asks of a relay.</p>
 <p>Every RoundTable message is three objects, one inside the next.</p>
 <div class="tp-envelope"><strong>Outer event · kind 9389</strong><span>Signed by the publisher key of whoever posted it</span><div><strong>NIP-44 encryption</strong><div><strong>Seal · kind 20013</strong><span>Signed by the coordination key of whoever wrote it</span><div><strong>NIP-44 encryption</strong><div><strong>Rumor · kind 78, unsigned</strong><span>Names the wallet it belongs to and carries the padded payload</span></div></div></div></div></div>
-<p>The outer signature says who delivered a message and the seal says who wrote it. They are separate on purpose. Ben can repost a message of Alice’s that he still holds, under his own publisher key, and everyone else can still verify that Alice wrote it. Members do this routinely, which keeps a table’s history available when a relay drops old events. Wallets recognize a repeated message by the seal’s id.</p>
+<p>The outer signature says who delivered a message and the seal says who wrote it. They are separate on purpose. Ben can repost a message of Alice’s that he still holds, under his own publisher key, and everyone else can still verify that Alice wrote it. Members do this routinely for proposals that are still open, so a pending proposal survives a relay that drops events. Wallets recognize a repeated message by the seal’s id.</p>
 <p>Payloads are zero-padded to one of three sizes before encryption, so a relay can’t tell a proposal from a refusal by its length. Both encryption layers use the same key, derived from the table root, so the inner layer hides nothing from anyone who holds that key. An event counts as sent only when every relay on the table’s list has accepted it, and the wallet keeps the exact bytes for resending.</p>
 <p>A relay has to store kind 9389 as a regular event and answer NIP-01 filters by author, id and time. Tally also needs filtering on a <code>c</code> tag. A wallet answers NIP-42 authentication if the relay asks for it.</p>
 ${more(protocol(6))}</section>
@@ -100,7 +100,7 @@ ${list('ul', [
   'It works out the recipient, change and fee locally. That review is what its owner approves.',
   'It checks the chain again right before signing. The inputs must still be unspent.',
 ])}
-<p>Receiving something never counts as approving it. A wallet has approved only when its owner did, and it writes that decision to its journal before the signer runs. It also records a broadcast attempt before sending, so after a crash it knows the transaction may already be out.</p>
+<p>Receiving something never counts as approving it. A wallet has approved a transaction only when its owner did, and it writes that decision to its journal before the signer runs. It also records a broadcast attempt before sending, so after a crash it knows the transaction may already be out.</p>
 <p>Each proposal comes with an <em>origin stamp</em>: a member’s signature tying that txid to this table and its configuration. A wallet won’t start tracking a transaction it hears about from a peer without one.</p>
 <p>A member can decline a proposal it hasn’t signed. A decline is signed and permanent. Once enough members have declined that the threshold can no longer be reached, which is n − k + 1 of them, the proposal is closed. That is the only way a proposal ends without being mined.</p>
 <p>Two open proposals may spend the same coins. Nothing locks inputs. Each approval covers exactly one txid, and if a competing proposal shows up while a review is open, the owner has to look again before approving.</p>
@@ -122,7 +122,7 @@ ${list('ol', [
 <p>What this costs:</p>
 ${list('ul', [
   'Every relay on the table’s list has to answer. One unreachable relay blocks MuSig2 and FROST signing until it is back.',
-  'An attempt that is interrupted after it has reserved its nonces can’t be resumed. Those nonces are gone and that member is out of that signing session. In a 3-of-5 FROST table the manifest already covers every group that includes the proposer, so other co-signers can still finish. In MuSig2 someone has to start a new session.',
+  'An attempt that is interrupted after it has reserved its nonces can’t be resumed. Those nonces are gone and that member is out of that signing session. A FROST manifest usually names more than one signer group, so in a 2-of-3 or 3-of-5 table other co-signers may still finish. In MuSig2, and in 2-of-2 FROST, someone has to start a new session.',
   'The whole attempt, for every input, has to fit in one 30-second exchange with the relays.',
   'It assumes one running copy of each member, and at least one relay that keeps the newest checkpoint. The wallet can check neither. Two live copies of the same member can both sign with the same nonce.',
 ])}
@@ -145,12 +145,12 @@ ${list('ul', [
   'The reference wallet runs in a browser and keeps recovery words and table secrets unencrypted in the site’s storage. There is no hardware wallet support.',
   'Members can’t be added, removed or replaced, and keys don’t rotate.',
   'What every relay and every member has lost is gone.',
-  'MuSig2 and FROST sit behind experimental build features, which are on by default.',
+  'MuSig2 and FROST are marked experimental in the code. Every build of the coordinator includes them.',
 ])}
 ${more(doc('preview-limits', '', 'Preview limits'))}</section>
 
 <section id="code"><h2>Where to start in the code</h2>
-<p>Two Rust crates hold the protocol. <code>crates/roundtable-core</code> has the wire formats, limits and public verification. It does no I/O and never touches a secret key, which makes it the place to read if you want to check a message or a signature yourself. <code>crates/roundtable</code> is the coordinator: setup, the member state machine, relay transport and the SQLite store.</p>
+<p>Two Rust crates hold the protocol. <code>crates/roundtable-core</code> has the setup messages, the Tally values, limits and public signature verification. It does no I/O and never touches a secret key, which makes it the place to read if you want to check a setup message or a signature yourself. <code>crates/roundtable</code> is the coordinator: the event envelope, setup, the member state machine, relay transport and the SQLite store.</p>
 <p>The coordinator never holds Bitcoin keys. It asks the embedding wallet to sign, through a callback for script multisig and through the traits in <code>crates/roundtable/src/wallet_signer.rs</code> for MuSig2 and FROST. An integrating wallet also supplies its view of its coins and the chain, storage, and for Tally a nonce-use marker kept outside the table’s own data. The browser wallet under <code>web/</code> is the worked example, built on BDK.</p>
 <p>Test vectors for the setup messages, a complete FROST agreement for each quorum and the official NIP-44 vectors are in the two crates’ <code>tests/fixtures/</code> folders.</p>
 ${more(doc('architecture', '', 'Architecture'), protocol(11, 'Test vectors'))}</section>
@@ -163,7 +163,7 @@ ${grid(['Item', 'Value'], [
   ['Relays per list', '1 to 8'],
   ['Members', '2 to 20, and at most 5 for FROST'],
   ['Accepted timestamps', 'From 2 hours before the table was created to 30 minutes ahead of the receiver’s clock'],
-  ['Chain data used for an approval', 'At most 3 seconds old'],
+  ['Chain data used for an approval', 'Read again for each approval. The reference wallet treats a read as fresh for up to 30 seconds.'],
   ['Settlement', '6 confirmations'],
   ['MuSig2 or FROST transaction', 'Up to 32 inputs and 32 outputs, with a PSBT of at most 16,384 bytes'],
   ['Nonce window', '1 to 32 nonce pairs, usable for about four days at ten-minute blocks'],

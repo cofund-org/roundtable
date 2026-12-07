@@ -47,15 +47,15 @@ These cases are outside the model.
 
 Integers are big-endian. Every decoder re-encodes its result and compares, so each object has one encoding. Identifiers are tagged SHA-256 hashes in the [BIP-340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki) style. Sizes, counts and version numbers are listed under Current values.
 
-Each member has three keys, defined in [the protocol](protocol.md#section-5): a signing key (its MuSig2 account key or FROST share), a coordination key that signs its messages, and a publisher key that signs the Nostr events it posts.
+Each member has three keys, defined in [the protocol](protocol.md#section-5): a signing key, which that document calls the Bitcoin key (its MuSig2 account key or FROST share), a coordination key that signs its messages, and a publisher key that signs the Nostr events it posts.
 
 ### Policy
 
-The policy is the fixed Tally namespace of one table. Each member computes it from the formed table when formation ends and pins it in its local journal. There is no switch back. It contains a network identity (a hash of the network, genesis block and signet challenge), the wallet id, the configuration id, a table history id, the table's relay URLs in sorted order, the roster (the coordination key and publisher key of every seat, in seat order), read limits for one relay exchange, the exchange timeout, and three block counts: the lifetime of a window, the naming margin (how long before its expiry a window stops being named in new manifests) and the refill margin (how long before its expiry a replacement is created). The hash of its encoding is the policy id. Every header and checkpoint carries the policy id, so a window or checkpoint made under one relay list and timing is not valid under another. Nobody signs the policy itself. See `crates/roundtable-core/src/motion/tally_policy.rs`.
+The policy is the fixed Tally namespace of one table. Each member computes it from the formed table when formation ends and pins it in its local journal. There is no switch back. It contains a network identity (a hash of the network, genesis block and signet challenge), the wallet id, the configuration id, a table history id, the table's relay URLs in sorted order, the roster (the coordination key and publisher key of every seat, in seat order), read limits for one relay exchange, the exchange timeout, and three block counts: the lifetime of a window, the naming margin (how long before its expiry a window stops being named in new manifests) and the refill margin (how long before its expiry a replacement is created). The two margins must be equal, and shorter than the lifetime. The hash of its encoding is the policy id. Every header and checkpoint carries the policy id, so a window or checkpoint made under one relay list and timing is not valid under another. Nobody signs the policy itself. See `crates/roundtable-core/src/motion/tally_policy.rs`.
 
 ### Window, header and offer
 
-A header is the fixed-size public description of one window. It names the scheme, the owner's seat, the proposer's seat and the number of pairs. It carries the network, wallet, configuration, table history and policy ids, the owner's coordination key and publisher key, a commitment to the owner's nonce domain, a random salt, a generation number, an anchor set to the creation time, the creation height and block hash, and the expiry height. The hash of the header is the window's identity. Manifests and plans refer to a window by a prefix of that hash.
+A header is the fixed-size public description of one window. It names the scheme, the owner's seat, the proposer's seat and the number of pairs. It carries the network, wallet, configuration, table history and policy ids, the owner's coordination key and publisher key, a commitment to the owner's nonce domain, a random salt, a generation number, an anchor set to the creation time, the creation height and block hash, and the expiry height. The hash of the header is the window's identity. A plan refers to a window by the first 16 bytes of that hash. A manifest embeds the whole offers and refers to a nonce by offer index and pair index.
 
 An offer is a header followed, for each position, by a public nonce pair and a resource tag, and then a BIP-340 signature by the owner's coordination key over the whole. Pairs must be distinct within an offer, and so must tags. Decoding an offer verifies the signature. The tag is derived from the same secrets as the nonce. Before signing, the owner recomputes each pair and tag from its own secrets and requires them to equal the offer's, so a valid signature over a relabeled window is not enough. See `crates/roundtable-core/src/motion/tally_nonce.rs`.
 
@@ -78,27 +78,27 @@ after    sequence 8   window W1   pairs 8   unavailable 00001111   delta W1 0000
 
 The delta names only the two positions this attempt reserves. The two bits inherited from sequence 7 stay set, and say nothing about which payment used them.
 
-Two checkpoints of the same owner are compatible when equal sequence numbers mean identical content, the older has the earlier timestamp, adjacent sequence numbers are linked by the predecessor digest, and every window present in both keeps its count and never loses an unavailable bit. A gap in sequence numbers is accepted. The local journal keeps up to four checkpoints per owner: prepared (about to be published), observed (seen on a relay), confirmed (published and read back from every relay) and conflict. An authenticated checkpoint that is incompatible with the known ones is stored as a conflict. A conflict is never cleared automatically. While it stands, the client refuses to publish checkpoints, create supply or bind private work for that owner. See `crates/roundtable-core/src/store/tally_checkpoints.rs`.
+Two checkpoints of the same owner are compatible when equal sequence numbers mean identical content, the older has the earlier timestamp, adjacent sequence numbers are linked by the predecessor digest, and every window present in both keeps its count and never loses an unavailable bit. A gap in sequence numbers is accepted. For the member's own slot, the local journal keeps up to four checkpoints: prepared (about to be published), observed (seen on a relay), confirmed (published and read back from every relay) and conflict. An authenticated checkpoint that is incompatible with the known ones is stored as a conflict. A conflict is never cleared automatically. While it stands, the client refuses to publish checkpoints, create supply or bind private work for that owner. See `crates/roundtable-core/src/store/tally_checkpoints.rs`.
 
 ### Sessions, groups and components
 
 A signing session is one attempt to sign one transaction. It is fixed by a manifest, the object in which the proposer names the nonces every co-signer must use.
 
-A signer group is a set of members who can produce the signature together. A MuSig2 table has one group: every member. A FROST table has one group for each threshold-sized set that contains the proposer. A manifest names all of them, so that whichever co-signers arrive first can finish.
+A signer group is a set of members who can produce the signature together. A MuSig2 table has one group: every member. A FROST table has one possible group for each threshold-sized set that contains the proposer. A manifest names as many of those groups as the proposer finds free nonces for, so that more than one set of co-signers can finish.
 
-A component is one partial signature: one group and one input. A co-signer who belongs to three groups of a two-input payment has six components.
+A component is one partial signature: one group and one input. A co-signer who is in three of the groups a manifest names, for a payment with two inputs, has six components.
 
-A plan is one co-signer's part of a manifest. Its vector is every window and position the plan assigns to that co-signer.
+A plan is one co-signer's part of a manifest. Its claims are the windows and positions assigned to that co-signer, and the code calls the whole set the vector.
 
 ### Journal records
 
-The local journal holds four families of records. Two names occur in more than one family, so the steps below always say which is meant.
+The local journal holds four main families of Tally records. It also records the pinned policy and a reference to the encrypted nonce-domain secret. Three names occur in two families each: `Confirmed`, `Retired` and `Cleaned`. Only the private-work records are written strictly in the order shown, with `Entering` and `Saved` repeating for each component.
 
-| Family | Records, in order | What it tracks |
+| Family | Records | What it tracks |
 | --- | --- | --- |
-| Checkpoint | `Prepared`, `Observed`, `Confirmed`, `Conflict` | The member's own checkpoints and those it has seen for other owners |
-| Nonce window | `Opened`, `Claimed`, `Skipped`, `Retired`, `Cleaned` | Which positions of a window are used, burned or gone |
-| Supply | `Generated`, `Activated`, `Retired`, `Cleaned` | The lifecycle of a window the member publishes |
+| Checkpoint | `Prepared`, `Observed`, `Confirmed`, `Conflict` | The member's own checkpoint slot. Other owners' checkpoints are kept in the inventory, not in the journal. |
+| Nonce window | `AllocationInitialized`, `Opened`, `Claimed`, `Skipped`, `Retired`, `Cleaned` | Which positions of a window are used, burned or gone |
+| Supply | `Generated`, `Activated`, `Retired`, `Cleaned`, `NoticeAccepted` | The lifecycle of a window the member publishes |
 | Private work | `Bound`, `Confirmed`, `Entering`, `Saved` | One signing attempt, from reservation to saved partial signatures |
 
 ## The co-signer's order of operations
@@ -106,19 +106,19 @@ The local journal holds four families of records. Two names occur in more than o
 A co-signer is a member whose windows a manifest names. It signs for every signer group in the manifest that contains its seat. The steps below run after the co-signer has verified the manifest against its own view of the payment and recorded its approval of the proposal. If the journal already holds every partial signature for this exact plan, the approval is rebuilt from them and none of the steps run. The order is enforced by the journal, which rejects records out of order, and by in-memory tokens that each step consumes.
 
 1. Open an exchange on the member's own slot with every relay in the policy. Supply work in progress is dropped. The exchange has a fresh attempt id and a deadline one exchange timeout away. Nothing is journaled.
-2. Recover. Request the slot from every relay and authenticate what each returns. Journal: each returned checkpoint that is newer than the one already recorded, as `Observed`, or as `Conflict` if it contradicts the known ones. The attempt continues only if every relay returned a checkpoint and at least one is at or beyond the sequence this client last confirmed.
+2. Recover. Request the slot from every relay and authenticate what each returns. Journal: each returned checkpoint with a higher sequence number than the last one observed, as `Observed`, or as `Conflict` if it contradicts the known ones. The attempt continues only if every relay returned a checkpoint and at least one is at or beyond the sequence this client last confirmed.
 3. Reconcile supply with the newest checkpoint now known. A local window that the checkpoint does not list is retired. Positions it marks unavailable that the journal does not know are burned locally. Journal: `Retired` and `Skipped` records.
 4. Check the whole vector, that is every window and position the plan assigns to this member. Each window must be activated locally and not retired, identical to the stored offer, listed in the recovered checkpoint with the positions free, eligible on a fresh chain view, and reproducible from the member's own secrets. The marker and the journal are compared for each window, and the positions must be unused in both. Journal: any burn or retirement that the comparison produces.
 5. Bind. Journal: `Bound`, holding the plan id, runtime id, attempt id, policy id, the windows with their masks, and the ordered list of components, one per group and input. From this record on, the attempt cannot be resumed or restarted by a later process.
 6. Claim each window in turn. Advance the window's marker by compare-and-swap from the known used mask to the mask that includes the new positions, then journal `Claimed` with the mask, manifest id and plan id. Once the marker has moved, the journal record is owed even if the attempt is canceled.
 7. Build the successor checkpoint: next sequence number, predecessor digest, later timestamp, every active window with its updated mask, and a delta naming exactly this attempt's positions. Journal: `Prepared`, with the exact signed event, before anything is sent.
 8. Publish the event to every relay. Each relay must answer `OK` with acceptance for that event id.
-9. Read back. Request the slot again from every relay. Each must return that exact event. Journal: the checkpoint record `Confirmed`.
+9. Read back. Request the slot again from every relay. Each must return that exact event. Journal: the published event as `Observed` when the first relay returns it, then the checkpoint record `Confirmed`.
 10. Journal the private-work record `Confirmed`, naming the checkpoint event. The journal accepts it only if that event is the confirmed and newest checkpoint, carries this runtime id, attempt id, manifest id, plan id and delta, and every local claim stands for exactly this manifest and plan.
 11. For each component in order: journal `Entering` with its ordinal, derive the nonce and compare its public pair and tag with the offer, recheck under the final gate that the attempt is still live and the window still eligible on the chain view, run the signing call once and verify the result, then journal `Saved` with the partial signature.
 12. When every component is saved, assemble the approval from the saved partial signatures without any nonce or signer call, save it, and send it as an ordinary table message.
 
-Steps 1 to 10 are the private-entry barrier. No signing call with a pre-published nonce happens before step 11. The in-memory state of a component is marked stopped before its `Entering` record is written, so an uncertain write or a later revocation never makes that component retryable. After step 9 the attempt reads nothing more from a relay. The code is in `crates/roundtable/src/table/tally_exchange.rs`, `crates/roundtable/src/table/tally_reservation.rs` and `crates/roundtable/src/table/tally_signing.rs`. The journal rules are in `crates/roundtable-core/src/store/tally_private.rs`.
+Steps 1 to 10 are the private-entry barrier. No signing call with a pre-published nonce happens before step 11. The in-memory state of a component is marked stopped before its `Entering` record is written, so an uncertain write or a later revocation never makes that component retryable. After step 9 the attempt reads nothing more from a relay. The code is in `crates/roundtable/src/table/tally_exchange.rs`, `crates/roundtable/src/table/tally_reservation.rs` and `crates/roundtable/src/table/tally_signing.rs`. The order of the private-work records is in `crates/roundtable-core/src/store/tally_private.rs`, and the conditions for accepting each one are in `crates/roundtable/src/store/journal_tally_private.rs`.
 
 ```mermaid
 sequenceDiagram
@@ -158,7 +158,7 @@ The manifest fixes the proposal, the full offers it draws on, and for each group
 
 ## Supply over time
 
-Each member maintains supply for every other member as proposer. The work runs in the background after each new block and on a short timer, and never while a signing attempt is live. It opens an exchange on the member's own slot, recovers and reconciles as a co-signer does, and then, if anything must change, publishes a checkpoint that either drops retired windows or adds one new window. Unlike a signing exchange, a supply exchange accepts a relay that holds no checkpoint for this member yet. That is how a member's first checkpoint comes to be published. Such an exchange can create fresh windows and can never authorize existing ones. There is a target number of available pairs per proposer. The proposer with the largest shortfall is served first.
+Each member maintains supply for every other member as proposer. The work runs in the background after each new block and on a short timer, and never while a signing attempt is live. It opens an exchange on the member's own slot, recovers and reconciles as a co-signer does, and then, if anything must change, publishes a checkpoint. A supply checkpoint drops retired windows, adds one new window, or brings the relays up to date with positions that are already used or retired locally. Unlike a signing exchange, a supply exchange accepts a relay that holds no checkpoint for this member yet. That is how a member's first checkpoint comes to be published. Such an exchange can create fresh windows and can never authorize existing ones. There is a target number of available pairs per proposer. The proposer with the largest shortfall is served first.
 
 A new window is created in a fixed order. The client allocates it locally: it advances the marker's allocation counter by compare-and-swap, journals the window as `Opened`, and sets the window's marker to zero. It derives every pair and tag, signs the offer and journals `Generated`. It publishes a successor checkpoint that lists the new window with no unavailable bits and confirms it on every relay. Only then does it journal `Activated` and announce the offer. A window that was generated but never activated is retired, not resumed.
 
@@ -166,7 +166,7 @@ Existing windows are carried into a new checkpoint only if recovery was complete
 
 Expiry is by block height. A window can be used while the tip is below its expiry height and its creation block is still on the observed chain. It can be named in a new manifest only while the tip plus the naming margin is below the expiry height. Refill is due when the remaining life is at most the refill margin, and a window that is due no longer counts towards the target. With ten-minute blocks a window can be named for about three days and used for about four. The number of active windows per owner and proposer is limited, and a refill is capped by that limit.
 
-A window is retired when it has no free position, has expired or lost its creation block, is missing from the newest checkpoint, or was never activated. An expired or exhausted window that still backs unfinished work is kept until that work ends. Retirement is local first. The window's marker is raised to a retired value, the journal then records the retirement, and the marker is later removed. The next checkpoint omits the window, and omission is permanent. After that checkpoint is confirmed, the owner sends peers a notice, which is the checkpoint that first listed the window and the one that omits it, as ordinary table messages. A peer treats a window that an earlier checkpoint lists and a later one omits as retired.
+A window is retired when it has no free position, has expired or lost its creation block, is missing from the newest checkpoint, or was never activated. An expired or exhausted window that still backs unfinished work is kept until that work ends. Retirement is local first, and it finishes before the next checkpoint. The journal records the supply `Retired`, the window's marker is raised to a retired value, the journal records the nonce-window `Retired`, and the marker is removed. If the window still backs unfinished work, the marker is only raised, and the remaining steps wait for a later maintenance run. The next checkpoint omits the window, and omission is permanent. After that checkpoint is confirmed, the owner sends peers a notice, which is the checkpoint that first listed the window and the one that omits it, as ordinary table messages. A peer treats a window that an earlier checkpoint lists and a later one omits as retired.
 
 If a relay refuses a supply checkpoint, the next attempt waits and the wait doubles up to a maximum. See `crates/roundtable/src/table/tally_supply.rs` and `crates/roundtable/src/table/member/tally.rs`.
 
@@ -184,7 +184,7 @@ Permission to run a private signing call with a pre-published nonce exists only 
 - A component that was entered but not saved is lost. The `Entering` record is written before the signing call, so a crash between the two leaves a position that is never computed again.
 - Saved work survives. A computed partial signature is kept until its `Saved` record is written, and that write needs neither the deadline nor the relays. When all of a plan's components are saved, the approval can be rebuilt from the journal.
 - An attempt that ends before `Bound` reserves nothing and can be started again.
-- Time limits apply. One exchange timeout covers the whole attempt, from the first relay request to the last signing call. Each signing call also needs a chain view within its maximum age. The client fetches a new view when the old one is too old, and a stale view delays the attempt without ending it. A payment with many inputs or groups must fit all of its components inside that window.
+- Time limits apply. One exchange timeout covers the whole attempt, from the first relay request to the last signing call. Each signing call also needs a chain view within its maximum age. The client fetches a new view when the old one is about to expire. Before a component's `Entering` record, a stale view only delays the attempt. After `Entering`, a view that fails the final check costs that component and ends the attempt. A payment with many inputs or groups must fit all of its components inside that window.
 - A relay that is unreachable or refuses stops the exchange, because every relay in the policy must take part in recovery, publication and readback. No private work happens. Supply maintenance retries later. For signing, the outcome depends on whether `Bound` was already written.
 - When supply runs out, a member that wants to propose sees a readiness value in place of a manifest: `InsufficientSupply` when no group can be covered, `Checking` while reads are missing, `EvidenceUnavailable` when an owner's records conflict or reads failed. An existing session is assessed as `Blocked` when every group needs a member whose positions are known to be unavailable, and as `Unknown` when evidence is missing.
 - A member that has approved the proposal, and for whom every session it holds is unusable or blocked, can start its own session as proposer, with a new manifest drawn from the windows published for it.
@@ -205,10 +205,10 @@ The argument does not claim that relays behave this way. The retention assumptio
 | --- | --- | --- |
 | Profile id | 7 | 8 |
 | Quorums | n-of-n, with n from 2 to 20 | 2-of-2, 2-of-3 and 3-of-5 |
-| Signer groups in a manifest | 1: all members | every threshold-sized set that contains the proposer: 1, 2 or 6 |
+| Signer groups in a manifest | 1: all members | one or more of the threshold-sized sets that contain the proposer: at most 1, 2 or 6 |
 | Nonce pairs a co-signer uses per approval | one per input: at most 32 | one per input for each group it is in: at most 96 (3 groups and 32 inputs in 3-of-5) |
 | Active windows per owner and proposer | 4 | 8, because two generations overlap: a replacement is created one refill margin before a window expires, while the old window can still be used |
-| One member unavailable | the only group is blocked | another group can still complete |
+| One member unavailable | the only group is blocked | another group can still complete, except in a 2-of-2 table, which has only one group |
 | Secret used with the nonce | account secret key | the member's share from key generation |
 | Signing backend | BIP-327 | a pinned BIP-445 draft with ChillDKG |
 
@@ -245,7 +245,7 @@ The marker does not catch a restore or copy that includes the marker itself. In 
 | Header size | 345 bytes | same |
 | Public nonce pair, resource tag, offer signature | 66, 32 and 64 bytes | same |
 | Offer size | at most 3,547 bytes | same |
-| Window id in manifests and plans | first 16 bytes of the header id | `crates/roundtable-core/src/motion/manifest_offer.rs` |
+| Window id | first 16 bytes of the header id | `crates/roundtable-core/src/motion/manifest_offer.rs` |
 | Active windows per owner and proposer | MuSig2 4, FROST 8 | `crates/roundtable-core/src/motion/tally_nonce.rs` |
 | Active windows per checkpoint | 76 | `crates/roundtable-core/src/motion/tally_checkpoint.rs` |
 | Delta entries per checkpoint | 4 | same |
