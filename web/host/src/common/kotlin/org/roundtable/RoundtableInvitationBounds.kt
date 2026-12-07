@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 package org.roundtable
 
 // Matches the V3 mdk_mobile_roundtable_invitation_max_bytes() bound. Native I/O

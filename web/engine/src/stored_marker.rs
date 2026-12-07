@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 //! The browser app's nonce marker: one small file per nonce stream, in a folder of the
 //! site's own storage.
 //!

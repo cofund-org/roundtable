@@ -48,11 +48,4 @@ The program files are already Brotli-compressed. Serve their stored bytes with t
 
 ### Current Vercel deployment
 
-After packaging, run these commands from `website/`. Copy the [Vercel configuration](vercel.json) into the deployment directory for each release. Link that directory to the project on first use.
-
-```sh
-cd release
-cp ../vercel.json .
-vercel link --project roundtable-cofund --scope jarol-tests  # first deployment from this checkout
-vercel deploy --prod --scope jarol-tests
-```
+The Vercel project `roundtable` (team `setteam`, root directory `website`) builds from Git: `main` deploys to https://roundtable.getcofund.com and every other branch gets a preview. [vercel.json](vercel.json) runs the packager and serves `release/public/` with the headers above.

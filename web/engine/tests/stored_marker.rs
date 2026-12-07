@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 //! The browser marker's rules, over files kept in memory. The library itself is built only
 //! for a browser, so the rules' file is taken in here by its path.
 #[path = "../src/stored_marker.rs"]

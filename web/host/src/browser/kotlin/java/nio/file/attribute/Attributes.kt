@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 package java.nio.file.attribute
 
 // See java/io/JavaIo.kt. A browser origin's private storage has no owners, modes or links: every

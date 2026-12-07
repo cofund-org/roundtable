@@ -55,7 +55,7 @@ mkdir -p "$to/licenses"; cp "$from"/licenses/* "$to/licenses/"
 for name in inter_variable instrument_sans_variable jetbrains_mono_regular jetbrains_mono_medium jetbrains_mono_bold noto_color_emoji; do
   [ -f "$to/fonts/$name.ttf" ] || { echo "missing font: fonts/$name.ttf" >&2; exit 1; }
 done
-for name in Inter-OFL.txt InstrumentSans-OFL.txt JetBrainsMono.txt NotoColorEmoji-OFL.txt Rust-dependencies.txt Browser-renderer.txt occupied-tab-cat.txt LICENSE-APACHE LICENSE-MIT THIRD_PARTY_LICENSES.md \
+for name in Inter-OFL.txt InstrumentSans-OFL.txt JetBrainsMono.txt NotoColorEmoji-OFL.txt Rust-dependencies.txt Browser-renderer.txt occupied-tab-cat.txt LICENSE Apache-2.0.txt THIRD_PARTY_LICENSES.md \
             qr-reader-rqrr-0.10.1-MIT.txt qr-reader-rqrr-0.10.1-ISC.txt qr-reader-g2p-1.2.2-MIT.txt \
             qr-reader-lru-0.16.4-MIT.txt qr-reader-allocator-api2-0.2.21-MIT.txt; do
   [ -f "$to/licenses/$name" ] || { echo "missing notice: licenses/$name" >&2; exit 1; }

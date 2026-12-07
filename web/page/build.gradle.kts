@@ -46,12 +46,13 @@ tasks.withType<org.jetbrains.compose.web.tasks.UnpackSkikoWasmRuntimeTask>().con
 }
 // The same font files every other platform bundles, served beside the page with their licences.
 // The page's own emoji font and its licence are in this project's resources. The QR reader's
-// notices travel with qr-reader.wasm (THIRD_PARTY_LICENSES.md says so), and the project's own
-// licences with its code; the Apache text also covers JetBrains Mono 1.0.3, whose own metadata
-// names Apache-2.0.
+// notices travel with qr-reader.wasm (THIRD_PARTY_LICENSES.md says so), and the project's
+// MIT licence with its code. The Apache text (assets/licenses/Apache-2.0.txt) covers the code
+// adapted from Padawan Wallet and ZXing, the Kotlin libraries and JetBrains Mono 1.0.3, whose
+// own metadata names Apache-2.0.
 tasks.named<ProcessResources>("wasmJsProcessResources") {
     val repository = rootProject.layout.projectDirectory.dir("..")
     from(rootProject.layout.projectDirectory.dir("assets/fonts")) { into("fonts") }
     from(rootProject.layout.projectDirectory.dir("assets/licenses")) { into("licenses") }
-    from(repository) { include("LICENSE-APACHE", "LICENSE-MIT", "THIRD_PARTY_LICENSES.md"); into("licenses") }
+    from(repository) { include("LICENSE", "THIRD_PARTY_LICENSES.md"); into("licenses") }
 }
