@@ -1,0 +1,712 @@
+[
+  {
+    "id": "authority",
+    "title": "Identities, keys and authority",
+    "intro": "Roundtable separates membership, Bitcoin signing, original message authorship, delivery identity and shared encryption. Every wallet validates the evidence for itself.",
+    "sourceSections": [
+      1,
+      2,
+      3,
+      10
+    ],
+    "facts": [
+      {
+        "label": "Session and wallet IDs",
+        "value": "Bind a formation attempt and its wallet. A seat identifies one original participant; the founder occupies seat zero."
+      },
+      {
+        "label": "Invitation bearer secret",
+        "value": "A confidential capability that authorizes claiming one seat and participates in cancellation authority."
+      },
+      {
+        "label": "Bitcoin account key",
+        "value": "Proves control of the enrolled BIP-129 account and signs Bitcoin inputs."
+      },
+      {
+        "label": "Member seal key",
+        "value": "Authenticates original protocol messages and compact statements."
+      },
+      {
+        "label": "Personal publisher key",
+        "value": "Signs a member's outer table messages after formation. It is derived from the member's seal secret under MDK/RoundtablePublisher/v1, bound to session and wallet IDs."
+      },
+      {
+        "label": "Table root",
+        "value": "Supplies stable shared encryption for formed-wallet messages. The personal publisher is not derived from this root."
+      },
+      {
+        "label": "Encryption planes",
+        "value": "Formation uses a common rendezvous derived from the immutable session and wallet IDs. The table plane uses the table root and wallet ID."
+      },
+      {
+        "label": "Current epoch",
+        "value": "Fixed at zero."
+      },
+      {
+        "label": "Names",
+        "value": "Optional, independently signed cosmetic self-descriptions limited to 64 UTF-8 bytes. They do not change seat identity or Bitcoin authority."
+      }
+    ],
+    "rules": [
+      "The founder constructs invitations and the roster but cannot approve for another seat or change an already approved policy.",
+      "Shared group encryption material does not reveal another participant's publisher or seal private key.",
+      "The outer publisher identifies the envelope's deliverer; the signed inner seal identifies the payload's original author. A member may republish another member's authentic retained seal without gaining that author's authority.",
+      "A relay carries messages and supplies no Bitcoin signing authority. NIP-42 connection authentication does not establish wallet membership.",
+      "Contradictory valid member names are retained as display conflicts and do not cancel formation."
+    ],
+    "limitations": [
+      "This profile implements no key-rotation history, member replacement, forward secrecy or post-compromise secrecy.",
+      "Names do not verify human identities. Stable publishers, author-list associations, timing, sizes and connection metadata can remain visible to relays."
+    ]
+  },
+  {
+    "id": "formation",
+    "title": "Forming and certifying a wallet",
+    "intro": "Formation requires all original seats to approve the same membership and wallet policy. A later payment uses the configured Bitcoin threshold separately on every input.",
+    "sourceSections": [
+      1,
+      3,
+      4
+    ],
+    "facts": [
+      {
+        "label": "Native parameters",
+        "value": "2 ≤ n ≤ 20 participants and 1 ≤ m ≤ n signing threshold; a strict majority is not required."
+      },
+      {
+        "label": "Shared application presets",
+        "value": "2-of-2, 2-of-3 and 3-of-5."
+      },
+      {
+        "label": "Immutable context",
+        "value": "Binds session, wallet, exact network, participant count, threshold, creation time, founder seal key, table stream commitment, ordered formation and wallet relay-list commitments, and table-name commitment."
+      },
+      {
+        "label": "Relay sets and name",
+        "value": "Formation and wallet relay sets may differ. Each contains 1–8 validated URLs within the invitation's combined size bound. The required table name is authenticated and limited to 64 UTF-8 bytes."
+      },
+      {
+        "label": "Invitation formats",
+        "value": "New invitation files use RTI3; decoding also accepts retained RTI2 invitations."
+      },
+      {
+        "label": "JOIN",
+        "value": "The invitee proves possession of the invitation capability, Bitcoin account key, seal key and personal publisher key for the same exact claim."
+      },
+      {
+        "label": "ROSTER",
+        "value": "The founder packages original claims in seat order, the BIP-129 round-2 record, founder approval and one encrypted table-root copy per invitee."
+      },
+      {
+        "label": "APPROVE and certificate",
+        "value": "The reference member automatically emits an invitee approval after roster validation. Portable success evidence consists of the original signed ROSTER and n − 1 original signed APPROVEs."
+      },
+      {
+        "label": "Original formation traffic",
+        "value": "The JOIN, ROSTER and APPROVE waves produce 2n − 1 original envelopes before retries, repair and outcome receipts."
+      }
+    ],
+    "rules": [
+      "Acceptance saves the seat claim and outgoing obligation so a restart resumes the same seat. A copied public BIP-129 account record alone is insufficient to claim a seat.",
+      "Every roster receiver validates all claims, distinct member and publisher identities, its own account and keys, the resulting policy and the table-root commitment.",
+      "The approved draft binds the context, canonical roster and native event kind. All n approvals are required for local certification.",
+      "Exact replays are idempotent. Conflicting valid seat claims or incompatible drafts stop local formation; arrival order does not choose a winner.",
+      "The founder seals each invitee's root copy with the founder/invitee seal-key conversation secret. Each invitee checks the root against the invitation's commitment.",
+      "A formed member can expose the wallet policy and address. The main courier switches to the table plane after original formation sends drain, or verified all-seat success receipts discharge those obligations. The spend API additionally requires this switch."
+    ],
+    "limitations": [
+      "Formation is not live when any required participant withholds a contribution.",
+      "An admitted seat count does not guarantee that every roster or transaction fits transport-size and Bitcoin-policy limits.",
+      "The supplied guide does not fully document address-index selection, funding or backend synchronization; the explorer's funded inputs are educational fixtures."
+    ]
+  },
+  {
+    "id": "formation-outcomes",
+    "title": "Success receipts and cancellation",
+    "intro": "Success receipts acknowledge durable receipt of an existing formation certificate. An authorized rejection can cancel an uncertified local attempt; it does not revoke an already certified wallet.",
+    "sourceSections": [
+      3,
+      4,
+      5
+    ],
+    "facts": [
+      {
+        "label": "Success receipt binding",
+        "value": "Context, draft and seat."
+      },
+      {
+        "label": "Receipt format and signature domain",
+        "value": "RTFR1 and roundtable/formation-received/v1."
+      },
+      {
+        "label": "Success completion",
+        "value": "Once all seats are covered by verified receipts, the member performs a finite final publication and stops formation delivery."
+      },
+      {
+        "label": "Rejection authority",
+        "value": "The founder, the relevant invitation bearer, or the bearer's public delegation to the joined member's seal key."
+      },
+      {
+        "label": "Cancellation carrier",
+        "value": "A dedicated known-author feed uses kind 5 deletion requests referencing a reconstructible kind 9388 formation-control marker, with e and k tags."
+      },
+      {
+        "label": "Cancellation contents",
+        "value": "Encrypted original rejection proof and, for cancellation-state packets, independently verifiable seat receipts. This carrier is separate from ordinary kind 9389 messages."
+      },
+      {
+        "label": "Send episodes",
+        "value": "New local JOIN, ROSTER, APPROVE and outcome-receipt obligations have finite send episodes lasting at most 15 minutes."
+      }
+    ],
+    "rules": [
+      "Receipts can be combined or forwarded while preserving their original signers. Collecting receipts adds no membership vote or Bitcoin threshold requirement.",
+      "One authorized rejection cancels an uncertified attempt. A locally canceled attempt cannot resume.",
+      "A rejection received after local certification does not revoke that certified wallet.",
+      "Duplicate delivery and reopening do not renew finite formation-delivery episodes. Historical repair runs when the application already has execution time.",
+      "Disappearance of the formation-control marker does not destroy the reconstructible information needed to verify a cancellation proof."
+    ],
+    "limitations": [
+      "Local precedence does not guarantee simultaneous agreement when cancellation races certification on different devices.",
+      "Cancellation availability depends on relays retaining the deletion requests.",
+      "A complete receipt set proves all seats saved an outcome. Finite final delivery cannot ensure every device learns the entire receipt union under unlimited message loss."
+    ]
+  },
+  {
+    "id": "preparation",
+    "title": "Private preparation and bound review",
+    "intro": "Preparation retains a locally validated unsigned transaction and signed original proposal terms. Review produces evidence that explicit signing approval must recheck.",
+    "sourceSections": [
+      6,
+      7,
+      8,
+      11
+    ],
+    "facts": [
+      {
+        "label": "Proposal identity",
+        "value": "The table and unsigned Bitcoin transaction ID. A different memo, envelope, signature set or local review handle does not create a new transaction identity."
+      },
+      {
+        "label": "Preparation effects",
+        "value": "Validates the unsigned PSBT against local input evidence and policy, fixes its header, stores it for review, and creates and pins a signed origin stamp. It creates no Bitcoin input signature and no relay publication."
+      },
+      {
+        "label": "Local capacity",
+        "value": "The reference native API allows at most 32 unresolved local preparations/proposals per member."
+      },
+      {
+        "label": "OriginStamp binding",
+        "value": "Formation context, epoch, txid, original proposer seat, immutable header digest, creation time and expiry."
+      },
+      {
+        "label": "Fixed deadline",
+        "value": "Expiry equals created_at + 604800 seconds, exactly seven days. New origin terms allow at most five minutes of future creation skew."
+      },
+      {
+        "label": "Review facts",
+        "value": "Amounts, outputs, ownership, fees and input facts are derived from retained evidence."
+      },
+      {
+        "label": "Review binding",
+        "value": "Wallet, formation draft, exact baseline, header, origin terms and local preparation incarnation; also known competing proposals and any dispatch-pause generation."
+      }
+    ],
+    "rules": [
+      "Memo and proposer attribution require original-author evidence. If a forwarded signature update arrives first, unproven proposal prose is withheld.",
+      "Original evidence can establish a header that is not yet protected. Later forwarding cannot rewrite an authenticated or locally authorized header.",
+      "Explicit approval rechecks the bound review, lifecycle eligibility and fresh input availability before recording signing intent.",
+      "Retry, replay, republication, signature updates and private-draft recreation do not renew the deadline pinned at initial preparation.",
+      "Once recorded, expiry remains effective across backward clock changes. An undated recovered proposal cannot simply be relabeled as new preparation.",
+      "Recognized legacy local evidence has a separate pinned migration deadline; that deadline is not a peer-signed creation date. Private unpublished preparations use guarded discard instead of decline."
+    ],
+    "limitations": [
+      "The guide identifies binding requirements but does not supply exact review-handle APIs, binary field layouts or executable integration examples.",
+      "Signed protocol origin evidence is distinct from a Bitcoin input signature; private preparation can create the former without creating the latter."
+    ]
+  },
+  {
+    "id": "signatures",
+    "title": "Signature intake and explicit approval",
+    "intro": "A receiver validates the transaction against its own wallet evidence, then accumulates verified signatures. Completion requires the threshold on every input.",
+    "sourceSections": [
+      1,
+      6,
+      7,
+      8,
+      11
+    ],
+    "facts": [
+      {
+        "label": "Active Bitcoin profile",
+        "value": "Ranged P2WSH sortedmulti, PSBT evidence and ECDSA SIGHASH_ALL signatures."
+      },
+      {
+        "label": "Input evidence",
+        "value": "Every input's amount, script and derivation are independently resolved through the receiving wallet."
+      },
+      {
+        "label": "Immutable baseline",
+        "value": "Must match the claimed txid and the local P2WSH policy; peer metadata cannot replace the locally validated baseline."
+      },
+      {
+        "label": "Signature merge",
+        "value": "Admits verified partial_sigs, discards invalid cells and preserves previously verified cells."
+      },
+      {
+        "label": "Completion calculation",
+        "value": "The minimum valid signature count across inputs. Each input must reach m; valid signer subsets can differ between inputs."
+      },
+      {
+        "label": "F1 before signing",
+        "value": "Durably append exact-transaction authorization before running the Bitcoin signer."
+      },
+      {
+        "label": "F2 before publication",
+        "value": "Commit verified signed accumulation, retained original seal and exact outgoing envelope before publication."
+      },
+      {
+        "label": "Repeated approval",
+        "value": "When the member's complete contribution is already present, approval does not mint another signature envelope."
+      }
+    ],
+    "rules": [
+      "New Bitcoin signing requires explicit approval. Relays and automatic message processing cannot initiate it.",
+      "Before signing, recheck review binding, lifecycle eligibility and fresh input availability. Known competing proposals require acknowledgement of the current overlap fingerprint.",
+      "A sufficient total signature count across the transaction is not sufficient if any input remains below threshold.",
+      "A crash after durable intent may leave uncertain signing progress. Recovery retains the intent rather than treating the transaction as never authorized.",
+      "Issued signatures remain relevant after a proposal leaves the active list or coordination closes."
+    ],
+    "limitations": [
+      "Current spending carries PSBT evidence. The latest Golden candidate’s exact peer format and authorization/release semantics are not adopted. MuSig2 and FROST are not implemented in this spend path.",
+      "The guide contains no implementation-generated valid/invalid PSBT vectors; displayed signature matrices are educational fixtures."
+    ]
+  },
+  {
+    "id": "broadcast",
+    "title": "Broadcast eligibility and chain observations",
+    "intro": "Any eligible holder of complete verified evidence can attempt broadcast, including a member who supplied no Bitcoin signature. Backend observations establish the current chain state.",
+    "sourceSections": [
+      6,
+      7,
+      8,
+      9,
+      11
+    ],
+    "facts": [
+      {
+        "label": "Eligible complete holder",
+        "value": "Must verify the retained transaction, local lifecycle and current input availability before attempting broadcast."
+      },
+      {
+        "label": "Retry interval",
+        "value": "The reference Member retries no more often than once per 30 seconds, after fresh checks."
+      },
+      {
+        "label": "Active planner",
+        "value": "The reference Member does not use the separate seat-staggered planner in motion/broadcast.rs."
+      },
+      {
+        "label": "F4 ordering",
+        "value": "Broadcast intent is committed durably before calling the Bitcoin backend."
+      },
+      {
+        "label": "Timeout",
+        "value": "A timeout means possibly sent."
+      },
+      {
+        "label": "Observation precedence",
+        "value": "Phase projection consults fresh chain evidence first. The exact transaction may already be in the mempool or confirmed, or a competitor may have spent its inputs."
+      },
+      {
+        "label": "Stale evidence",
+        "value": "Stale chain evidence produces Unknown."
+      },
+      {
+        "label": "Settlement projection",
+        "value": "The current implementation uses six confirmations for its local settled/release-depth projection."
+      }
+    ],
+    "rules": [
+      "A personal signature contribution is not required to broadcast a threshold-complete transaction, but the holder's local action eligibility still applies.",
+      "A successful local decline prevents that member from automatically broadcasting the same proposal. Expiry and shared coordination closure constrain ordinary dispatch.",
+      "An attempt, relay ACK or node response is not Bitcoin confirmation. A timeout must not be treated as proof that nothing was sent.",
+      "A currently observed competing spend suppresses ordinary actions. Confirmed competing-spend evidence creates a durable pause requiring explicit review/resumption after a reorg restores availability.",
+      "Reorgs can change current observations while retained signing history, decline decisions and expiry fences remain."
+    ],
+    "limitations": [
+      "Six confirmations is a local policy threshold, not irreversible consensus finality.",
+      "The educational chain observations are fixtures; a browser demonstration does not query a Bitcoin backend or qualify real broadcast behavior."
+    ]
+  },
+  {
+    "id": "declines",
+    "title": "Final declines and seven-day expiry",
+    "intro": "A decline is one member's final signed refusal for an exact table and transaction. Enough distinct declines close shared coordination; expiry independently ends ordinary activity at its pinned deadline.",
+    "sourceSections": [
+      6,
+      8,
+      9,
+      11
+    ],
+    "facts": [
+      {
+        "label": "Decline scope",
+        "value": "The exact table/txid."
+      },
+      {
+        "label": "Native prerequisites",
+        "value": "Valid retained review evidence and durable storage; no fresh Bitcoin backend query is required for decline."
+      },
+      {
+        "label": "Refused after",
+        "value": "Local signing intent, verified own signature cells, known threshold completion, a local broadcast attempt, observed broadcast or lifecycle closure."
+      },
+      {
+        "label": "Local consequence",
+        "value": "A successful local decline prevents that member from later signing or automatically broadcasting the same proposal."
+      },
+      {
+        "label": "Shared closure threshold",
+        "value": "n − m + 1 distinct authenticated declining seats: 1 for 2-of-2, 2 for 2-of-3, and 3 for 3-of-5."
+      },
+      {
+        "label": "Expiry authority",
+        "value": "Signed original terms pin expiry to created_at + 604800 seconds at initial preparation."
+      },
+      {
+        "label": "Deadline effect",
+        "value": "No new proposal publication, retry, repair or automatic dispatch is authorized at the deadline; there is no additional recovery grace period."
+      },
+      {
+        "label": "Private draft action",
+        "value": "An unpublished private preparation uses guarded discard instead of decline."
+      }
+    ],
+    "rules": [
+      "Count distinct authenticated original seats. Duplicate delivery and a different forwarding publisher add no decline vote.",
+      "Retain authenticated signatures and declines independently when contradictory evidence arrives.",
+      "Retry, replay, republication, signature updates and private-draft recreation do not renew expiry. Recorded expiry remains effective across backward clock changes.",
+      "Before expiry, compact lifecycle proofs may still be repaired after decline closure, while ordinary PSBT publication stops for that closed proposal.",
+      "Passive authenticated evidence can still be retained after expiry. The workflow does not automatically rebuild or re-sign an expired payment.",
+      "Unbroadcast closure is not a confirmed payment or Bitcoin activity entry. Continue to observe actual later Bitcoin execution."
+    ],
+    "limitations": [
+      "Coordination closure and expiry do not revoke issued Bitcoin signatures. Another device may already hold enough signatures to execute the transaction.",
+      "A local refusal does not by itself close a 2-of-3 or 3-of-5 proposal."
+    ]
+  },
+  {
+    "id": "conflicts",
+    "title": "Overlapping inputs and dispatch pauses",
+    "intro": "Several transactions can coexist and can spend overlapping inputs. Roundtable records exact authorizations and requires acknowledgement of known competition before approval.",
+    "sourceSections": [
+      6,
+      7,
+      9,
+      11
+    ],
+    "facts": [
+      {
+        "label": "Reservations",
+        "value": "Advisory coin-selection preferences, not exclusive input locks."
+      },
+      {
+        "label": "Authorization scope",
+        "value": "Each authorization is bound to its exact transaction and inputs. A member may explicitly authorize two different transactions spending the same input."
+      },
+      {
+        "label": "Overlap acknowledgement",
+        "value": "Approval with known competitors requires acknowledgement of the current overlap fingerprint."
+      },
+      {
+        "label": "Review invalidation",
+        "value": "A changed competitor set invalidates a stale overlap acknowledgement."
+      },
+      {
+        "label": "Observed competition",
+        "value": "A currently observed competing spend suppresses ordinary actions."
+      },
+      {
+        "label": "Confirmed competition",
+        "value": "Additionally creates a durable dispatch pause tied to the chain evidence."
+      },
+      {
+        "label": "Replacement metadata",
+        "value": "The current explicit signing path rejects replaces metadata."
+      }
+    ],
+    "rules": [
+      "Preserve historical signing evidence even when a proposal is no longer active: its issued signatures can still exist elsewhere.",
+      "If a reorg makes paused inputs available again, clearing the pause requires explicit review/resumption.",
+      "Old signing evidence alone does not grant fresh permission to dispatch.",
+      "Bitcoin determines which conflicting transaction executes. Local overlap warnings reflect only the evidence that the device knows."
+    ],
+    "limitations": [
+      "Unknown or withheld competitors cannot be covered by a local warning.",
+      "The current profile provides no automatic fee-bump or replacement protocol and no guarantee against participants issuing conflicting valid signatures."
+    ]
+  },
+  {
+    "id": "recovery",
+    "title": "Delivery, retained evidence and offline return",
+    "intro": "Recovery combines bounded relay-history queries with retained authentic seals and durable local progress. Its availability depends on usable evidence, reachable relays and application execution.",
+    "sourceSections": [
+      4,
+      8,
+      10,
+      11,
+      13
+    ],
+    "facts": [
+      {
+        "label": "Standing subscriptions",
+        "value": "Kind 9389 and the authenticated publisher list, with limit: 0 for the initial stored prefix. Separate bounded queries recover history."
+      },
+      {
+        "label": "Latest discovery",
+        "value": "Batch one newest-event filter per publisher every 60 seconds."
+      },
+      {
+        "label": "Incremental recovery",
+        "value": "Walk changed ranges inclusively from prior reconciled heads and preserve unfinished work even when the head is unchanged."
+      },
+      {
+        "label": "History audits",
+        "value": "Overlap audit every 15 minutes from the previous completed observation minus two hours; deep audit every six hours for older backdated insertions."
+      },
+      {
+        "label": "Query allowance",
+        "value": "One request per second, burst six, shared across a courier's relays."
+      },
+      {
+        "label": "Formation/outcome recovery",
+        "value": "Backoff through 5, 15, 30 and 60 seconds; committed protocol progress rearms the short interval."
+      },
+      {
+        "label": "Intake bounds",
+        "value": "At most 64 envelope openings per turn and 16 per publisher. Incomplete, unapproved peer proposals are limited to 32 per authenticated intake member; locally verified threshold completion can bypass and release that quota."
+      },
+      {
+        "label": "Checkpoint scope",
+        "value": "Normalized relay URL, publisher and wallet/roster context; checkpoints commit with application outcomes."
+      },
+      {
+        "label": "Maintenance republication",
+        "value": "First eligible 60–120 seconds after retention, then every six hours plus bounded jitter, subject to lifecycle deadlines and shared byte/generation budgets."
+      },
+      {
+        "label": "Exact retry versus republication",
+        "value": "Exact retry preserves saved event ID, timestamp and bytes. Republication creates a fresh outer envelope while preserving the original retained seal and authorship."
+      }
+    ],
+    "rules": [
+      "One history planner owns a publisher's ranges and gaps. Independent head and range slots prevent old stalled history from blocking discovery of current work.",
+      "Deferred events and timestamp-boundary gaps remain explicit. Capacity or missing input evidence defers work rather than marking it processed.",
+      "Existing obligations and valid signature improvements are retained. Unknown lifecycle records use a separate bounded passive store and cannot establish a proposal before independent transaction validation.",
+      "NIP-42 authentication, when requested, uses the plane publishing identity. Refused or unauthenticated queries do not establish history coverage.",
+      "Retain useful original seals separately from retry envelopes. Another member can republish them without calling the Bitcoin signer.",
+      "Track exact original publication bytes and configured relay ACKs. Expiry retirement is not an ACK, and expiry ends authorized proposal repair.",
+      "A retained installation can decrypt available current messages without replaying encryption-key transitions or obtaining another invitation, provided local authority records remain intact."
+    ],
+    "limitations": [
+      "Neither ACK nor EOSE proves durable retention or complete disclosure. Publishers can request deletion of their own events, and relay operators can discard events.",
+      "Relays cannot recover evidence lost by every holder, prove that no signature was ever issued, or reconstruct unpublished signing intent.",
+      "Seed-only restoration and safe recovery from a potentially stale lost-installation backup are not established by the guide.",
+      "The September 14 migration run passed all 218 library tests, including bulk offline return. An isolated original-crypto build also passed that scenario; the earlier failure remains unexplained. A separate durability test fails with both crypto implementations."
+    ]
+  },
+  {
+    "id": "envelopes",
+    "title": "Envelope layers, codec and action discriminators",
+    "intro": "The active native transport wraps an original signed seal in a publisher-signed kind 9389 event. Both encrypted layers use the plane conversation key with independent nonces.",
+    "sourceSections": [
+      2,
+      4,
+      5,
+      10,
+      11,
+      12
+    ],
+    "facts": [
+      {
+        "label": "Outer event",
+        "value": "Nostr kind 9389, publisher signature, tags = []. Content is base64 of NIP-44 v2 encryption of original signed seal JSON."
+      },
+      {
+        "label": "Original seal",
+        "value": "Kind 20013, original member signature, tags = []. Content is base64 of NIP-44 v2 encryption of rumor JSON."
+      },
+      {
+        "label": "Inner rumor",
+        "value": "Kind 78, with d=roundtable, w=wallet ID and e=0 bindings. Content is base64 of the canonical padded binary payload."
+      },
+      {
+        "label": "Codec",
+        "value": "Custom length-prefixed binary encoding, not CBOR. Encoder version 2; decoder accepts versions 1 and 2. A version byte and big-endian length frame the body."
+      },
+      {
+        "label": "Padding and size",
+        "value": "Zero-padded payload sizes are exactly 5,007, 10,383 or 21,135 bytes. Ordinary events are bounded at 65,536 bytes; memos at 256 UTF-8 bytes."
+      },
+      {
+        "label": "Discriminators 1–3",
+        "value": "1: JOIN; 2: ROSTER and sealed roots; 3: APPROVE. All are admitted in formation."
+      },
+      {
+        "label": "Discriminators 4–6",
+        "value": "4: PSBT evidence without an independent origin stamp, a compatibility path. 5: invitation rejection proof on the dedicated cancellation carrier. 6: formation success receipts."
+      },
+      {
+        "label": "Discriminators 7–9",
+        "value": "7: cancellation state and receipts on the dedicated cancellation carrier. 8: PSBT evidence plus independently signed original proposal terms. 9: original terms and/or proposal declines for one exact transaction."
+      },
+      {
+        "label": "Timestamp rules",
+        "value": "Ordinary minting uses now − 60 seconds, saturating at zero. Admission spans table creation minus 7,200 seconds through current time plus 1,800 seconds."
+      },
+      {
+        "label": "Allowed publishers",
+        "value": "Formation uses a shared bootstrap author; formed tables use the approved original participants' personal publishers. Cancellation instead uses its dedicated kind 5 / kind 9388 control feed."
+      }
+    ],
+    "rules": [
+      "Before opening, validate outer event ID, publisher signature, allowed author, kind, tags, timestamp window and size.",
+      "Then validate the inner signature, wallet and epoch bindings, and action-specific membership proofs. A valid outer envelope alone does not authorize an action.",
+      "Reject oversized payloads and nonzero padding. Both encryption layers use independent nonces even though they use the same stable plane conversation key.",
+      "Exact retry preserves the saved event ID, timestamp and bytes; fresh republication preserves the original seal. Neither outer timestamp is proposal-deadline authority.",
+      "Keep payload version, invitation version, local storage schema and API/file naming separate: payload v2, RTI3, SQLite schema 15 and names containing v3 describe different things."
+    ],
+    "limitations": [
+      "Kind 9389 is a custom implementation choice, not a claim of standardized allocation. This profile is not NIP-59 gift wrapping or Marmot/MLS.",
+      "The supplied guide is not a complete byte-level interoperability specification. Exact layouts, canonicalization details and test vectors require the source snapshot.",
+      "Encryption protects contents while sizes, timing, stable publisher pseudonyms and query associations can remain visible; ciphertext retrieval may be public."
+    ]
+  },
+  {
+    "id": "durability",
+    "title": "Durable decisions and F0–F4 ordering",
+    "intro": "Each member's retained authority records govern effects across restarts. SQLite is paired with an install-bound chained journal and an exclusive member/table writer lease.",
+    "sourceSections": [
+      6,
+      9,
+      10,
+      11
+    ],
+    "facts": [
+      {
+        "label": "State ownership",
+        "value": "Exclusive writer lease for each member/table, SQLite state and a separate install-bound chained journal."
+      },
+      {
+        "label": "Journal scope",
+        "value": "Protects exact authorizations and final lifecycle decisions, including evidence needed to detect or replay a database rollback."
+      },
+      {
+        "label": "F0 — before draft signing",
+        "value": "Persist formation commitments and witness state before signing a draft commitment."
+      },
+      {
+        "label": "F1 — before Bitcoin signing",
+        "value": "Append durable exact-transaction authorization before the Bitcoin signer runs."
+      },
+      {
+        "label": "F2 — before publication",
+        "value": "Commit signed accumulation, retained evidence and outgoing obligation before publication."
+      },
+      {
+        "label": "F3 — inbound handling",
+        "value": "Commit inbound application changes together with handled-event and recovery progress."
+      },
+      {
+        "label": "F4 — before broadcast",
+        "value": "Commit broadcast intent before sending the Bitcoin transaction."
+      },
+      {
+        "label": "Current schema",
+        "value": "SQLite schema 15, with explicitly recognized migrations from schemas 10 through 14."
+      }
+    ],
+    "rules": [
+      "A journal legitimately ahead of the database after a crash is replayed. A journal behind the sequence claimed by the database is refused.",
+      "An inconsistent or damaged store is refused rather than silently reset.",
+      "A crash after signing intent may leave signing progress uncertain; the durable intent remains part of recovery.",
+      "Commit recovery checkpoints with application outcomes so a history position does not claim processing that the wallet has not durably applied.",
+      "Treat schema 15, payload version 2, RTI3 invitations and names containing v3 as independent version identifiers."
+    ],
+    "limitations": [
+      "The journal does not establish that a rollback of every file and external custody component to a mutually consistent old snapshot is always detectable.",
+      "Recognized migrations and legacy wire decoding do not imply unrestricted compatibility with older unshipped implementations."
+    ]
+  },
+  {
+    "id": "implementation",
+    "title": "Current profile, integration responsibilities and evidence",
+    "intro": "This guide describes the active native implementation and shared mobile binding. Behavior was reviewed on 13 September 2026; NIP-44 compatibility and qualification were updated on 14 September. It is experimental, not a frozen interoperability specification.",
+    "sourceSections": [
+      1,
+      2,
+      5,
+      6,
+      10,
+      11,
+      12,
+      13
+    ],
+    "facts": [
+      {
+        "label": "Implementation scope",
+        "value": "crates/bitcoin-mdk-roundtable and its shared mobile binding; the crate is experimental with publish = false."
+      },
+      {
+        "label": "Review date and base commit",
+        "value": "Behavior reviewed 13 September; encryption updated 14 September 2026. Base commit fde2550056700598abb672a2712c7abead342bcd plus uncommitted changes. The commit alone does not identify the described source."
+      },
+      {
+        "label": "Review status",
+        "value": "The September 14 migration run passed all 218 library tests, including bulk offline return. An isolated original-crypto build also passed that scenario; the earlier failure remains unexplained. A separate durability test fails with both crypto implementations."
+      },
+      {
+        "label": "Wallet responsibilities",
+        "value": "Validate membership, policy, original authorship, transaction baseline and signatures; bind review to approval; enforce lifecycle and retain exact authority records."
+      },
+      {
+        "label": "Courier responsibilities",
+        "value": "Validate transport admission, deliver saved envelopes, recover bounded history, preserve explicit gaps and republish retained authentic seals under lifecycle limits."
+      },
+      {
+        "label": "Bitcoin backend responsibilities",
+        "value": "Supply spendability and current chain observations and accept broadcast attempts. A backend response is not confirmation."
+      },
+      {
+        "label": "Durable-store responsibilities",
+        "value": "Enforce exclusive writing, journal/database consistency, F0–F4 ordering and recognized schema migrations."
+      },
+      {
+        "label": "Active versus older descriptions",
+        "value": "Native kind 9389 author-list messaging; multiple proposals; advisory reservations; final declines; fixed seven-day expiry; 60-second publisher-head discovery; schema 15."
+      },
+      {
+        "label": "Missing evidence artifacts",
+        "value": "The referenced source snapshot, dated review evidence, exact API/interface definitions and implementation-generated envelope/PSBT fixtures were not supplied with the guide."
+      },
+      {
+        "label": "Participant trust model",
+        "value": "An intentionally chosen group of trusted peers with equal standing. The founder is not a privileged administrator. Sustained adversarial tolerance is not qualified."
+      }
+    ],
+    "rules": [
+      "Use the supplied current-implementation guide when older narratives, code comments or golden-design documents conflict with it.",
+      "Preserve the distinction between unanimous formation and per-input Bitcoin threshold spending, and between native parameters and narrower application presets.",
+      "When formation, codecs, lifecycle, signing authority, recovery or schema versions change, update the matching documentation and refresh the source snapshot and relevant test evidence.",
+      "Keep proposed behavior in design documents until the active implementation supports it.",
+      "Treat browser traces as labeled educational fixtures. Obtain exact interfaces and implementation evidence before publishing executable integration instructions or byte-accurate vectors."
+    ],
+    "limitations": [
+      "Local tests do not constitute public-relay, hardware-wallet, physical-device, independent-implementation or security-audit qualification.",
+      "The supplied guide establishes no seed-only restore guarantee, automatic replacement protocol, member replacement, rotation history, forward secrecy or post-compromise secrecy.",
+      "Current spending carries PSBT evidence. The latest Golden candidate’s exact peer format and authorization/release semantics are not adopted. MuSig2 and FROST are not implemented in this spend path.",
+      "The guide’s source snapshots and test artifacts were not supplied. The reported results are not an independent audit of the library patch or group construction; unresolved recovery and durability evidence still needs qualification."
+    ]
+  }
+]

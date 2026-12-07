@@ -19,6 +19,8 @@ export AR_wasm32_unknown_unknown="$(command -v llvm-ar)"
 
 On macOS with Homebrew LLVM, put `$(brew --prefix llvm)/bin` first on PATH before setting the compiler variables. Open `http://localhost:8611`. The server supplies the content types and cross-origin isolation headers required by the workers. The build writes the static bundle into an empty `dist/` directory. Pass a different output directory as the first argument to both scripts to keep multiple builds.
 
+The [documentation website](website/) serves the landing page, protocol guide and a pinned reference wallet at `/wallet/`. See the [website build and deployment instructions](website/README.md).
+
 ## Run the tests
 
 ```sh

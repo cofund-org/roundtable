@@ -1,0 +1,67 @@
+#rt-website-concept .rt-mark {
+  position:absolute;
+  z-index:0;
+  top:44%;
+  left:68%;
+  width:clamp(580px,min(68vw,96svh),980px);
+  aspect-ratio:462 / 520;
+  opacity:.55;
+  transform:translate(-50%,-50%);
+  transform-origin:center;
+  pointer-events:none;
+  color:light-dark(#141414,#F5F4F2);
+}
+#rt-website-concept .rt-mark .rt-mark-art,
+#rt-website-concept .rt-mark img {
+  position:absolute;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  /* Canvas scales a fixed-resolution drawing; no live filter at window size. */
+}
+#rt-website-concept .rt-mark .rt-mark-art {
+  opacity:0;
+  /* The padded logical viewport shares the original fixed pixel buffer. */
+  object-fit:fill;
+}
+#rt-website-concept .rt-mark[data-ready] .rt-mark-art { opacity:1; }
+#rt-website-concept .rt-mark[data-ready] img { visibility:hidden; }
+#rt-website-concept .rt-mark .rt-mark-lens { position:absolute; top:0; left:0; width:176px; height:176px; pointer-events:none; }
+#rt-website-concept .rt-mark .rt-mark-lens[hidden] { display:none; }
+#rt-website-concept .rt-hero h1 { text-shadow:0 0 18px var(--rt-bg),0 0 5px var(--rt-bg); }
+#rt-website-concept .rt-hero .rt-kicker,
+#rt-website-concept .rt-hero .rt-intro,
+#rt-website-concept .rt-hero .rt-secondary { text-shadow:0 0 12px var(--rt-bg),0 0 4px var(--rt-bg); }
+#rt-website-concept .rt-mark-controls { display:flex; align-items:center; gap:4px; }
+#rt-website-concept .rt-mark-controls[hidden] { display:none; }
+#rt-website-concept .rt-mark-toggle {
+  border:1px solid transparent;
+  border-radius:50%;
+  background:none;
+  color:var(--rt-muted);
+  width:40px;
+  height:40px;
+  flex-shrink:0;
+  padding:10px;
+  display:grid;
+  place-items:center;
+}
+#rt-website-concept .rt-mark-toggle:hover { border-color:var(--rt-rule); color:var(--rt-fg); }
+#rt-website-concept .rt-mark-toggle[hidden] { display:none; }
+#rt-website-concept .rt-mark-toggle svg { width:14px; height:14px; fill:currentColor; }
+#rt-website-concept .rt-mark-toggle .rt-mark-play { display:none; }
+#rt-website-concept .rt-mark-toggle[data-paused="true"] .rt-mark-play { display:block; }
+#rt-website-concept .rt-mark-toggle[data-paused="true"] .rt-mark-pause { display:none; }
+@media (max-width:760px) {
+  #rt-website-concept .rt-mark {
+    top:30%; left:76%; width:clamp(460px,110vw,640px); opacity:.22;
+    /* Fade the whole padded surface without cropping it to the glyph host. */
+    mask-image:linear-gradient(to bottom,#000 var(--rt-mark-fade-start,60%),transparent var(--rt-mark-fade-end,95%));
+    mask-size:var(--rt-mark-view-width,100%) var(--rt-mark-view-height,100%);
+    mask-position:center;
+    mask-repeat:no-repeat;
+    mask-clip:no-clip;
+  }
+  #rt-website-concept .rt-mark-toggle { width:44px; height:44px; }
+}

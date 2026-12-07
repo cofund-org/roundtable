@@ -1,0 +1,22 @@
+[
+  {"term": "Formation context", "definition": "The immutable commitments identifying one formation attempt, including wallet, network, n, m, founder key, creation time, relay lists, stream and name. Every seat must approve the same resulting draft."},
+  {"term": "Seat", "definition": "An original participant's position in the wallet formation. The founder occupies seat zero; a confidential invitation authorizes claiming an invitee seat."},
+  {"term": "Invitation capability", "definition": "The confidential bearer secret that authorizes a seat claim and participates in cancellation authority. A copied public account record cannot substitute for it."},
+  {"term": "Formation certificate", "definition": "Portable success evidence consisting of the original signed ROSTER and all n − 1 original signed invitee APPROVEs. Each member certifies from its own verified evidence."},
+  {"term": "Success receipt", "definition": "A signed acknowledgement that a seat durably received a complete formation certificate. It binds context, draft and seat and adds no new membership or spending vote."},
+  {"term": "Table root", "definition": "Shared material supplying stable encryption for the formed wallet. Possessing it does not reveal another member's personal publisher or seal private key."},
+  {"term": "Member seal", "definition": "An original member-signed inner message authenticating a payload's author. Another member may retain and republish it while original authorship remains intact."},
+  {"term": "Personal publisher", "definition": "A member's per-table outer-message signing identity derived from the seal secret and bound to session and wallet IDs. It identifies the deliverer, who may differ from the original seal author."},
+  {"term": "Encryption plane", "definition": "A formation or formed-table messaging context. Formation derives a common rendezvous from session and wallet IDs; the table plane uses the table root and wallet ID."},
+  {"term": "PSBT", "definition": "Partially Signed Bitcoin Transaction evidence used by the active spend path. Each receiver independently validates input facts, transaction baseline and eligible partial signatures."},
+  {"term": "Proposal identity", "definition": "The pair of table and unsigned Bitcoin transaction ID. Changing an envelope, memo, signature set or review handle does not create another transaction identity."},
+  {"term": "OriginStamp", "definition": "Independently signed original terms binding formation context, epoch, txid, proposer seat, header digest, creation time and expiry. The seven-day deadline is pinned at preparation."},
+  {"term": "Bound review", "definition": "A retained-evidence review tied to wallet, formation draft, exact baseline, header, origin terms, preparation incarnation, known competitors and any dispatch-pause generation; explicit approval rechecks it."},
+  {"term": "Per-input threshold", "definition": "The requirement for at least m verified signatures on each input. Counts cannot be pooled across inputs, and valid signer subsets may differ between inputs."},
+  {"term": "Decline", "definition": "A final signed refusal for an exact table/txid. It prevents that member from later signing or automatically broadcasting it; n − m + 1 distinct authenticated declining seats close shared coordination."},
+  {"term": "Overlap fingerprint", "definition": "The current evidence of known competing proposals that must be acknowledged before approval. A changed competitor set invalidates a stale acknowledgement; unknown competitors remain outside the warning."},
+  {"term": "Dispatch pause", "definition": "A durable restriction created by confirmed competing-spend evidence. If a reorg restores input availability, clearing it requires explicit review/resumption."},
+  {"term": "Exact retry", "definition": "Another send of the saved event with the same event ID, timestamp and bytes. Fresh republication instead creates a new outer event around the retained original seal; neither renews proposal expiry."},
+  {"term": "EOSE", "definition": "A relay end-of-stored-events indication. It is not proof that the relay disclosed every event and is not a durable retention guarantee."},
+  {"term": "Install-bound journal", "definition": "A separate chained durable record protecting exact authorizations and final lifecycle decisions alongside SQLite. A valid journal tail ahead of the database is replayed; a journal behind the database's claimed sequence is refused."}
+]
