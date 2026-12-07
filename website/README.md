@@ -1,8 +1,22 @@
 # RoundTable website
 
-Edit the landing page in [dist/index.html](dist/index.html) and the protocol pages in [dist/protocol/](dist/protocol/). The packager builds one static site for the docs and wallet. The [wallet source](../web/) builds separately and the website serves a pinned release at `/wallet/`.
+Edit the landing page in [dist/index.html](dist/index.html). The pages in [dist/protocol/](dist/protocol/) are built from sources, as described under Developer documentation. The packager builds one static site for the docs and wallet. The [wallet source](../web/) builds separately and the website serves a pinned release at `/wallet/`.
 
 The Formation and Spending sequences are authored in [build-protocol-diagrams.mjs](scripts/build-protocol-diagrams.mjs). After editing the steps, run `node website/scripts/build-protocol-diagrams.mjs` from the repository root to update the home page.
+
+## Developer documentation
+
+The developer pages under `/protocol/` are built from the repository's own documentation, so edit the source and rebuild. Run the scripts from the repository root.
+
+| Page | Source | Rebuild with |
+| --- | --- | --- |
+| `protocol.html`, `tally.html`, `architecture.html`, `preview-limits.html` | [docs/](../docs/) | `node website/scripts/build-docs.mjs` |
+| `technical.html` | [build-technical-profile.mjs](scripts/build-technical-profile.mjs), a summary of `docs/` | `node website/scripts/build-technical-profile.mjs` |
+| `read.html`, `source.html` | The protocol book and [protocol-source.md](references/protocol-source.md) | `node website/scripts/build-protocol-docs.mjs` |
+
+The tests fail when a committed page no longer matches its source, or when a documentation link has no target. The builder supports the Markdown the documents use: headings, paragraphs, lists, tables, code blocks, links between the four documents, and Mermaid sequence diagrams and flowcharts, which it renders as tables.
+
+The protocol book at `/protocol/`, with `read.html` and `source.html`, describes the September 2026 implementation and says so on each page. It predates MuSig2, FROST, Tally and the current formation messages.
 
 ## Test and package
 
