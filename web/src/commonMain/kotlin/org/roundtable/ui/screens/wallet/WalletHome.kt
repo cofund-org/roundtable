@@ -125,8 +125,7 @@ fun LazyListScope.walletHome(
         return
     }
     item(key = "wallet_home_primary") {
-        WalletHomePrimary(snapshot = snapshot, onAction = onAction, inlineHeading = inlineHeading,
-            openReviewId = walletUiState.reviewId.takeIf { walletUiState.walletId == snapshot.identity.walletId })
+        WalletHomePrimary(snapshot = snapshot, onAction = onAction, inlineHeading = inlineHeading)
     }
     walletUiState.lastDecline?.takeUnless { notice ->
         (walletUiState.reviewId != null && walletUiState.reviewId != notice.motionId) ||
@@ -204,7 +203,6 @@ private fun WalletHomePrimary(
     snapshot: RoundtableSnapshot.Wallet,
     onAction: (RoundtableAction) -> Unit,
     inlineHeading: Boolean,
-    openReviewId: String?,
 ) {
     val colors = roundtableColors
     val wide = isWide()
@@ -216,7 +214,7 @@ private fun WalletHomePrimary(
 
     Column(Modifier.fillMaxWidth()) {
         if (inlineHeading) {
-            TopBar(snapshot, onAction, openReviewId = openReviewId, inlineHeading = true)
+            TopBar(snapshot, onAction, inlineHeading = true)
             Spacer(Modifier.height(12.dp))
         } else {
             Spacer(Modifier.height(if (wide) 56.dp else 52.dp))

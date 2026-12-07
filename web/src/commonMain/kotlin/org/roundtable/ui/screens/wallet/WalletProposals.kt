@@ -67,6 +67,7 @@ import org.roundtable.ui.format.receiveAddressText
 import org.roundtable.ui.format.abbreviateTxid
 import org.roundtable.ui.shell.LocalRoundtableLayout
 import org.roundtable.ui.shell.RoundtableLayout
+import org.roundtable.ui.shell.topBarNeedsChip
 import org.roundtable.ui.theme.RoundtableMotion
 import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.roundtableColors
@@ -184,7 +185,7 @@ fun ProposalCarousel(snapshot: RoundtableSnapshot.Wallet, onAction: (RoundtableA
     val count = snapshot.proposalCount()
     val needs = snapshot.proposalAttentionCount()
     val expanded = ui.reviewId.takeIf { ui.walletId == snapshot.identity.walletId && ui.page == RoundtableWalletPage.REVIEW }
-    if (expanded == null && count == 0 && snapshot.proposalOverview?.backfillPending != true) return
+    if (expanded == null && count == 0 && needs == 0 && snapshot.proposalOverview?.backfillPending != true) return
     val wide = LocalRoundtableLayout.current == RoundtableLayout.WIDE
     val scope = rememberCoroutineScope()
     var selectedId by rememberSaveable(snapshot.identity.walletId) { mutableStateOf<String?>(ui.proposalAnchorId) }
@@ -217,10 +218,19 @@ fun ProposalCarousel(snapshot: RoundtableSnapshot.Wallet, onAction: (RoundtableA
                 size = if (wide) 11 else 10, tracking = 0.14.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Design 956 / 2754: mono 500 at `.1em`, accent — not the 400-weight side meta.
-                if (needs > 0) Text("$needs ${if (needs == 1) "needs" else "need"} you",
-                    style = (if (wide) RoundtableType.topQuorum11 else RoundtableType.sideHint10).copy(letterSpacing = 0.1.em),
-                    color = roundtableColors.accent, modifier = Modifier.testTag("proposal_attention_count"))
-                else if (snapshot.checkingProposalAttention()) Text("Checking approvals…",
+                if (needs > 0) {
+                    val next = topBarNeedsChip(snapshot.proposalAttention(), expanded)
+                    val attention = if (next == null) Modifier.testTag("proposal_attention_count") else Modifier.rtClickable(
+                        onClick = { onAction(RoundtableAction.OpenMotion(next)) },
+                        testTag = "proposal_attention_count",
+                    )
+                    Text(
+                        "$needs ${if (needs == 1) "needs" else "need"} you",
+                        style = (if (wide) RoundtableType.topQuorum11 else RoundtableType.sideHint10).copy(letterSpacing = 0.1.em),
+                        color = roundtableColors.accent,
+                        modifier = attention,
+                    )
+                } else if (snapshot.checkingProposalAttention()) Text("Checking approvals…",
                     style = RoundtableType.sideHint10, color = roundtableColors.ink(65))
                 if (expanded == null && wide && cards.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CarouselNudge("‹", { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },

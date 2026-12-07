@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,12 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +68,6 @@ import org.roundtable.ui.components.CopyGlyph
 import org.roundtable.ui.components.FactRow
 import org.roundtable.ui.components.HairlineRow
 import org.roundtable.ui.components.Kicker
-import org.roundtable.ui.components.KickerTone
 import org.roundtable.ui.components.hoverAlpha
 import org.roundtable.ui.components.rtClickable
 import org.roundtable.ui.format.chunkAddress4
@@ -89,14 +91,14 @@ private const val CONFIRMATION_BARS = 6
  * and per-seat signatures stay off this first cut.
  */
 internal data class ActivityDetailPresentation(
-    val kicker: String,
     val incoming: Boolean,
     val figure: String,
     val sign: String,
     val label: String,
-    val whenLine: String,
+    val confirmedAt: String?,
+    val firstSeenAt: String?,
     val confirmed: Boolean,
-    val filledBars: Int,
+    val filledBars: Int?,
     val confirmationLine: String,
     val amount: String,
     val networkFee: String?,
@@ -135,32 +137,15 @@ internal fun activityDetailPresentation(
     }
     val feeSats = activity.feeSats ?: motion?.feeSats?.takeIf { outgoing || activity.selfTransfer }
     val debitSats = activity.balanceChangeSats.absoluteValue.takeIf { outgoing && feeSats != null }
-    // Proposal observations can expire independently of wallet history. Only the history's
-    // own chain snapshot can supply its depth; a confirmed boolean alone proves at least one.
+    // Use only the depth reported by wallet history. Older history may know the
+    // transaction was confirmed without knowing how many blocks deep it is.
     val confirmations = activity.confirmations?.takeIf { activity.confirmed && it > 0 }
-    val filledBars = when {
-        !activity.confirmed -> 0
-        confirmations != null -> minOf(confirmations, CONFIRMATION_BARS)
-        else -> 1
-    }
+    val filledBars = if (activity.confirmed) confirmations?.coerceAtMost(CONFIRMATION_BARS)
+        else activity.confirmations?.let { 0 }
     val destination = (activity.recipientAddress ?: motion?.recipientAddress)?.takeIf {
         it.isNotBlank() && (outgoing || activity.selfTransfer && paymentSats != null)
     }
-    val whenLine = when {
-        activity.confirmed && timestampSeconds != null -> listOfNotNull(
-            activity.firstSeenSeconds?.let { "First seen ${formatProposalDate(it)}" },
-            "Confirmed ${formatProposalDate(timestampSeconds)}",
-        ).joinToString("\n")
-        timestampSeconds != null -> "First seen ${formatProposalDate(timestampSeconds)}"
-        activity.confirmed -> "Confirmed"
-        else -> "Pending confirmation"
-    }
     return ActivityDetailPresentation(
-        kicker = when {
-            activity.selfTransfer -> "Transfer to your own wallet"
-            incoming -> "Received"
-            else -> "Sent"
-        },
         incoming = incoming,
         figure = paymentSats?.let(::formatSats) ?: "—",
         sign = when {
@@ -173,7 +158,8 @@ internal fun activityDetailPresentation(
             incoming -> "Received"
             else -> "Sent"
         },
-        whenLine = whenLine,
+        confirmedAt = timestampSeconds?.takeIf { activity.confirmed }?.let(::formatProposalDate),
+        firstSeenAt = (activity.firstSeenSeconds ?: timestampSeconds?.takeUnless { activity.confirmed })?.let(::formatProposalDate),
         confirmed = activity.confirmed,
         filledBars = filledBars,
         confirmationLine = when {
@@ -194,7 +180,7 @@ internal fun activityDetailPresentation(
 
 /**
  * Activity detail (design-9 screen `tx`, including the 380 / 64 / 320 dp desktop columns):
- * kicker, signed amount, label, when, six confirmation bars, DETAILS, optional destination,
+ * direction, signed amount, chain status, details, optional destination,
  * TRANSACTION ID grid + copy, explorer pill on public networks. Phone chrome (chevron + net) and
  * wide `‹ Wallet` stay in [WalletPageHeader].
  */
@@ -281,6 +267,7 @@ private fun ActivityDetailBody(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActivityIdentity(
     presentation: ActivityDetailPresentation,
@@ -288,23 +275,19 @@ private fun ActivityIdentity(
 ) {
     val colors = roundtableColors
     val wide = LocalRoundtableLayout.current == RoundtableLayout.WIDE
-    val fill = if (!presentation.confirmed) {
-        colors.accent
-    } else {
-        colors.good
-    }
+    val statusColor = if (presentation.confirmed) colors.good else colors.accent
     Column(modifier) {
-        Kicker(
-            text = presentation.kicker,
-            tone = when {
-                presentation.incoming -> KickerTone.GOOD
-                else -> KickerTone.MUTED
-            },
-            size = if (wide) 11 else 10,
-            testTag = "activity_kicker",
+        Text(
+            text = presentation.label,
+            style = RoundtableType.displayTitle(RoundtableType.title26.copy(
+                fontSize = if (wide) 24.sp else 22.sp,
+                lineHeight = if (wide) 28.sp else 26.sp,
+            )),
+            color = colors.ink,
+            modifier = Modifier.semantics { heading() }.testTag("activity_label"),
         )
         Row(
-            modifier = Modifier.padding(top = if (wide) 16.dp else 13.dp),
+            modifier = Modifier.padding(top = if (wide) 12.dp else 10.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 8.dp),
         ) {
@@ -330,29 +313,10 @@ private fun ActivityIdentity(
                 modifier = Modifier.alignByBaseline(),
             )
         }
-        Text(
-            text = presentation.label,
-            style = RoundtableType.displayTitle(if (wide) {
-                RoundtableType.rowName17.copy(fontSize = 20.sp, lineHeight = 25.sp, letterSpacing = (-0.012).sp)
-            } else {
-                RoundtableType.headerTitle.copy(lineHeight = 21.sp, letterSpacing = (-0.012).sp)
-            }),
-            color = colors.ink,
-            modifier = Modifier.padding(top = if (wide) 14.dp else 12.dp).testTag("activity_label"),
-        )
-        Text(
-            text = presentation.whenLine,
-            style = if (wide) {
-                RoundtableType.monoStatus12.copy(fontSize = 14.sp, lineHeight = 20.sp)
-            } else {
-                RoundtableType.monoStatus11.copy(fontSize = 12.sp, lineHeight = 17.sp)
-            },
-            color = colors.ink(45),
-            modifier = Modifier.padding(top = if (wide) 8.dp else 7.dp).testTag("activity_when"),
-        )
-        Column(Modifier.padding(top = if (wide) 20.dp else 17.dp).fillMaxWidth()) {
+        Spacer(Modifier.height(if (wide) 22.dp else 18.dp))
+        presentation.filledBars?.let { fill ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("activity_confirmation_meter"),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 repeat(CONFIRMATION_BARS) { index ->
@@ -361,20 +325,27 @@ private fun ActivityIdentity(
                             .weight(1f)
                             .height(3.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(if (index < presentation.filledBars) fill else colors.ink(12)),
+                            .background(if (index < fill) statusColor else colors.ink(12)),
                     )
                 }
             }
+            Spacer(Modifier.height(8.dp))
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = presentation.confirmationLine,
-                style = if (wide) {
-                    RoundtableType.monoValue13.copy(fontSize = 12.sp, lineHeight = 12.sp)
-                } else {
-                    RoundtableType.monoValue13.copy(fontSize = 11.sp, lineHeight = 11.sp)
-                },
-                color = fill,
-                modifier = Modifier.padding(top = 9.dp).testTag("activity_confirmations"),
+                style = RoundtableType.textPill13,
+                color = statusColor,
+                modifier = Modifier.testTag("activity_confirmations"),
             )
+            presentation.confirmedAt?.let { time ->
+                Text(time, style = RoundtableType.bodySub13, color = colors.ink(65),
+                    modifier = Modifier.testTag("activity_when"))
+            }
         }
     }
 }
@@ -427,6 +398,17 @@ private fun ActivityFacts(
                     keyStyle = if (wide) RoundtableType.key14 else RoundtableType.bodySub13,
                     valueStyle = if (wide) RoundtableType.monoValue14 else RoundtableType.monoValue13,
                     testTag = "activity_detail_debit",
+                )
+            }
+            presentation.firstSeenAt?.let { time ->
+                FactRow(
+                    key = "First seen",
+                    value = time,
+                    minHeight = rowHeight,
+                    stacked = stackedFacts,
+                    keyStyle = if (wide) RoundtableType.key14 else RoundtableType.bodySub13,
+                    valueStyle = RoundtableType.bodySub13,
+                    testTag = "activity_first_seen",
                 )
             }
             val destination = presentation.destinationAddress
@@ -530,7 +512,6 @@ private fun ActivityFacts(
                     label = explorerLabel,
                     url = explorerUrl,
                     wide = wide,
-                    mutinynet = network.equals("mutinynet", ignoreCase = true),
                 )
             }
         }
@@ -594,9 +575,9 @@ private fun CopyAction(value: String, label: String, testTag: String) {
     val colors = roundtableColors
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var copyTick by remember { mutableIntStateOf(0) }
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(copyTick) {
+    var copyTick by remember(value) { mutableIntStateOf(0) }
+    var copied by remember(value) { mutableStateOf(false) }
+    LaunchedEffect(value, copyTick) {
         if (copyTick > 0) {
             copied = true
             delay(COPIED_LABEL_MILLIS)
@@ -604,43 +585,38 @@ private fun CopyAction(value: String, label: String, testTag: String) {
         }
     }
     val interaction = remember { MutableInteractionSource() }
-    Row(
+    Box(
         modifier = Modifier
             .hoverAlpha(interaction, 0.75f)
             .rtClickable(
-                onClick = {
-                    scope.launch { if (clipboard.copyPlainText(label, value)) copyTick += 1 }
-                },
+                onClick = { scope.launch { if (clipboard.copyPlainText(label, value)) copyTick += 1 } },
                 interactionSource = interaction,
                 testTag = testTag,
-                contentDescription = "Copy $label",
+                contentDescription = if (copied) "Copied $label" else "Copy $label",
             )
-            .heightIn(min = 32.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+            .heightIn(min = 44.dp)
+            .padding(start = 10.dp),
+        contentAlignment = Alignment.CenterEnd,
     ) {
-        if (copied) {
-            Text(
-                text = "Copied",
-                style = RoundtableType.sideHint10.copy(letterSpacing = 0.1.sp),
-                color = colors.good,
-                modifier = Modifier.testTag("${testTag}_copied"),
-            )
-        }
-        CopyGlyph(color = if (copied) colors.good else colors.ink(28))
+        Text(
+            text = if (copied) "Copied" else "Copy",
+            style = RoundtableType.bodySub13,
+            color = if (copied) colors.good else colors.ink(65),
+            modifier = if (copied) Modifier.testTag("${testTag}_copied") else Modifier,
+        )
     }
 }
 
 @Composable
-private fun ExplorerPill(label: String, url: String, wide: Boolean, mutinynet: Boolean) {
+private fun ExplorerPill(label: String, url: String, wide: Boolean) {
     val colors = roundtableColors
     val uriHandler = LocalUriHandler.current
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Row(
         modifier = Modifier
-            .then(if (wide) Modifier.width(320.dp) else Modifier.fillMaxWidth())
-            .heightIn(min = if (wide) 58.dp else 56.dp)
+            .widthIn(max = 234.dp).fillMaxWidth()
+            .heightIn(min = 52.dp)
             .clip(CircleShape)
             .border(1.dp, if (hovered) colors.ink else colors.ink(18), CircleShape)
             .rtClickable(
@@ -653,23 +629,12 @@ private fun ExplorerPill(label: String, url: String, wide: Boolean, mutinynet: B
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (mutinynet) {
-            MutinynetGlyph(Modifier.size(if (wide) 22.8.dp else 20.4.dp, if (wide) 19.dp else 17.dp))
-            Spacer(Modifier.width(if (wide) 14.dp else 12.dp))
-        }
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(
-                text = label,
-                style = if (wide) RoundtableType.pill15 else RoundtableType.pill14,
-                color = colors.ink,
-            )
-            Text(
-                text = "Block explorer · opens in a browser",
-                style = if (wide) RoundtableType.footnote12 else RoundtableType.footnote11,
-                color = colors.ink(45),
-                modifier = Modifier.padding(top = 5.dp),
-            )
-        }
+        Text(
+            text = label,
+            style = if (wide) RoundtableType.pill15 else RoundtableType.pill14,
+            color = colors.ink,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+        )
         Text(
             text = "↗",
             style = RoundtableType.body17.copy(fontSize = 18.sp, lineHeight = 18.sp),
