@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 //! The reader on pictures of the app's own codes, drawn as a camera might see them.
 //!
 //! The codes are the encoder's (`tests/*.txt`, kept in step by QrReaderTestCodesTest in

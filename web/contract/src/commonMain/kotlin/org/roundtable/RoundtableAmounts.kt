@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 package org.roundtable
 
 /** U+2212 MINUS SIGN — the design (and the tests) use it for debits, never a hyphen. */

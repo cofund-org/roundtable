@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 package org.roundtable
 
 /** Host-owned kit gate. Lives outside every table home so the layout inspector never sees it. */
