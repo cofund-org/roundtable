@@ -27,13 +27,14 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     <div class="rt-nav">
       <a class="rt-logo" href="#rt-home" data-cursor="outline">RoundTable</a>
       <nav class="rt-links" aria-label="Website navigation">
+        <a href="#rt-protocol" data-cursor="outline">Protocol</a>
+        <a href="#rt-use-cases" data-cursor="outline">Use cases</a>
+        <a href="#rt-developers" data-cursor="outline">Developers</a>
+        <a href="/wallet/" data-cursor="outline">Wallet</a>
         <button class="rt-theme" type="button" data-cursor="outline" data-appearance="light" aria-label="Light mode. Switch to dark mode" title="Light mode. Switch to dark mode">
           <span class="rt-theme-icon rt-theme-moon" aria-hidden="true"></span>
           <span class="rt-theme-icon rt-theme-sun" aria-hidden="true"></span>
         </button>
-        <a href="#rt-protocol" data-cursor="outline">Protocol</a>
-        <a href="#rt-use-cases" data-cursor="outline">Use cases</a>
-        <a href="/wallet/" data-cursor="outline">Wallet</a>
       </nav>
     </div>
   </header>
@@ -233,7 +234,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </svg>
         <div class="rt-kicker">Use cases</div>
         <div class="protocol-heading">
-          <h2 id="use-cases-title">Multisig wallet coordination</h2>
+          <h2 id="use-cases-title">Multisig wallet<br> coordination</h2>
           <img src="./assets/astrology.png" width="144" height="144" loading="lazy" decoding="async" alt="A fortune teller gazes into a Bitcoin crystal ball.">
         </div>
         <div class="protocol-tabs" role="tablist" aria-label="Wallet use cases" hidden>
@@ -396,12 +397,56 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       </div>
       <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="/wallet/">Try the reference wallet <span aria-hidden="true">↗</span></a></footer>
     </section>
+    <section id="rt-developers" aria-labelledby="developers-title">
+      <div data-section-scroll>
+        <div class="rt-kicker">Developers</div>
+        <div class="protocol-heading">
+          <h2 id="developers-title">Source code<br> and documentation</h2>
+          <img src="./assets/vitruvian.svg" width="144" height="144" loading="lazy" decoding="async" alt="A Vitruvian Bitcoin figure inside a circle and square.">
+        </div>
+        <div class="developer-resources">
+          <div class="flow-reading">
+            <h3>Wallet integration</h3>
+            <p>RoundTable handles membership and encrypted messages between wallets. Your wallet supplies its view of the Bitcoin chain, shows the payment for review, and signs when its owner approves.</p>
+            <p>The GitHub repository contains the Rust protocol crates, the browser reference wallet, and instructions for building and testing them.</p>
+            <a class="developer-repo" href="https://github.com/cofund-org/roundtable">
+              View source on GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <nav class="developer-guides" aria-labelledby="developer-guides-title">
+            <h3 id="developer-guides-title">Technical documentation</h3>
+            <a href="./protocol/technical.html">
+              <strong>Technical profile</strong>
+              <span>Start with an overview of a table’s members, transport, and signing rules.</span>
+            </a>
+            <a href="./protocol/protocol.html">
+              <strong>Protocol reference</strong>
+              <span>Follow formation, encrypted messages, and payments through verification and recovery.</span>
+            </a>
+            <a href="./protocol/tally.html">
+              <strong>Tally signing</strong>
+              <span>See how FROST and MuSig2 co-signers reserve nonce positions before signing.</span>
+            </a>
+            <a href="./protocol/architecture.html">
+              <strong>Reference wallet architecture</strong>
+              <span>Trace a proposal from the relay through the coordinator to the Bitcoin signer.</span>
+            </a>
+            <a href="./protocol/preview-limits.html">
+              <strong>Research preview limits</strong>
+              <span>Check supported wallets, relay assumptions, and backup requirements.</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="/wallet/">Try the reference wallet <span aria-hidden="true">↗</span></a></footer>
+    </section>
   </main>
   <nav class="rt-screen-nav" aria-label="Page sections" hidden>
     <div>
       <button type="button" data-screen-select="0" data-cursor="outline" aria-label="Home" aria-controls="rt-home"><span class="rt-screen-label" aria-hidden="true">Home</span></button>
       <button type="button" data-screen-select="1" data-cursor="outline" aria-label="Protocol" aria-controls="rt-protocol"><span class="rt-screen-label" aria-hidden="true">Protocol</span></button>
       <button type="button" data-screen-select="2" data-cursor="outline" aria-label="Use cases" aria-controls="rt-use-cases"><span class="rt-screen-label" aria-hidden="true">Use cases</span></button>
+      <button type="button" data-screen-select="3" data-cursor="outline" aria-label="Developers" aria-controls="rt-developers"><span class="rt-screen-label" aria-hidden="true">Developers</span></button>
     </div>
   </nav>
   <footer class="rt-footer rt-shell"><span>RoundTable</span><span>Embeddable communication for MultiSig wallets.</span></footer>
