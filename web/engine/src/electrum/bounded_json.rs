@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: MIT
 // Based on the reviewed native budget visitor; see PROVENANCE.json.
 //! Allocation-aware JSON Value construction for a caller-owned response budget.
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};

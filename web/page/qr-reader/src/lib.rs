@@ -1,4 +1,4 @@
-/* Copyright 2026 Bitcoin MDK contributors. Licensed under Apache-2.0. */
+/* Copyright 2026 RoundTable Contributors. Licensed under the MIT License. */
 //! The browser page's QR reader, for scanning an invitation with a camera.
 //!
 //! A browser has no QR reader an app can count on, so the page brings this one, built from
