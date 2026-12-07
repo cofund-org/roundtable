@@ -11,9 +11,11 @@ const useLocalWallet = Boolean(process.argv[2]) || existsSync(cachedWallet);
 const lock = JSON.parse(readFileSync(join(root, 'wallet-release.json'), 'utf8'));
 const release = join(root, 'release');
 mkdirSync(release, { recursive: true });
-const next = mkdtempSync(join(release, '.stage-'));
+const stage = mkdtempSync(join(release, '.stage-'));
+const next = join(stage, 'public');
 
 try {
+  mkdirSync(next);
   const tracked = execFileSync('git', ['ls-files', '-z', '--', 'dist'], { cwd: root, encoding: 'utf8' });
   for (const path of tracked.split('\0').filter(Boolean)) {
     const target = join(next, path.slice('dist/'.length));
@@ -38,8 +40,7 @@ try {
   }
   rmSync(join(release, 'public'), { recursive: true, force: true });
   renameSync(next, join(release, 'public'));
-  copyFileSync(join(root, 'vercel.json'), join(release, 'vercel.json'));
 } finally {
-  rmSync(next, { recursive: true, force: true });
+  rmSync(stage, { recursive: true, force: true });
 }
-console.log('Packaged landing page and wallet build ' + lock.build + ' in release/.');
+console.log('Packaged landing page and wallet build ' + lock.build + ' in release/public/.');
