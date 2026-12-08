@@ -52,10 +52,9 @@ internal class V3RoundtableWorkspace(
         }
         Unit
     }
-    override suspend fun developerLogFaucet(tableId: String, amountSats: Long, relaysAccepted: Int, relaysTotal: Int) = withContext(Dispatchers.IO) {
-        // The engine reads only the three numbers out of this message.
-        developerLog.hostEvent(if (relaysAccepted > 0) "faucet.requested" else "faucet.unsent",
-            "amount=$amountSats accepted=$relaysAccepted total=$relaysTotal", table = tableId)
+    override suspend fun developerLogFaucet(tableId: String, amountSats: Long, outcome: MutinynetAirdropOutcome) = withContext(Dispatchers.IO) {
+        // The engine reads only the numbers out of this message.
+        developerLog.hostEvent(outcome.event, "amount=$amountSats ${outcome.counts}", table = tableId)
     }
     override suspend fun developerLogRawEvent(eventId: String) = developerLog.rawRelayEvent(eventId)
     override suspend fun developerLogPage(query: RoundtableDeveloperLogQuery) =

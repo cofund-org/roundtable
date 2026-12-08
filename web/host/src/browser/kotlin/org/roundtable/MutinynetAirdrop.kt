@@ -44,22 +44,26 @@ internal class MutinynetAirdropStore(private val root: File) {
 }
 
 /**
- * Send one frame to one relay and report whether the relay accepted it (`["OK", id, true]`).
- * Anything else within ten seconds, or nothing, is a refusal. The socket is closed either way.
+ * Send one frame to one relay and report what the relay did with it, as a word
+ * [MutinynetAirdropAnswer.of] reads: `accepted` or `refused` for its `["OK", id, …]`,
+ * `unanswered` when the frame was written and no answer came within [waitMs] or before the
+ * socket closed, `unreached` when the socket never opened. The socket is closed either way.
  */
-private fun jsSendToRelay(relay: String, frame: String, done: (Boolean) -> Unit): Unit = js("{ let socket; let settled = false; const finish = (ok) => { if (settled) return; settled = true; clearTimeout(timer); try { socket.close(); } catch (_) {} done(ok); }; const timer = setTimeout(() => finish(false), 10000); try { socket = new WebSocket(relay); } catch (_) { finish(false); return; } socket.onopen = () => socket.send(frame); socket.onmessage = (message) => { try { const reply = JSON.parse(message.data); if (reply[0] === 'OK') finish(reply[2] === true); } catch (_) {} }; socket.onerror = () => finish(false); socket.onclose = () => finish(false); }")
+private fun jsSendToRelay(relay: String, frame: String, waitMs: Int, done: (String) -> Unit): Unit = js("{ let socket; let settled = false; let sent = false; const finish = (answer) => { if (settled) return; settled = true; clearTimeout(timer); try { socket.close(); } catch (_) {} done(answer); }; const silent = () => finish(sent ? 'unanswered' : 'unreached'); const timer = setTimeout(silent, waitMs); try { socket = new WebSocket(relay); } catch (_) { finish('unreached'); return; } socket.onopen = () => { try { socket.send(frame); sent = true; } catch (_) { finish('unreached'); } }; socket.onmessage = (message) => { try { const reply = JSON.parse(message.data); if (reply[0] === 'OK') finish(reply[2] === true ? 'accepted' : 'refused'); } catch (_) {} }; socket.onerror = silent; socket.onclose = silent; }")
 
-private suspend fun sendToRelay(relay: String, frame: String): Boolean = suspendCancellableCoroutine { waiting ->
-    jsSendToRelay(relay, frame) { accepted -> if (waiting.isActive) waiting.resume(accepted) }
+private suspend fun sendToRelay(relay: String, frame: String): MutinynetAirdropAnswer = suspendCancellableCoroutine { waiting ->
+    jsSendToRelay(relay, frame, MUTINYNET_AIRDROP_ANSWER_WAIT_MS) { answer ->
+        if (waiting.isActive) waiting.resume(MutinynetAirdropAnswer.of(answer))
+    }
 }
 
 /**
  * [store] is null on every network but Mutinynet, where this does nothing. [record] writes the
- * developer log's line: the table, the sats asked for, and how many of the relays took the request.
+ * developer log's line: the table, the sats asked for, and what each of the relays did with the request.
  */
 internal class MutinynetAirdrop(private val store: MutinynetAirdropStore?, private val scope: CoroutineScope,
-    private val record: suspend (tableId: String, amountSats: Long, accepted: Int, total: Int) -> Unit = { _, _, _, _ -> }) {
-    /** Tables already tried since the app started. A table whose request no relay took is tried again at the next start. */
+    private val record: suspend (tableId: String, amountSats: Long, outcome: MutinynetAirdropOutcome) -> Unit = { _, _, _ -> }) {
+    /** Tables already tried since the app started. A table whose request no relay is known to have is tried again at the next start. */
     private val tried = mutableSetOf<String>()
 
     /** Called with every table's state as it changes; asks at most once for a table. */
@@ -71,10 +75,20 @@ internal class MutinynetAirdrop(private val store: MutinynetAirdropStore?, priva
             try {
                 if (store.asked(tableId)) return@launch
                 val request = browserMutinynetAirdropRequest(address)
-                val accepted = request.relays.map { relay -> async { sendToRelay(relay, request.frame) } }.awaitAll()
-                // The note is kept once any relay has the request: the faucet reads it from there.
-                if (accepted.any { it }) store.markAsked(tableId)
-                runCatching { record(tableId, request.amountSats, accepted.count { it }, accepted.size) }
+                val answers = request.relays.map { relay ->
+                    async {
+                        // The note is kept as soon as any relay has the request, without waiting
+                        // out a slower relay: the faucet reads it from there, and a page reloaded
+                        // meanwhile must not ask a second time. A note that cannot be written
+                        // here is written, or reported, below.
+                        sendToRelay(relay, request.frame).also { answer ->
+                            if (answer == MutinynetAirdropAnswer.ACCEPTED) runCatching { store.markAsked(tableId) }
+                        }
+                    }
+                }.awaitAll()
+                val outcome = MutinynetAirdropOutcome(answers)
+                runCatching { record(tableId, request.amountSats, outcome) }
+                if (outcome.asked) store.markAsked(tableId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {

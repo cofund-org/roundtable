@@ -128,11 +128,56 @@ class RoundtableDeveloperLogConsoleTest {
             one("faucet.requested", """{"amount_sat":10000,"relays_accepted":1,"relays_total":2}""", app))
         assertEquals("app | the Mutinynet faucet was not asked | no relay accepted the request",
             one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
+        // A line written since the relays' answers were told apart says which it was.
+        assertEquals("app | asked the Mutinynet faucet for 10,000 sats | no relay answered in time · asks again at the next start if no coins arrive",
+            one("faucet.unanswered", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":0,"relays_unanswered":2,"relays_total":2}""", app))
+        assertEquals("app | asked the Mutinynet faucet for 10,000 sats | no relay answered in time · 1 refused · asks again at the next start if no coins arrive",
+            one("faucet.unanswered", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":1,"relays_unanswered":1,"relays_total":2}""", app))
+        assertEquals("app | the Mutinynet faucet was not asked | refused by every relay",
+            one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":2,"relays_unanswered":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
+        assertEquals("app | the Mutinynet faucet was not asked | refused by 1 of 2 relays, the others could not be reached",
+            one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":1,"relays_unanswered":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
+        assertEquals("app | the Mutinynet faucet was not asked | no relay could be reached",
+            one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":0,"relays_unanswered":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
         assertEquals("app | relay worker started", one("worker.started", """{"worker_loop":"relay-work"}""", app, RoundtableDeveloperLogLevel.DEBUG))
         assertEquals("app | tab went to the background", one("app.background", "{}", app, RoundtableDeveloperLogLevel.DEBUG))
         // An event this file has no words for still reads as words, not as a code.
         assertEquals("wallet | wallet sync failed | timeout", one("wallet.sync.failed", """{"operation":"wallet.sync","reason_code":"timeout"}""",
             RoundtableDeveloperLogCategory.BITCOIN_WALLET, RoundtableDeveloperLogLevel.WARN))
+    }
+
+    @Test fun aRunThatEndedWithItsTabIsANoteAndNotAFault() {
+        val app = RoundtableDeveloperLogCategory.APP_RUNTIME
+        assertEquals("app | the previous run ended without shutting down | as a reloaded or closed tab does · its last lines may be missing",
+            one("journal.unclean_end", """{"queued_records_may_be_missing":true}""", app))
+        assertEquals("app | the previous run ended without shutting down | as a reloaded or closed tab does",
+            one("journal.unclean_end", "{}", app))
+    }
+
+    @Test fun aScanANewerOneReplacedIsCancelledAndAScanThatCouldNotFinishFailed() {
+        val wallet = RoundtableDeveloperLogCategory.BITCOIN_WALLET
+        assertEquals("wallet | wallet scan cancelled", one("wallet.scan.canceled",
+            """{"operation":"wallet.scan","error_category":"execution","execution_status":"Canceled"}""", wallet))
+        assertEquals("wallet | wallet refresh cancelled", one("wallet.refresh.canceled",
+            """{"operation":"wallet.refresh","error_category":"execution","execution_status":"Canceled"}""", wallet))
+        assertEquals("wallet | wallet scan failed | timeout", one("wallet.scan.failed",
+            """{"operation":"wallet.scan","error_category":"electrum","failure_kind":"timeout"}""", wallet, RoundtableDeveloperLogLevel.WARN))
+    }
+
+    @Test fun aMessageSavedBeforeTheReloadSaysSoWhereItsKindIsNotKnown() {
+        val saved = "9f16084cc2dc0c81a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0"
+        fun prepared(sequence: ULong, fields: String) = RoundtableDeveloperLogEntry(sequence, sequence, RoundtableDeveloperLogChannel.NOSTR,
+            "table", null, "local", "envelope.prepared", "observed", "envelope.prepared", fields, runId = "",
+            category = RoundtableDeveloperLogCategory.NOSTR_DELIVERY, event = "envelope.prepared", nostrEventId = saved)
+        val replay = """{"protocol":{"reason":"durable_outbox_replay","subject_id":"f3c16bea00000000000000000000000000000000000000000000000000000000"}}"""
+        val alone = developerLogConsole(listOf(prepared(1u, replay))).filterIsInstance<RoundtableLogRow.Line>().single().line
+        assertEquals("relay | sending a message saved before this run | 9f16084c…c9d0", text(alone))
+        // Where the line written when the message was built is in view, that line names it and
+        // the replay adds nothing.
+        val both = developerLogConsole(listOf(
+            prepared(1u, """{"protocol":{"payload":"nonce_offer","reason":"local_envelope_prepared","nonces":4}}"""), prepared(2u, replay),
+        )).filterIsInstance<RoundtableLogRow.Line>().single().line
+        assertEquals("relay | sending nonce offer | 4 nonces · 9f16084c…c9d0", text(both))
     }
 
     @Test fun aMessageSentOnAgainInANewEnvelopeSaysSo() {

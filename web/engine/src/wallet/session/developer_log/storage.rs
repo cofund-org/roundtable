@@ -658,9 +658,12 @@ impl Writer {
         started.evidence = Some("local_journal".into());
         self.write(started);
         if previous_unclean {
+            // A browser tab is reloaded or closed without a shutdown, so this is how nearly
+            // every run there ends. It says the last run's final lines may be missing; it is
+            // not a fault to pick out among the warnings.
             self.write(Event::new(
                 Category::AppRuntime,
-                Level::Warn,
+                Level::Info,
                 "journal.unclean_end",
                 "Previous journal run ended without a clean shutdown",
                 Default::default(),

@@ -539,6 +539,12 @@ fn sent_reason(again: bool) -> &'static str {
 /// The courier has queued an event to send. A message built while a person's command ran had
 /// no log to tell at that moment, so its line is written here, with the kind and facts noted
 /// when it was built. A message whose line is already written is not told twice.
+///
+/// An event with nothing noted was not made in this run: it is a row of the saved outbox, still
+/// owed to a relay, from before the page was reloaded. Only its encrypted bytes were saved, so
+/// its line cannot say what kind of message it is, and keeps the caller's reason
+/// (`durable_outbox_replay`) to say where it came from. The courier lets go of a row it could
+/// not send and takes it up again, so the same row is queued many times: it is told once.
 pub(crate) fn emit_queued(event_id: &[u8; 32], build: impl FnOnce() -> ProtocolObservation) {
     if !claim_line(event_id) {
         return;
@@ -547,11 +553,12 @@ pub(crate) fn emit_queued(event_id: &[u8; 32], build: impl FnOnce() -> ProtocolO
     emit_protocol("", None, RelayAction::EnvelopePrepared, None, || {
         let queued = build();
         match noted {
+            // Made in this run and going out for the first time, whatever queued it.
             Some(noted) => ProtocolObservation {
                 event_id: queued.event_id,
                 subject_id: queued.subject_id.or(noted.sent_on),
                 txid: queued.txid.or_else(|| noted.facts.txid.clone()),
-                reason: if noted.again { Some(sent_reason(true).into()) } else { queued.reason },
+                reason: Some(sent_reason(noted.again).into()),
                 ..noted.facts
             },
             None => queued,
@@ -771,9 +778,27 @@ fn claim_line(event_id: &[u8; 32]) -> bool {
             held.told = true;
             true
         }
-        // Not a message built or opened in this session: nothing to compare with.
-        None => true,
+        // Not a message built or opened in this run: a saved one, queued again.
+        None => first_replay(id),
     }
+}
+
+/// The events told to the log as replays of the saved outbox in this run: an event made before
+/// the page was reloaded has nothing held under it to mark as told.
+static REPLAYED: std::sync::Mutex<std::collections::VecDeque<String>> =
+    std::sync::Mutex::new(std::collections::VecDeque::new());
+
+/// Whether this is the first time in this run that a saved event is told, noting it.
+fn first_replay(id: String) -> bool {
+    let Ok(mut replayed) = REPLAYED.lock() else { return true };
+    if replayed.contains(&id) {
+        return false;
+    }
+    replayed.push_back(id);
+    while replayed.len() > RECENT_ARRIVALS {
+        replayed.pop_front();
+    }
+    true
 }
 
 /// What was noted when an envelope was made here.
@@ -1475,6 +1500,50 @@ mod tests {
         assert_eq!(protocol.payload, Some("proposal_update"));
         assert_eq!(protocol.declines, Some(1));
         assert_eq!(protocol.txid, Some(bitcoin::Txid::from_byte_array([0x14; 32]).to_string()));
+        // It was made in this run and this is its first sending, not a replay of a saved one.
+        assert_eq!(protocol.reason.as_deref(), Some("local_envelope_prepared"));
+    }
+
+    #[test]
+    fn a_saved_message_queued_again_after_a_reload_is_told_once_as_a_replay() {
+        let _alone = alone();
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        // Nothing is held under this event: it was made before the page was reloaded, and only
+        // its encrypted bytes were saved.
+        let id = [0xf9; 32];
+        assert_eq!(recent_message(&"f9".repeat(32)), None);
+        let queued = || ProtocolObservation {
+            event_id: Some("f9".repeat(32)),
+            subject_id: Some("fa".repeat(32)),
+            reason: Some("durable_outbox_replay".into()),
+            ..Default::default()
+        };
+        // The courier lets go of a row it could not send, and every refill queues it again.
+        for _ in 0..3 {
+            emit_queued(&id, queued);
+        }
+        let other = [0xfb; 32];
+        emit_queued(&other, || ProtocolObservation {
+            event_id: Some("fb".repeat(32)),
+            reason: Some("durable_outbox_replay".into()),
+            ..Default::default()
+        });
+        let told = records.0.lock().unwrap().clone();
+        let ours: Vec<_> = told.iter().filter(|line| {
+            line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("f9".repeat(32))
+        }).collect();
+        assert_eq!(ours.len(), 1, "one line for the saved message");
+        let protocol = ours[0].protocol.clone().unwrap();
+        assert_eq!(ours[0].action, RelayAction::EnvelopePrepared);
+        // Its kind cannot be read from the saved bytes; the reason says what the line is.
+        assert_eq!(protocol.payload, None);
+        assert_eq!(protocol.reason.as_deref(), Some("durable_outbox_replay"));
+        assert_eq!(protocol.subject_id, Some("fa".repeat(32)));
+        // Another saved message still gets its own line.
+        assert!(told.iter().any(|line| {
+            line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("fb".repeat(32))
+        }));
     }
 
     #[test]

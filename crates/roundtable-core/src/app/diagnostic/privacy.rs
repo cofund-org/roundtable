@@ -129,6 +129,7 @@ pub fn outcome(value: &str) -> Option<String> {
         "started"
             | "completed"
             | "failed"
+            | "canceled"
             | "unknown"
             | "unavailable"
             | "refused"
@@ -185,6 +186,7 @@ pub fn event(value: &str) -> String {
             | "worker.failed"
             | "worker.deferred"
             | "faucet.requested"
+            | "faucet.unanswered"
             | "faucet.unsent"
             | "journal.unclean_end"
             | "journal.started"
@@ -628,6 +630,8 @@ const REASONS: &[&str] = &[
     "drive_build",
     "drive_inconsistent",
     "drive_seal",
+    // envelope.prepared: a post still owed to relays from before this run, queued again.
+    "durable_outbox_replay",
     "electrum",
     "electrum_error",
     "envelope_sent_again",
@@ -914,6 +918,8 @@ fn object(input: &Value, depth: usize) -> Map<String, Value> {
             | "session_proposer_seat"
             | "amount_sat"
             | "relays_accepted"
+            | "relays_refused"
+            | "relays_unanswered"
             | "relays_total"
             | "author_seat"
             | "psbt_bytes"
@@ -988,6 +994,13 @@ mod tests {
         assert!(!message.to_string().contains("rent"));
         assert!(!fields(&json!({"protocol":{"payload":"a secret memo"}})).to_string().contains("secret"));
         assert_eq!(event("faucet.unsent"), "faucet.unsent");
+        // A request no relay answered in time is told apart from one a relay refused.
+        assert_eq!(event("faucet.unanswered"), "faucet.unanswered");
+        let silent = fields(&json!({"amount_sat":10000,"relays_accepted":0,"relays_refused":1,
+            "relays_unanswered":1,"relays_total":2}));
+        assert_eq!(silent["relays_refused"], 1);
+        assert_eq!(silent["relays_unanswered"], 1);
+        assert!(fields(&json!({"relays_unanswered":"relay.example"})).get("relays_unanswered").is_none());
     }
 
     #[test]
@@ -1013,6 +1026,32 @@ mod tests {
         // A word outside the list leaves only an opaque reference.
         let dropped = fields(&json!({"reason": "listed secret"}));
         let shown = dropped["reason"].as_str().unwrap();
+        assert!(shown.starts_with("opaque:") && !shown.contains("secret"));
+    }
+    #[test]
+    fn a_stopped_wallet_scan_keeps_its_own_event_name() {
+        // A scan a newer one took the place of is not written as a failure.
+        assert_eq!(outcome("canceled").as_deref(), Some("canceled"));
+        assert_eq!(event("wallet.scan.canceled"), "wallet.scan.canceled");
+        assert_eq!(event("wallet.refresh.canceled"), "wallet.refresh.canceled");
+        let kept = fields(&json!({"operation": "wallet.scan", "error_category": "execution",
+            "execution_status": "Canceled", "elapsed_ms": 64}));
+        assert_eq!(kept["operation"], "wallet.scan");
+        assert_eq!(kept["execution_status"], "Canceled");
+        // An outcome outside the list is still not a name.
+        assert!(event("wallet.scan.cancelled by alice").starts_with("opaque:event:"));
+    }
+
+    #[test]
+    fn a_sent_message_keeps_why_its_line_was_written() {
+        // The three reasons crates/roundtable/src/socket/observation.rs gives a sent line.
+        for reason in ["local_envelope_prepared", "envelope_sent_again", "durable_outbox_replay"] {
+            assert!(known_reason(reason), "{reason}");
+            let kept = fields(&json!({"protocol": {"reason": reason, "event_id": "ab".repeat(32)}}));
+            assert_eq!(kept["protocol"]["reason"], reason);
+        }
+        let dropped = fields(&json!({"protocol": {"reason": "durable_outbox_replay of a secret"}}));
+        let shown = dropped["protocol"]["reason"].as_str().unwrap();
         assert!(shown.starts_with("opaque:") && !shown.contains("secret"));
     }
     #[test]

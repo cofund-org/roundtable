@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+mod class;
 mod model;
 mod privacy;
 mod storage;
@@ -26,6 +27,8 @@ use model::{
     clean, clean_endpoint, iso8601, now_ms, unique_id, Event, EventContext, FILE_BYTES,
     RECORD_BYTES,
 };
+use class::bitcoin_class;
+pub(super) use class::unfinished;
 use storage::Journal;
 use BrowserTableDeveloperLogCategory as Category;
 use BrowserTableDeveloperLogLevel as Level;
@@ -120,13 +123,17 @@ impl BrowserTableDeveloperLog {
         build: Option<String>,
     ) {
         let level = match event.as_str() {
-            "app.started" | "app.shutdown" | "faucet.requested" => Level::Info,
+            // A faucet request no relay answered in time went out all the same, and is asked
+            // again if no coins come: only one that no relay can have is a warning.
+            "app.started" | "app.shutdown" | "faucet.requested" | "faucet.unanswered" => {
+                Level::Info
+            }
             "app.foreground" | "app.background" | "worker.queued" | "worker.started"
             | "worker.completed" | "worker.deferred" => Level::Debug,
             "worker.failed" | "faucet.unsent" => Level::Warn,
             _ => return,
         };
-        // A faucet request says what it asked for and how many relays took it, as
+        // A faucet request says what it asked for and what the relays did with it, as
         // `name=number` words. Nothing else of its message is read.
         let count = |name: &str| {
             event.starts_with("faucet.").then(|| {
@@ -162,6 +169,7 @@ impl BrowserTableDeveloperLog {
             },
             json!({"network":network,"build":build,
                 "amount_sat": count("amount"), "relays_accepted": count("accepted"), "relays_total": count("total"),
+                "relays_refused": count("refused"), "relays_unanswered": count("unanswered"),
                 "failure_code": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_failure(&message) } else { None },
                 "worker_loop": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_loop(&message) } else { turn }}),
         );
@@ -524,38 +532,6 @@ impl DeveloperLogContext {
             prior.signing.pop_first();
         }
     }
-}
-fn bitcoin_class(op: &str, status: &str) -> (Category, Level) {
-    let category = if op.starts_with("formation.") {
-        Category::RoundtableFormation
-    } else if op.starts_with("musig2.") || op.starts_with("frost.") || op == "payment.approve" {
-        Category::RoundtableSigning
-    } else if op.starts_with("backend.")
-        || op.starts_with("chain.")
-        || op == "transaction.broadcast"
-    {
-        Category::BitcoinBackend
-    } else {
-        Category::BitcoinWallet
-    };
-    let level = if matches!(status, "failed" | "unknown" | "unavailable" | "refused") {
-        Level::Warn
-    } else if status == "started"
-        || matches!(
-            op,
-            "wallet.scan"
-                | "wallet.refresh"
-                | "wallet.sync"
-                | "wallet.recovery_scan"
-                | "chain.refresh"
-                | "session"
-        )
-    {
-        Level::Debug
-    } else {
-        Level::Info
-    };
-    (category, level)
 }
 fn relay_class(action: RelayAction) -> (Category, Level) {
     match action {

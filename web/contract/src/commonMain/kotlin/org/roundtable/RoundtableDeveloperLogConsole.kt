@@ -253,6 +253,7 @@ private val WORDS = mapOf(
     "frost.attempt" to "FROST round", "signing_data.record" to "signing record", "execution.refresh" to "refresh",
 )
 private val OUTCOMES = mapOf("started" to "started", "completed" to "finished", "failed" to "failed", "refused" to "refused",
+    "canceled" to "cancelled",
     "deferred" to "put off", "pending" to "started", "observed" to "seen", "unavailable" to "unavailable", "unknown" to "outcome unknown")
 /** What a finished operation reads as, when a plain "… finished" would say less. */
 private val DONE = mapOf(
@@ -300,7 +301,9 @@ private fun RoundtableDeveloperLogEntry.draft(fields: JsonObject, previousBalanc
     return when (event) {
         "journal.started" -> say("log opened",
             if (fields.flag("previous_unclean_end") == true) "the previous run did not shut down cleanly" else "the previous run ended cleanly")
-        "journal.unclean_end" -> say("the previous run ended without shutting down")
+        // How a run ends whenever its tab is reloaded or closed: a note, not a fault.
+        "journal.unclean_end" -> say("the previous run ended without shutting down", parts("as a reloaded or closed tab does",
+            "its last lines may be missing".takeIf { fields.flag("queued_records_may_be_missing") == true }))
         "journal.stopped" -> say("log closed")
         "journal.loss" -> say("log lines were lost", fields.long("queue_drops")?.let { "${plainNumber(it)} dropped" })
         "journal.persistence_recovered" -> say("log saving recovered")
@@ -314,7 +317,21 @@ private fun RoundtableDeveloperLogEntry.draft(fields: JsonObject, previousBalanc
         "app.shutdown" -> say("RoundTable stopped")
         "faucet.requested" -> say("asked the Mutinynet faucet" + (fields.long("amount_sat")?.let { " for ${plainNumber(it)} sats" } ?: ""),
             fields.long("relays_accepted")?.let { accepted -> "accepted by $accepted of ${fields.long("relays_total") ?: accepted} relays" })
-        "faucet.unsent" -> say("the Mutinynet faucet was not asked", "no relay accepted the request")
+        // The request went out and no relay said it had it in time. Relays answer late, and the
+        // coins arriving is the faucet's only reply, so this is not a request that failed.
+        "faucet.unanswered" -> say("asked the Mutinynet faucet" + (fields.long("amount_sat")?.let { " for ${plainNumber(it)} sats" } ?: ""),
+            parts("no relay answered in time", fields.long("relays_refused")?.takeIf { it > 0 }?.let { "$it refused" },
+                "asks again at the next start if no coins arrive"))
+        "faucet.unsent" -> say("the Mutinynet faucet was not asked", fields.long("relays_refused").let { refused ->
+            val total = fields.long("relays_total")
+            when {
+                // A line written before the relays' answers were told apart.
+                refused == null -> "no relay accepted the request"
+                refused == 0L -> "no relay could be reached"
+                refused == total -> "refused by every relay"
+                else -> "refused by $refused of ${total ?: refused} relays, the others could not be reached"
+            }
+        })
         "worker.queued", "worker.started", "worker.completed", "worker.deferred", "worker.failed" -> {
             val worker = (fields.text("worker_loop")?.removeSuffix("-work")
                 ?: summary.substringAfter(" · ", "").removeSuffix(" work").removeSuffix(" loop").lowercase()).ifEmpty { "background" }
@@ -342,6 +359,10 @@ private fun RoundtableDeveloperLogEntry.draft(fields: JsonObject, previousBalanc
             val incoming = event == "envelope.authenticated"
             val id = nostrEventId?.let(::shortId)
             when {
+                // A post saved before this run and still owed to a relay. Only its encrypted bytes
+                // were saved, so the engine cannot say what kind of message it carries.
+                name == null && !incoming && protocol?.text("reason") == "durable_outbox_replay" ->
+                    say("sending a message saved before this run", id, foldKey = "replayed")
                 name == null -> say(if (incoming) "message received" else "message prepared", id,
                     foldKey = if (incoming) "authenticated" else "prepared")
                 incoming -> say("received $name", parts(protocol.messageFacts(from = true), id))
