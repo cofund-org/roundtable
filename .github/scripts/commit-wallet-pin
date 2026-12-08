@@ -1,0 +1,26 @@
+#!/bin/sh
+# Commit a new pin to main and push it.
+#   commit-wallet-pin <pin file> <build> <message file>
+# The pin is written onto main as it stands now, not as it stood when this run began, so other
+# commits made meanwhile are kept. If main has meanwhile pinned a wallet built from a later
+# commit, that pin is left alone.
+set -eu
+pin=${1:?the pin file}; build=${2:?the build identifier}; message=${3:?the commit message file}
+here=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+commit=$(git rev-parse HEAD)
+for attempt in 1 2 3; do
+  git fetch --quiet origin main
+  if ! "$here/wallet-pin-due" "$build" true; then exit 0; fi
+  git checkout --quiet --force --detach origin/main
+  cp "$pin" website/wallet-release.json
+  git add website/wallet-release.json
+  git commit --quiet --file "$message"
+  if git push --quiet origin HEAD:refs/heads/main; then
+    echo "main now pins build $build"
+    exit 0
+  fi
+  echo "main moved while the pin was being committed (attempt $attempt)"
+  git checkout --quiet --force --detach "$commit"
+done
+echo "could not push the pin for build $build" >&2
+exit 1

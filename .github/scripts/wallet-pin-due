@@ -1,0 +1,22 @@
+#!/bin/sh
+# Whether the wallet built from this checkout's commit should be published and pinned on main.
+#   wallet-pin-due <build> [force]
+# Prints the reason. Exits 0 when it should, 1 when the site already serves this wallet or a
+# later one.
+set -eu
+build=${1:?the build identifier}; force=${2:-false}
+here=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+commit=$(git rev-parse HEAD)
+pinned_build=$("$here/pinned-wallet" origin/main build)
+pinned_source=$("$here/pinned-wallet" origin/main source)
+if [ "$build" = "$pinned_build" ]; then
+  echo "main already pins build $build"; exit 1
+fi
+# Runs finish out of order: a later commit's wallet may be pinned before this one is ready.
+if [ -n "$pinned_source" ] && [ "$pinned_source" != "$commit" ] && git merge-base --is-ancestor "$commit" "$pinned_source" 2>/dev/null; then
+  echo "main pins a wallet built from $pinned_source, which is later than $commit"; exit 1
+fi
+if [ "$force" = true ]; then
+  echo "asked to publish build $build whatever changed"; exit 0
+fi
+"$here/../../scripts/wallet-changed-since" "$pinned_source" || exit 1

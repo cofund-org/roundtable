@@ -8,11 +8,21 @@ on:
     paths-ignore:
       - 'website/**'
       - '.github/workflows/website.yml'
+  # Run on main by hand to publish and pin main's wallet now, for instance the first time
+  # after the Vercel token is added.
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish and pin this build even if the wallet's sources have not changed
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   browser:
     runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.wallet.outputs.build }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,7 +39,143 @@ jobs:
       - run: cargo test --locked -p roundtable --features test-support --lib table::negotiation::frost::tests
       - run: cargo test --locked --manifest-path web/engine/Cargo.toml --tests
       - run: node --test tests/browser/worker/*.mjs
+      # The runner has `clang` on PATH but only versioned archivers (`llvm-ar-18`), so the
+      # compiler and the archiver for the Wasm C code are both taken from clang's own folder.
+      - name: Find the LLVM tools for the Wasm C code
+        run: |
+          llvm=$(dirname "$(readlink -f "$(command -v clang)")")
+          test -x "$llvm/llvm-ar" || { echo "no llvm-ar beside $llvm/clang" >&2; exit 1; }
+          echo "CC_wasm32_unknown_unknown=$llvm/clang" >> "$GITHUB_ENV"
+          echo "AR_wasm32_unknown_unknown=$llvm/llvm-ar" >> "$GITHUB_ENV"
       - run: ./scripts/build-web
+      - name: Read the wallet's build identifier
+        id: wallet
+        run: |
+          build=$(sed -n 's/.*name="roundtable-build" content="\([0-9a-f]\{16\}\)".*/\1/p' dist/index.html)
+          test -n "$build" || { echo "dist/index.html names no build" >&2; exit 1; }
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Wallet build \`$build\`: $(find dist -type f | wc -l) files, $(du -sm dist | cut -f1) MB" >> "$GITHUB_STEP_SUMMARY"
+      # The built wallet, to download and try (./scripts/serve-web <folder>) or to publish.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roundtable-wallet-${{ steps.wallet.outputs.build }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
+
+  # The site serves the wallet build pinned in website/wallet-release.json, not one built from
+  # main. After a change to the wallet reaches main, this publishes the build the job above made
+  # and tested, at an address of its own, and commits the pin that makes the site serve it.
+  # Vercel then deploys main as it does for any commit. Nothing here runs for a pull request,
+  # so the Vercel token is never within reach of code that has not been merged.
+  publish:
+    needs: browser
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    # One pin at a time. A run that waits is not cancelled: its turn decides whether it is still due.
+    concurrency:
+      group: wallet-pin
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      BUILD: ${{ needs.browser.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: See whether the site already serves this wallet
+        id: due
         env:
-          CC_wasm32_unknown_unknown: clang
-          AR_wasm32_unknown_unknown: llvm-ar
+          FORCE: ${{ inputs.publish || false }}
+        run: |
+          git fetch --quiet origin main
+          if reason=$(.github/scripts/wallet-pin-due "$BUILD" "$FORCE"); then due=true; else due=false; fi
+          echo "$reason"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+          echo "Wallet build \`$BUILD\`: $reason." >> "$GITHUB_STEP_SUMMARY"
+      - name: Check that publishing is set up
+        if: steps.due.outputs.due == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_SCOPE" ]; then
+            echo "::error::The wallet changed but its build was not published, so the site still serves the old one. Add the secret VERCEL_TOKEN and the variable VERCEL_SCOPE (website/README.md, Upgrade the wallet), then run this workflow on main."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.due.outputs.due == 'true'
+        with:
+          name: roundtable-wallet-${{ needs.browser.outputs.build }}
+          path: wallet
+      # Each build gets a Vercel project of its own, named for the build, whose production
+      # address (https://roundtable-wallet-<build>.vercel.app/) is public and never changes.
+      - name: Publish the build at its own address
+        id: published
+        if: steps.due.outputs.due == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
+        run: |
+          test "$(sed -n 's/.*name="roundtable-build" content="\([0-9a-f]\{16\}\)".*/\1/p' wallet/index.html)" = "$BUILD"
+          name="roundtable-wallet-$BUILD"
+          upload="$RUNNER_TEMP/$name"
+          mkdir "$upload" && cp -R wallet/. "$upload/"
+          cd "$upload"
+          # The CLI reads VERCEL_TOKEN from the environment, which keeps it off the command line.
+          vercel() { npx --yes vercel@68.9.0 "$@" --scope "$VERCEL_SCOPE"; }
+          # A run that is started again finds the project it made the first time.
+          if vercel project inspect "$name" > /dev/null 2>&1; then
+            echo "The project $name exists already."
+          elif ! vercel project create "$name"; then
+            echo "::error::Could not create the Vercel project $name in the team $VERCEL_SCOPE. Check that VERCEL_TOKEN is a token for that team that can create projects, and that VERCEL_SCOPE is the team's slug."
+            exit 1
+          fi
+          vercel link --yes --project "$name"
+          # The address is all of the output, or one field of a JSON document, by the CLI's mode.
+          vercel deploy --prod --yes > "$RUNNER_TEMP/deployed"
+          cat "$RUNNER_TEMP/deployed"
+          deployment=$(grep -o 'https://[A-Za-z0-9.-]*\.vercel\.app' "$RUNNER_TEMP/deployed" | head -n 1 || true)
+          test -n "$deployment" || { echo "The deploy printed no address." >&2; exit 1; }
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+      - name: Write the pin
+        if: steps.due.outputs.due == 'true'
+        env:
+          DEPLOYMENT: ${{ steps.published.outputs.deployment }}
+        run: node website/scripts/pin-wallet.mjs wallet "$DEPLOYMENT" "--source=$GITHUB_SHA"
+      # The packager is what Vercel runs to build the site. Run here with no wallet folder, it
+      # downloads every pinned file from the public address and checks its hash, so a build that
+      # did not publish whole, or an address that is not the one pinned, stops here.
+      - name: Check that the site can be built from the pin
+        if: steps.due.outputs.due == 'true'
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if node website/scripts/package-site.mjs; then exit 0; fi
+            echo "The published files did not all match yet (attempt $attempt)."
+            sleep 20
+          done
+          exit 1
+      - name: Commit the pin to main
+        if: steps.due.outputs.due == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp website/wallet-release.json "$RUNNER_TEMP/wallet-release.json"
+          address=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).publicBaseUrl' "$RUNNER_TEMP/wallet-release.json")
+          {
+            echo "Serve wallet build $BUILD"
+            echo
+            echo "Built by CI from $GITHUB_SHA and published unchanged at"
+            echo "$address"
+            echo
+            echo "The packager downloaded every file from that address and each matched"
+            echo "the hash pinned here."
+            echo
+            echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/pin-message"
+          .github/scripts/commit-wallet-pin "$RUNNER_TEMP/wallet-release.json" "$BUILD" "$RUNNER_TEMP/pin-message"
+          echo "Published at $address and pinned on main." >> "$GITHUB_STEP_SUMMARY"
