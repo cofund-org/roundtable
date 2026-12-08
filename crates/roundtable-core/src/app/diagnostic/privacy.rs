@@ -628,6 +628,8 @@ const REASONS: &[&str] = &[
     "drive_build",
     "drive_inconsistent",
     "drive_seal",
+    // envelope.prepared: a post still owed to relays from before this run, queued again.
+    "durable_outbox_replay",
     "electrum",
     "electrum_error",
     "envelope_sent_again",
@@ -1013,6 +1015,18 @@ mod tests {
         // A word outside the list leaves only an opaque reference.
         let dropped = fields(&json!({"reason": "listed secret"}));
         let shown = dropped["reason"].as_str().unwrap();
+        assert!(shown.starts_with("opaque:") && !shown.contains("secret"));
+    }
+    #[test]
+    fn a_sent_message_keeps_why_its_line_was_written() {
+        // The three reasons crates/roundtable/src/socket/observation.rs gives a sent line.
+        for reason in ["local_envelope_prepared", "envelope_sent_again", "durable_outbox_replay"] {
+            assert!(known_reason(reason), "{reason}");
+            let kept = fields(&json!({"protocol": {"reason": reason, "event_id": "ab".repeat(32)}}));
+            assert_eq!(kept["protocol"]["reason"], reason);
+        }
+        let dropped = fields(&json!({"protocol": {"reason": "durable_outbox_replay of a secret"}}));
+        let shown = dropped["protocol"]["reason"].as_str().unwrap();
         assert!(shown.starts_with("opaque:") && !shown.contains("secret"));
     }
     #[test]
