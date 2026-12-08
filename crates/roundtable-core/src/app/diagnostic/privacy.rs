@@ -186,6 +186,7 @@ pub fn event(value: &str) -> String {
             | "worker.failed"
             | "worker.deferred"
             | "faucet.requested"
+            | "faucet.unanswered"
             | "faucet.unsent"
             | "journal.unclean_end"
             | "journal.started"
@@ -917,6 +918,8 @@ fn object(input: &Value, depth: usize) -> Map<String, Value> {
             | "session_proposer_seat"
             | "amount_sat"
             | "relays_accepted"
+            | "relays_refused"
+            | "relays_unanswered"
             | "relays_total"
             | "author_seat"
             | "psbt_bytes"
@@ -991,6 +994,13 @@ mod tests {
         assert!(!message.to_string().contains("rent"));
         assert!(!fields(&json!({"protocol":{"payload":"a secret memo"}})).to_string().contains("secret"));
         assert_eq!(event("faucet.unsent"), "faucet.unsent");
+        // A request no relay answered in time is told apart from one a relay refused.
+        assert_eq!(event("faucet.unanswered"), "faucet.unanswered");
+        let silent = fields(&json!({"amount_sat":10000,"relays_accepted":0,"relays_refused":1,
+            "relays_unanswered":1,"relays_total":2}));
+        assert_eq!(silent["relays_refused"], 1);
+        assert_eq!(silent["relays_unanswered"], 1);
+        assert!(fields(&json!({"relays_unanswered":"relay.example"})).get("relays_unanswered").is_none());
     }
 
     #[test]

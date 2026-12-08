@@ -317,7 +317,21 @@ private fun RoundtableDeveloperLogEntry.draft(fields: JsonObject, previousBalanc
         "app.shutdown" -> say("RoundTable stopped")
         "faucet.requested" -> say("asked the Mutinynet faucet" + (fields.long("amount_sat")?.let { " for ${plainNumber(it)} sats" } ?: ""),
             fields.long("relays_accepted")?.let { accepted -> "accepted by $accepted of ${fields.long("relays_total") ?: accepted} relays" })
-        "faucet.unsent" -> say("the Mutinynet faucet was not asked", "no relay accepted the request")
+        // The request went out and no relay said it had it in time. Relays answer late, and the
+        // coins arriving is the faucet's only reply, so this is not a request that failed.
+        "faucet.unanswered" -> say("asked the Mutinynet faucet" + (fields.long("amount_sat")?.let { " for ${plainNumber(it)} sats" } ?: ""),
+            parts("no relay answered in time", fields.long("relays_refused")?.takeIf { it > 0 }?.let { "$it refused" },
+                "asks again at the next start if no coins arrive"))
+        "faucet.unsent" -> say("the Mutinynet faucet was not asked", fields.long("relays_refused").let { refused ->
+            val total = fields.long("relays_total")
+            when {
+                // A line written before the relays' answers were told apart.
+                refused == null -> "no relay accepted the request"
+                refused == 0L -> "no relay could be reached"
+                refused == total -> "refused by every relay"
+                else -> "refused by $refused of ${total ?: refused} relays, the others could not be reached"
+            }
+        })
         "worker.queued", "worker.started", "worker.completed", "worker.deferred", "worker.failed" -> {
             val worker = (fields.text("worker_loop")?.removeSuffix("-work")
                 ?: summary.substringAfter(" · ", "").removeSuffix(" work").removeSuffix(" loop").lowercase()).ifEmpty { "background" }

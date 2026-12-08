@@ -128,6 +128,17 @@ class RoundtableDeveloperLogConsoleTest {
             one("faucet.requested", """{"amount_sat":10000,"relays_accepted":1,"relays_total":2}""", app))
         assertEquals("app | the Mutinynet faucet was not asked | no relay accepted the request",
             one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
+        // A line written since the relays' answers were told apart says which it was.
+        assertEquals("app | asked the Mutinynet faucet for 10,000 sats | no relay answered in time · asks again at the next start if no coins arrive",
+            one("faucet.unanswered", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":0,"relays_unanswered":2,"relays_total":2}""", app))
+        assertEquals("app | asked the Mutinynet faucet for 10,000 sats | no relay answered in time · 1 refused · asks again at the next start if no coins arrive",
+            one("faucet.unanswered", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":1,"relays_unanswered":1,"relays_total":2}""", app))
+        assertEquals("app | the Mutinynet faucet was not asked | refused by every relay",
+            one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":2,"relays_unanswered":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
+        assertEquals("app | the Mutinynet faucet was not asked | refused by 1 of 2 relays, the others could not be reached",
+            one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":1,"relays_unanswered":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
+        assertEquals("app | the Mutinynet faucet was not asked | no relay could be reached",
+            one("faucet.unsent", """{"amount_sat":10000,"relays_accepted":0,"relays_refused":0,"relays_unanswered":0,"relays_total":2}""", app, RoundtableDeveloperLogLevel.WARN))
         assertEquals("app | relay worker started", one("worker.started", """{"worker_loop":"relay-work"}""", app, RoundtableDeveloperLogLevel.DEBUG))
         assertEquals("app | tab went to the background", one("app.background", "{}", app, RoundtableDeveloperLogLevel.DEBUG))
         // An event this file has no words for still reads as words, not as a code.

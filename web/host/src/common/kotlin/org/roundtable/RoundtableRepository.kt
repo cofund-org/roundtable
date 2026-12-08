@@ -41,7 +41,7 @@ internal interface RoundtableRepository {
     /** What the table message in a relay event said, decrypted, if it is still held in memory. */
     suspend fun developerLogRawEvent(eventId: String): String? = null
     /** A line for the developer log: a new table asked the Mutinynet faucet, and how many relays took the request. */
-    suspend fun developerLogFaucet(tableId: String, amountSats: Long, relaysAccepted: Int, relaysTotal: Int) = Unit
+    suspend fun developerLogFaucet(tableId: String, amountSats: Long, outcome: MutinynetAirdropOutcome) = Unit
     val snapshots: StateFlow<RoundtableSnapshot>
     /** Closed scheduler health used by test-only qualification output. */
     val runtimeState: StateFlow<RoundtableRuntimeState>

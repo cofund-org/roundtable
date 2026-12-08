@@ -123,13 +123,17 @@ impl BrowserTableDeveloperLog {
         build: Option<String>,
     ) {
         let level = match event.as_str() {
-            "app.started" | "app.shutdown" | "faucet.requested" => Level::Info,
+            // A faucet request no relay answered in time went out all the same, and is asked
+            // again if no coins come: only one that no relay can have is a warning.
+            "app.started" | "app.shutdown" | "faucet.requested" | "faucet.unanswered" => {
+                Level::Info
+            }
             "app.foreground" | "app.background" | "worker.queued" | "worker.started"
             | "worker.completed" | "worker.deferred" => Level::Debug,
             "worker.failed" | "faucet.unsent" => Level::Warn,
             _ => return,
         };
-        // A faucet request says what it asked for and how many relays took it, as
+        // A faucet request says what it asked for and what the relays did with it, as
         // `name=number` words. Nothing else of its message is read.
         let count = |name: &str| {
             event.starts_with("faucet.").then(|| {
@@ -165,6 +169,7 @@ impl BrowserTableDeveloperLog {
             },
             json!({"network":network,"build":build,
                 "amount_sat": count("amount"), "relays_accepted": count("accepted"), "relays_total": count("total"),
+                "relays_refused": count("refused"), "relays_unanswered": count("unanswered"),
                 "failure_code": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_failure(&message) } else { None },
                 "worker_loop": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_loop(&message) } else { turn }}),
         );
