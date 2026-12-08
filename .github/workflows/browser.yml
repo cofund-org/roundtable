@@ -126,8 +126,15 @@ jobs:
           upload="$RUNNER_TEMP/$name"
           mkdir "$upload" && cp -R wallet/. "$upload/"
           cd "$upload"
-          vercel() { npx --yes vercel@68.9.0 "$@" --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE"; }
-          vercel project create "$name" || echo "The project $name is taken to exist already."
+          # The CLI reads VERCEL_TOKEN from the environment, which keeps it off the command line.
+          vercel() { npx --yes vercel@68.9.0 "$@" --scope "$VERCEL_SCOPE"; }
+          # A run that is started again finds the project it made the first time.
+          if vercel project inspect "$name" > /dev/null 2>&1; then
+            echo "The project $name exists already."
+          elif ! vercel project create "$name"; then
+            echo "::error::Could not create the Vercel project $name in the team $VERCEL_SCOPE. Check that VERCEL_TOKEN is a token for that team that can create projects, and that VERCEL_SCOPE is the team's slug."
+            exit 1
+          fi
           vercel link --yes --project "$name"
           # The address is all of the output, or one field of a JSON document, by the CLI's mode.
           vercel deploy --prod --yes > "$RUNNER_TEMP/deployed"

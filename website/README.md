@@ -49,12 +49,12 @@ A pull request that changes the wallet does not carry a pin. Its Vercel preview 
 
 | Kind | Name | Value |
 | --- | --- | --- |
-| Secret | `VERCEL_TOKEN` | A Vercel access token that can create projects and deploy in the team below. |
-| Variable | `VERCEL_SCOPE` | The slug of the Vercel team that holds the wallet builds. |
+| Secret | `VERCEL_TOKEN` | A Vercel access token for the team below, not for a whole account, that can create projects and deploy there. |
+| Variable | `VERCEL_SCOPE` | The slug of the Vercel team that holds the wallet builds: `setteam`, the team the site is in. Earlier builds were published by hand from a personal team. |
 
 Without them the `publish` job fails after a wallet change and says that the site still serves the old build. After adding them, start the workflow on `main` by hand (Actions, Browser preview, Run workflow) to publish and pin the wallet `main` has now. Tick "Publish and pin this build" there to publish even though the wallet's sources have not changed.
 
-`main` must accept a push from the workflow. If `main` is later protected, allow GitHub Actions to push to it, or the last step fails.
+**If `main` is protected.** The job pushes the pin straight to `main`, which works because `main` has no branch protection. If a rule is added that requires pull requests or status checks, give GitHub Actions a bypass in that rule. Without one the build is published and the last step, the push, fails, so the site keeps the old wallet.
 
 **By hand.** With a build from `./scripts/build-web` published at an address of its own:
 
