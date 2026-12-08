@@ -29,7 +29,26 @@ jobs:
       - run: cargo test --locked -p roundtable --features test-support --lib table::negotiation::frost::tests
       - run: cargo test --locked --manifest-path web/engine/Cargo.toml --tests
       - run: node --test tests/browser/worker/*.mjs
+      # The runner has `clang` on PATH but only versioned archivers (`llvm-ar-18`), so the
+      # compiler and the archiver for the Wasm C code are both taken from clang's own folder.
+      - name: Find the LLVM tools for the Wasm C code
+        run: |
+          llvm=$(dirname "$(readlink -f "$(command -v clang)")")
+          test -x "$llvm/llvm-ar" || { echo "no llvm-ar beside $llvm/clang" >&2; exit 1; }
+          echo "CC_wasm32_unknown_unknown=$llvm/clang" >> "$GITHUB_ENV"
+          echo "AR_wasm32_unknown_unknown=$llvm/llvm-ar" >> "$GITHUB_ENV"
       - run: ./scripts/build-web
-        env:
-          CC_wasm32_unknown_unknown: clang
-          AR_wasm32_unknown_unknown: llvm-ar
+      - name: Read the wallet's build identifier
+        id: wallet
+        run: |
+          build=$(sed -n 's/.*name="roundtable-build" content="\([0-9a-f]\{16\}\)".*/\1/p' dist/index.html)
+          test -n "$build" || { echo "dist/index.html names no build" >&2; exit 1; }
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Wallet build \`$build\`: $(find dist -type f | wc -l) files, $(du -sm dist | cut -f1) MB" >> "$GITHUB_STEP_SUMMARY"
+      # The built wallet, to download and try (./scripts/serve-web <folder>) or to publish.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roundtable-wallet-${{ steps.wallet.outputs.build }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
