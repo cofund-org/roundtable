@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="RoundTable — embeddable communication for MultiSig wallets. Exchange authenticated proposals, decisions, and signatures over Nostr. No central coordinator. Explore the protocol and the Bitcoin reference wallet.">
+<meta name="description" content="RoundTable — embeddable communication for multisig wallets. Exchange authenticated proposals, decisions, and signatures over Nostr. No central coordinator. Explore the protocol and the Bitcoin reference wallet.">
 <meta name="robots" content="noindex, nofollow">
-<title>RoundTable — Embeddable communication for MultiSig wallets.</title>
+<title>RoundTable — Embeddable communication for multisig wallets.</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23171717%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2224%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2224%22%20font-weight%3D%22700%22%20fill%3D%22%23faf9f6%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E">
 <style>
 html { color-scheme:light dark; background:light-dark(#FBFAF7,#080808); scroll-behavior:smooth; }
@@ -43,9 +43,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <div class="rt-mark" id="rt-mark" aria-hidden="true"><img src="./mark-fallback.svg" alt="" width="462" height="520"></div>
         <div class="rt-hero-copy rt-shell">
           <div class="rt-kicker">Protocol + Reference Implementation</div>
-          <h1 id="rt-headline">Embeddable communication<br> for MultiSig wallets.</h1>
+          <h1 id="rt-headline">Embeddable communication<br> for multisig wallets.</h1>
           <p class="rt-intro">
-            A shared table over Nostr, where the wallets in a multisig exchange proposals, signatures, and decisions. Each wallet speaks for itself and verifies the group conversation independently.
+            A shared table over Nostr, where the wallets in a multisig exchange PSBTs, nonces, and partial signatures. Each wallet speaks for itself and verifies the group conversation independently.
           </p>
           <div class="rt-actions">
             <a class="rt-primary" href="#rt-protocol" data-cursor="fill">Explore the protocol <span aria-hidden="true">↓</span></a>
@@ -321,7 +321,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <div class="protocol-panel" id="case-treasury" aria-label="PSBT transport">
           <div class="flow-reading">
             <h3>Automatic PSBT delivery between wallets.</h3>
-            <p>When one signer posts a partially signed transaction (PSBT), every other wallet receives it on its own through the table’s Nostr relays.</p>
+            <p>When one signer posts a PSBT, every other wallet receives it on its own through the table’s Nostr relays.</p>
             <ul class="use-points">
               <li><svg aria-hidden="true"><use href="#use-point-arrive"/></svg><div><strong>No files to pass around</strong><span>No emailed PSBTs, no USB drives.</span></div></li>
               <li><svg aria-hidden="true"><use href="#use-point-check"/></svg><div><strong>Checked on arrival</strong><span>Each wallet verifies the proposal before showing it for review.</span></div></li>
@@ -561,8 +561,8 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <div class="developer-resources">
           <div class="flow-reading">
             <h3>Wallet integration</h3>
-            <p>RoundTable handles membership and encrypted messages between wallets. Your wallet supplies its view of the Bitcoin chain, shows the payment for review, and signs when its owner approves.</p>
-            <p>The GitHub repository contains the Rust protocol crates, the browser reference wallet, and instructions for building and testing them.</p>
+            <p>RoundTable handles membership and encrypted messages between wallets. Your wallet supplies its view of the Bitcoin chain, shows the payment for review, and signs when the person using it approves.</p>
+            <p>The GitHub repository contains the Rust protocol crates, the browser reference wallet, and instructions for building and testing both.</p>
             <a class="developer-repo" href="https://github.com/cofund-org/roundtable" data-cursor="fill">
               View source on GitHub <span aria-hidden="true">↗</span>
             </a>
@@ -620,7 +620,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <button type="button" data-screen-select="3" data-cursor="outline" aria-label="Developers" aria-controls="rt-developers"><span class="rt-screen-label" aria-hidden="true">Developers</span></button>
     </div>
   </nav>
-  <footer class="rt-footer rt-shell"><span>RoundTable</span><span>Embeddable communication for MultiSig wallets.</span></footer>
+  <footer class="rt-footer rt-shell"><span>RoundTable</span><span>Embeddable communication for multisig wallets.</span></footer>
   <script>
     (function () {
       const root = document.getElementById('rt-website-concept');
