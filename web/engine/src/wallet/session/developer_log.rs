@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+mod class;
 mod model;
 mod privacy;
 mod storage;
@@ -26,6 +27,8 @@ use model::{
     clean, clean_endpoint, iso8601, now_ms, unique_id, Event, EventContext, FILE_BYTES,
     RECORD_BYTES,
 };
+use class::bitcoin_class;
+pub(super) use class::unfinished;
 use storage::Journal;
 use BrowserTableDeveloperLogCategory as Category;
 use BrowserTableDeveloperLogLevel as Level;
@@ -524,38 +527,6 @@ impl DeveloperLogContext {
             prior.signing.pop_first();
         }
     }
-}
-fn bitcoin_class(op: &str, status: &str) -> (Category, Level) {
-    let category = if op.starts_with("formation.") {
-        Category::RoundtableFormation
-    } else if op.starts_with("musig2.") || op.starts_with("frost.") || op == "payment.approve" {
-        Category::RoundtableSigning
-    } else if op.starts_with("backend.")
-        || op.starts_with("chain.")
-        || op == "transaction.broadcast"
-    {
-        Category::BitcoinBackend
-    } else {
-        Category::BitcoinWallet
-    };
-    let level = if matches!(status, "failed" | "unknown" | "unavailable" | "refused") {
-        Level::Warn
-    } else if status == "started"
-        || matches!(
-            op,
-            "wallet.scan"
-                | "wallet.refresh"
-                | "wallet.sync"
-                | "wallet.recovery_scan"
-                | "chain.refresh"
-                | "session"
-        )
-    {
-        Level::Debug
-    } else {
-        Level::Info
-    };
-    (category, level)
 }
 fn relay_class(action: RelayAction) -> (Category, Level) {
     match action {

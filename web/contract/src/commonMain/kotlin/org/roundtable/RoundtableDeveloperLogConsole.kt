@@ -253,6 +253,7 @@ private val WORDS = mapOf(
     "frost.attempt" to "FROST round", "signing_data.record" to "signing record", "execution.refresh" to "refresh",
 )
 private val OUTCOMES = mapOf("started" to "started", "completed" to "finished", "failed" to "failed", "refused" to "refused",
+    "canceled" to "cancelled",
     "deferred" to "put off", "pending" to "started", "observed" to "seen", "unavailable" to "unavailable", "unknown" to "outcome unknown")
 /** What a finished operation reads as, when a plain "… finished" would say less. */
 private val DONE = mapOf(
@@ -300,7 +301,9 @@ private fun RoundtableDeveloperLogEntry.draft(fields: JsonObject, previousBalanc
     return when (event) {
         "journal.started" -> say("log opened",
             if (fields.flag("previous_unclean_end") == true) "the previous run did not shut down cleanly" else "the previous run ended cleanly")
-        "journal.unclean_end" -> say("the previous run ended without shutting down")
+        // How a run ends whenever its tab is reloaded or closed: a note, not a fault.
+        "journal.unclean_end" -> say("the previous run ended without shutting down", parts("as a reloaded or closed tab does",
+            "its last lines may be missing".takeIf { fields.flag("queued_records_may_be_missing") == true }))
         "journal.stopped" -> say("log closed")
         "journal.loss" -> say("log lines were lost", fields.long("queue_drops")?.let { "${plainNumber(it)} dropped" })
         "journal.persistence_recovered" -> say("log saving recovered")

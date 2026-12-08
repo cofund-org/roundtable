@@ -129,6 +129,7 @@ pub fn outcome(value: &str) -> Option<String> {
         "started"
             | "completed"
             | "failed"
+            | "canceled"
             | "unknown"
             | "unavailable"
             | "refused"
@@ -1017,6 +1018,20 @@ mod tests {
         let shown = dropped["reason"].as_str().unwrap();
         assert!(shown.starts_with("opaque:") && !shown.contains("secret"));
     }
+    #[test]
+    fn a_stopped_wallet_scan_keeps_its_own_event_name() {
+        // A scan a newer one took the place of is not written as a failure.
+        assert_eq!(outcome("canceled").as_deref(), Some("canceled"));
+        assert_eq!(event("wallet.scan.canceled"), "wallet.scan.canceled");
+        assert_eq!(event("wallet.refresh.canceled"), "wallet.refresh.canceled");
+        let kept = fields(&json!({"operation": "wallet.scan", "error_category": "execution",
+            "execution_status": "Canceled", "elapsed_ms": 64}));
+        assert_eq!(kept["operation"], "wallet.scan");
+        assert_eq!(kept["execution_status"], "Canceled");
+        // An outcome outside the list is still not a name.
+        assert!(event("wallet.scan.cancelled by alice").starts_with("opaque:event:"));
+    }
+
     #[test]
     fn a_sent_message_keeps_why_its_line_was_written() {
         // The three reasons crates/roundtable/src/socket/observation.rs gives a sent line.

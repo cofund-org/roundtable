@@ -4754,20 +4754,8 @@ fn record_bitcoin_failure_fields(
     mut fields: serde_json::Value,
 ) {
     fields["elapsed_ms"] = serde_json::json!(elapsed_millis(started));
-    let deferred =
-        operation == "chain.refresh" && fields["execution_boundary"] == "wallet_scan_acquisition";
-    bitcoin_event(
-        &log,
-        operation,
-        if deferred { "deferred" } else { "failed" },
-        correlation,
-        if deferred {
-            "Chain refresh is waiting for the wallet scan"
-        } else {
-            "Bitcoin wallet operation did not complete"
-        },
-        || fields,
-    );
+    let (status, summary) = developer_log::unfinished(operation, &fields);
+    bitcoin_event(&log, operation, status, correlation, summary, || fields);
 }
 
 fn stale_chain() -> ChainSnapshot {

@@ -135,6 +135,24 @@ class RoundtableDeveloperLogConsoleTest {
             RoundtableDeveloperLogCategory.BITCOIN_WALLET, RoundtableDeveloperLogLevel.WARN))
     }
 
+    @Test fun aRunThatEndedWithItsTabIsANoteAndNotAFault() {
+        val app = RoundtableDeveloperLogCategory.APP_RUNTIME
+        assertEquals("app | the previous run ended without shutting down | as a reloaded or closed tab does · its last lines may be missing",
+            one("journal.unclean_end", """{"queued_records_may_be_missing":true}""", app))
+        assertEquals("app | the previous run ended without shutting down | as a reloaded or closed tab does",
+            one("journal.unclean_end", "{}", app))
+    }
+
+    @Test fun aScanANewerOneReplacedIsCancelledAndAScanThatCouldNotFinishFailed() {
+        val wallet = RoundtableDeveloperLogCategory.BITCOIN_WALLET
+        assertEquals("wallet | wallet scan cancelled", one("wallet.scan.canceled",
+            """{"operation":"wallet.scan","error_category":"execution","execution_status":"Canceled"}""", wallet))
+        assertEquals("wallet | wallet refresh cancelled", one("wallet.refresh.canceled",
+            """{"operation":"wallet.refresh","error_category":"execution","execution_status":"Canceled"}""", wallet))
+        assertEquals("wallet | wallet scan failed | timeout", one("wallet.scan.failed",
+            """{"operation":"wallet.scan","error_category":"electrum","failure_kind":"timeout"}""", wallet, RoundtableDeveloperLogLevel.WARN))
+    }
+
     @Test fun aMessageSavedBeforeTheReloadSaysSoWhereItsKindIsNotKnown() {
         val saved = "9f16084cc2dc0c81a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0"
         fun prepared(sequence: ULong, fields: String) = RoundtableDeveloperLogEntry(sequence, sequence, RoundtableDeveloperLogChannel.NOSTR,
