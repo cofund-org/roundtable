@@ -31,6 +31,8 @@
 #rt-website-concept .rt-logo::before { content:""; width:.88em; aspect-ratio:1; flex:none; border-radius:50%; background:currentColor; }
 #rt-website-concept .rt-links { display:flex; align-items:center; gap:28px; font-size:14px; }
 #rt-website-concept .rt-links>a { padding-block:12px; }
+/* The section on screen. The deck has no scrollbar, so this is how a person sees where they are. */
+#rt-website-concept .rt-links>a[aria-current] { color:var(--rt-purple); text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:7px; }
 #rt-website-concept .rt-logo[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:4; --rt-cursor-rounding:10; }
 #rt-website-concept .rt-links>a[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-rounding:10; }
 #rt-website-concept .rt-maker-credit[data-cursor],

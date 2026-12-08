@@ -184,9 +184,6 @@ document.documentElement.addEventListener('pointerleave', hide, options);
 document.addEventListener('keydown', hide, options);
 document.addEventListener('scroll', hide, { ...options, capture:true });
 window.addEventListener('roundtable:section', hide, options);
-window.addEventListener('roundtable:navigation-hidden', () => {
-  if (outlineTarget?.closest('.rt-screen-nav')) hide();
-}, options);
 document.addEventListener('visibilitychange', hide, options);
 window.addEventListener('blur', hide, options);
 window.addEventListener('resize', hide, options);

@@ -1,50 +1,26 @@
 /* The document remains a readable page until the section controller is ready. */
 html[data-screen-deck], html[data-screen-deck] body { height:100%; overflow:hidden; }
-html[data-screen-deck] #rt-website-concept { min-height:0; height:100%; --rt-dock-width:36px; --rt-dock-right:max(18px,calc(env(safe-area-inset-right) + 12px)); }
+html[data-screen-deck] #rt-website-concept { min-height:0; height:100%; }
 html[data-screen-deck] .rt-screen-deck { position:relative; height:100svh; height:100dvh; overflow:hidden; overflow:clip; }
 html[data-screen-deck] #rt-website-concept .rt-screen-deck>section { position:absolute; inset:0; height:100%; min-height:0; margin:0; scroll-margin:0; padding-block:24px calc(24px + env(safe-area-inset-bottom)); overflow:hidden; transform:translate3d(0,var(--rt-section-y,0%),0); transition:transform .55s cubic-bezier(.22,.61,.36,1); }
 html[data-screen-deck] #rt-website-concept .rt-screen-deck>section>.rt-shell {
  width:min(1280px,calc(100% - var(--rt-gutter)*2)); margin-inline:auto;
 }
 html[data-screen-deck] #rt-website-concept .rt-screen-deck[data-instant]>section { transition:none; }
-html[data-screen-deck] #rt-website-concept [hidden] { display:none!important; }
+/* Either way through the page: a tab's hidden panels stay hidden. */
+#rt-website-concept [hidden] { display:none!important; }
+/* The flowing page. Its reading sections clear the fixed header with their own top padding,
+   so a link to one lands its heading where the paged page would put it. */
+html:not([data-screen-deck]) #rt-website-concept :is(#rt-protocol,#rt-use-cases,#rt-developers) { scroll-margin-top:0; }
+@media (prefers-reduced-motion:no-preference) {
+ html:not([data-screen-deck]) { scroll-behavior:smooth; }
+}
+/* On the paged page each screen ends with the maker's credit. On the flowing page that would
+   be a footer in the middle of the page, twice. The credit is kept under the first screen and
+   the last, and the sections between end with their own link alone. */
+html:not([data-screen-deck]) #rt-website-concept :is(#rt-protocol,#rt-use-cases) .protocol-footer { justify-content:flex-end; }
+html:not([data-screen-deck]) #rt-website-concept :is(#rt-protocol,#rt-use-cases) .protocol-footer .rt-maker-credit { display:none; }
 html[data-screen-deck] #rt-website-concept>.rt-footer { display:none; }
-#rt-website-concept .rt-screen-nav[hidden] { display:none; }
-#rt-website-concept .rt-screen-nav {
- position:fixed; z-index:22; top:50%; bottom:auto; right:var(--rt-dock-right); left:auto; transform:translateY(-50%);
- display:flex; flex-direction:column; align-items:center; width:var(--rt-dock-width); height:auto;
- padding:6px 0;
- opacity:0; pointer-events:none; transition:opacity .2s;
- background:linear-gradient(155deg,light-dark(rgb(255 255 255 / .5),rgb(255 255 255 / .07)),transparent 60%),var(--rt-bg);
- border:1px solid light-dark(rgb(255 255 255 / .88),rgb(255 255 255 / .18)); border-radius:999px;
- box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255 / .95),rgb(255 255 255 / .12)),inset 0 -1px 0 light-dark(rgb(64 48 88 / .09),rgb(0 0 0 / .25)),0 2px 6px rgb(20 16 28 / .04),0 8px 28px light-dark(rgb(35 24 56 / .09),rgb(0 0 0 / .3));
-}
-#rt-website-concept .rt-screen-nav[data-revealed],
-#rt-website-concept .rt-screen-nav:focus-within { opacity:1; pointer-events:auto; }
-#rt-website-concept .rt-screen-nav>div { display:flex; flex-direction:column; align-items:center; width:44px; }
-#rt-website-concept .rt-screen-nav button { position:relative; display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; background:none; border:0; border-radius:999px; color:var(--rt-muted); --rt-cursor-pad-x:-4; --rt-cursor-pad-y:-4; }
-#rt-website-concept .rt-screen-nav button::after { content:''; display:block; width:6px; height:6px; border-radius:999px; background:currentColor; transition:height .18s,color .18s; }
-#rt-website-concept .rt-screen-nav button[aria-current="page"] { color:var(--rt-purple); }
-#rt-website-concept .rt-screen-nav button[aria-current="page"]::after { height:18px; }
-#rt-website-concept .rt-screen-label { position:absolute; right:calc(100% + 10px); top:50%; transform:translate(4px,-50%); padding:7px 11px; border:1px solid var(--rt-rule); border-radius:9px; background:var(--rt-bg); color:var(--rt-fg); font-size:14px; line-height:20px; white-space:nowrap; box-shadow:0 3px 12px rgb(0 0 0 / .06); pointer-events:none; visibility:hidden; opacity:0; transition:opacity .15s,transform .15s,visibility .15s; }
-#rt-website-concept .rt-screen-nav button:focus-visible .rt-screen-label,
-#rt-website-concept .rt-screen-nav[data-announcing] button[aria-current="page"] .rt-screen-label { visibility:visible; opacity:1; transform:translate(0,-50%); }
-@media (hover:hover) and (pointer:fine) {
- #rt-website-concept .rt-screen-nav button:hover { color:var(--rt-purple); }
- #rt-website-concept .rt-screen-nav button:hover .rt-screen-label { visibility:visible; opacity:1; transform:translate(0,-50%); }
-}
-/* One small, constant blur surface. Highlights and shadows do not animate. */
-@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
- #rt-website-concept .rt-screen-nav { background-color:light-dark(rgb(251 250 247 / .64),rgb(24 24 26 / .68)); -webkit-backdrop-filter:blur(12px) saturate(1.15); backdrop-filter:blur(12px) saturate(1.15); }
-}
-@media (prefers-reduced-transparency:reduce) {
- #rt-website-concept .rt-screen-nav { background:var(--rt-bg); -webkit-backdrop-filter:none; backdrop-filter:none; }
-}
-@media (forced-colors:active) {
- #rt-website-concept .rt-screen-nav { background:Canvas; border-color:CanvasText; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
- #rt-website-concept .rt-screen-nav button::after { box-sizing:border-box; border:1px solid currentColor; }
- #rt-website-concept .rt-screen-nav button[aria-current="page"] { color:Highlight; }
-}
 html[data-screen-deck] #rt-website-concept .rt-hero { padding-top:104px; }
 html[data-screen-deck] #rt-website-concept .rt-screen-deck > .rt-hero { padding-block-end:calc(var(--rt-footer-bottom) + 52px); }
 html[data-screen-deck] #rt-website-concept .rt-hero-copy { max-height:100%; overflow:auto; scrollbar-width:thin; }
@@ -53,7 +29,6 @@ html[data-screen-deck] #rt-website-concept .rt-hero .rt-actions { margin-top:24p
 html[data-screen-deck] #rt-website-concept .rt-scroll-cue { display:none; }
 
 @media (max-width:760px) {
- html[data-screen-deck] #rt-website-concept { --rt-dock-right:max(8px,calc(env(safe-area-inset-right) + 4px)); }
  html[data-screen-deck] #rt-website-concept .rt-screen-deck>section { padding-top:18px; }
  html[data-screen-deck] #rt-website-concept .rt-hero { padding-top:88px; }
 }
@@ -66,7 +41,6 @@ html[data-screen-deck] #rt-website-concept .rt-scroll-cue { display:none; }
  html[data-screen-deck] #rt-website-concept .rt-hero .rt-actions { margin-top:14px; }
 }
 @media (prefers-reduced-motion:reduce) {
- #rt-website-concept .rt-screen-nav, #rt-website-concept .rt-screen-nav button::after, #rt-website-concept .rt-screen-label { transition:none; }
  html[data-screen-deck] #rt-website-concept .rt-header { transition:none; }
  html[data-screen-deck] #rt-website-concept .rt-screen-deck>section { transition:none; }
 }
