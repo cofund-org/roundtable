@@ -342,6 +342,10 @@ private fun RoundtableDeveloperLogEntry.draft(fields: JsonObject, previousBalanc
             val incoming = event == "envelope.authenticated"
             val id = nostrEventId?.let(::shortId)
             when {
+                // A post saved before this run and still owed to a relay. Only its encrypted bytes
+                // were saved, so the engine cannot say what kind of message it carries.
+                name == null && !incoming && protocol?.text("reason") == "durable_outbox_replay" ->
+                    say("sending a message saved before this run", id, foldKey = "replayed")
                 name == null -> say(if (incoming) "message received" else "message prepared", id,
                     foldKey = if (incoming) "authenticated" else "prepared")
                 incoming -> say("received $name", parts(protocol.messageFacts(from = true), id))

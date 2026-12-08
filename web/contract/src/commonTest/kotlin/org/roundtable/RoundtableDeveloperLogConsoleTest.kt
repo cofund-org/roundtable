@@ -135,6 +135,22 @@ class RoundtableDeveloperLogConsoleTest {
             RoundtableDeveloperLogCategory.BITCOIN_WALLET, RoundtableDeveloperLogLevel.WARN))
     }
 
+    @Test fun aMessageSavedBeforeTheReloadSaysSoWhereItsKindIsNotKnown() {
+        val saved = "9f16084cc2dc0c81a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0"
+        fun prepared(sequence: ULong, fields: String) = RoundtableDeveloperLogEntry(sequence, sequence, RoundtableDeveloperLogChannel.NOSTR,
+            "table", null, "local", "envelope.prepared", "observed", "envelope.prepared", fields, runId = "",
+            category = RoundtableDeveloperLogCategory.NOSTR_DELIVERY, event = "envelope.prepared", nostrEventId = saved)
+        val replay = """{"protocol":{"reason":"durable_outbox_replay","subject_id":"f3c16bea00000000000000000000000000000000000000000000000000000000"}}"""
+        val alone = developerLogConsole(listOf(prepared(1u, replay))).filterIsInstance<RoundtableLogRow.Line>().single().line
+        assertEquals("relay | sending a message saved before this run | 9f16084c…c9d0", text(alone))
+        // Where the line written when the message was built is in view, that line names it and
+        // the replay adds nothing.
+        val both = developerLogConsole(listOf(
+            prepared(1u, """{"protocol":{"payload":"nonce_offer","reason":"local_envelope_prepared","nonces":4}}"""), prepared(2u, replay),
+        )).filterIsInstance<RoundtableLogRow.Line>().single().line
+        assertEquals("relay | sending nonce offer | 4 nonces · 9f16084c…c9d0", text(both))
+    }
+
     @Test fun aMessageSentOnAgainInANewEnvelopeSaysSo() {
         val envelope = "9f77941f6f2b0c81a3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0"
         val line = developerLogConsole(listOf(
