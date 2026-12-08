@@ -1,5 +1,7 @@
 @font-face { font-family:Inter; src:url('/wallet/fonts/inter_variable.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
 @font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_regular.ttf') format('truetype'); font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_bold.ttf') format('truetype'); font-weight:600 700; font-display:swap; }
 #rt-website-concept {
   --rt-bg:light-dark(#FBFAF7,#080808);
   --rt-fg:light-dark(#171717,#f4f3ef);
@@ -32,7 +34,10 @@
 #rt-website-concept .rt-logo[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:4; --rt-cursor-rounding:10; }
 #rt-website-concept .rt-links>a[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-rounding:10; }
 #rt-website-concept .rt-maker-credit[data-cursor],
-#rt-website-concept .rt-secondary[data-cursor] { --rt-cursor-pad-x:12; --rt-cursor-rounding:999; }
+#rt-website-concept .rt-secondary[data-cursor],
+#rt-website-concept .protocol-footer>a:last-child[data-cursor] { --rt-cursor-pad-x:12; --rt-cursor-rounding:999; }
+/* A 21px line plus this padding matches the 44px Cofund Research outline. */
+#rt-website-concept .protocol-footer>a:last-child[data-cursor] { --rt-cursor-pad-y:11.5; }
 #rt-website-concept .rt-theme { position:relative; display:block; flex:none; width:44px; height:44px; padding:0; background:transparent; color:color-mix(in srgb,var(--rt-fg) 80%,var(--rt-muted)); border:0; border-radius:50%; transition:color .18s; }
 #rt-website-concept .rt-theme:hover { color:var(--rt-purple); }
 #rt-website-concept .rt-theme-icon { position:absolute; inset:12px; background:currentColor; pointer-events:none; -webkit-mask:var(--rt-theme-art) center / contain no-repeat; mask:var(--rt-theme-art) center / contain no-repeat; transition:opacity .18s; }

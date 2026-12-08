@@ -58,7 +58,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <footer class="rt-hero-footer">
           <a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a>
           <div id="rt-mark-controls" class="rt-mark-controls" hidden>
-            <button id="rt-mark-toggle" class="rt-mark-toggle" type="button" aria-label="Pause mark animation" data-paused="false" hidden>
+            <button id="rt-mark-toggle" class="rt-mark-toggle" type="button" data-cursor="outline" aria-label="Pause mark animation" data-paused="false" hidden>
               <svg class="rt-mark-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
               <svg class="rt-mark-play" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 9 6-9 6z"/></svg>
             </button>
@@ -73,50 +73,53 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <img src="./assets/nostrich.svg" width="144" height="144" alt="A Bitcoin character riding the purple Nostrich.">
         </div>
         <div class="protocol-tabs" role="tablist" aria-label="Protocol topics" hidden>
-          <button type="button" id="tab-layers" role="tab" aria-controls="protocol-layers">The layers</button>
-          <button type="button" id="tab-formation" role="tab" aria-controls="protocol-formation">Formation</button>
-          <button type="button" id="tab-table" role="tab" aria-controls="protocol-table">Table</button>
-          <button type="button" id="tab-spending" role="tab" aria-controls="protocol-spending">Spending</button>
+          <button type="button" data-cursor="outline" id="tab-layers" role="tab" aria-controls="protocol-layers">The layers</button>
+          <button type="button" data-cursor="outline" id="tab-formation" role="tab" aria-controls="protocol-formation">Formation</button>
+          <button type="button" data-cursor="outline" id="tab-table" role="tab" aria-controls="protocol-table">Table</button>
+          <button type="button" data-cursor="outline" id="tab-spending" role="tab" aria-controls="protocol-spending">Spending</button>
         </div>
         <div class="protocol-panel" id="protocol-layers" aria-label="The layers">
           <div class="flow-reading">
             <h3>RoundTable sits above your wallet.</h3>
-            <p>Formation gives the group a multisig Bitcoin wallet and a shared Nostr table. Each member’s RoundTable layer posts encrypted messages to that table and subscribes to new posts. The Bitcoin wallet holds the keys, checks each payment, and signs when its owner approves.</p>
-            <details><summary>Developer detail</summary><p>The RoundTable layer authenticates messages from other members. The Bitcoin wallet checks the transaction against its own records and produces a Bitcoin signature when its owner approves.</p></details>
-            <button type="button" class="protocol-action" data-open-topic="tab-formation" hidden>Follow a table from the start →</button>
+            <p>Each member runs two pieces. RoundTable handles the conversation: it posts encrypted messages to the group’s shared Nostr table and listens for new ones. The Bitcoin wallet keeps the keys, checks each payment, and signs only when its owner approves.</p>
+            <details><summary>Developer detail</summary><p>Two kinds of signature are involved. Nostr signatures prove who wrote or carried a message, and they never authorize a spend. Only the Bitcoin wallet’s signatures can move funds, and it makes them after its own checks and its owner’s approval.</p></details>
+            <button type="button" class="protocol-action" data-cursor="fill" data-open-topic="tab-formation" hidden>Follow a table from the start →</button>
           </div>
-          <figure class="layers-board">
-            <div class="layers-drawing">
-              <div class="layers-relay"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>One feed on the agreed relays</small></span></div>
-              <div class="layers-fork" aria-hidden="true"></div>
-              <div class="layers-devices">
-                <div class="member-device"><div class="layer-stack">
-                  <div class="coordination-layer"><strong>RoundTable</strong><small>Posts &amp; subscribes</small></div>
-                  <div class="wallet-layer"><strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 12-3.3a1.5 1.5 0 0 1 1.8 1.4v2.3M4.5 7.5H20v12H5a2.5 2.5 0 0 1-2.5-2.5V10a2.5 2.5 0 0 1 2-2.5Z"/><path d="M20 11.5h-4a1.7 1.7 0 0 0 0 3.4h4"/></svg> Bitcoin wallet</strong><small>Checks &amp; signs</small></div>
-                </div><span>Alice’s device</span></div>
-                <div class="member-device"><div class="layer-stack">
-                  <div class="coordination-layer"><strong>RoundTable</strong><small>Posts &amp; subscribes</small></div>
-                  <div class="wallet-layer"><strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 12-3.3a1.5 1.5 0 0 1 1.8 1.4v2.3M4.5 7.5H20v12H5a2.5 2.5 0 0 1-2.5-2.5V10a2.5 2.5 0 0 1 2-2.5Z"/><path d="M20 11.5h-4a1.7 1.7 0 0 0 0 3.4h4"/></svg> Bitcoin wallet</strong><small>Checks &amp; signs</small></div>
-                </div><span>Ben’s device</span></div>
+          <figure class="layers-board anatomy-board">
+            <div class="layers-drawing anatomy">
+              <div class="layers-relay anatomy-table"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>The group’s encrypted feed</small></span><span class="anatomy-members" aria-label="Alice, Bob and Carol"><i>A</i><i>B</i><i>C</i></span></div>
+              <div class="anatomy-link"><span>Encrypted posts</span></div>
+              <div class="anatomy-device">
+                <span class="anatomy-device-name">Bob’s device</span>
+                <div class="anatomy-layer anatomy-rt">
+                  <strong>RoundTable</strong>
+                  <ul><li>Posts to the table and subscribes to it</li><li>Verifies who wrote each message</li><li>Signs messages with its own Nostr keys</li></ul>
+                </div>
+                <div class="anatomy-handoff"><span><i aria-hidden="true">↓</i>Proposal to check</span><span><i aria-hidden="true">↑</i>Signature, if you approve</span></div>
+                <div class="anatomy-layer anatomy-wallet">
+                  <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h6a3 3 0 0 1 0 6H8V5Zm0 6h7a3.25 3.25 0 0 1 0 6.5H8V11Z"/><path d="M10 3v2m3.5-2v2M10 17.5v2.5m3.5-2.5v2.5M6 5h2m-2 12.5h2"/></svg>Bitcoin wallet</strong>
+                  <ul><li>Holds the Bitcoin keys</li><li>Checks inputs, change and fee</li><li>Signs only when you approve</li></ul>
+                  <span class="anatomy-note">Never talks to relays</span>
+                </div>
               </div>
             </div>
-            <figcaption>Alice posts a proposal to the table. Ben’s wallet receives it through its own subscription and checks it before he signs.</figcaption>
+            <figcaption>Only RoundTable talks to the relays. The wallet sees a proposal to check and returns a signature only if you approve.</figcaption>
           </figure>
         </div>
         <!-- formation message sequence -->
     <div class="protocol-panel message-flow" id="protocol-formation" aria-label="Formation">
       <div class="flow-reading">
         <div class="message-descriptions">
-          <div class="message-copy" id="formation-step-1"><h3>Alice gives Ben his seat.</h3><p>Alice chooses a rule that lets any two of three members sign. Ben receives his seat invitation directly from Alice, as a file or QR code. Cy receives a separate invitation.</p></div>
-          <div class="message-copy" id="formation-step-2"><h3>Ben joins with his own keys.</h3><p>His app checks the invitation, then publishes a signed seat claim and public keys through the setup relays.</p></div>
-          <div class="message-copy" id="formation-step-3"><h3>Ben checks the group’s setup.</h3><p>Ben checks who can sign, how many signatures a payment needs, and which relays and publisher keys the table will use. All three members approve the same setup.</p></div>
-          <div class="message-copy" id="formation-step-4"><h3>Each device derives the Bitcoin wallet.</h3><p>Once Ben’s wallet has all three approvals, it derives the same receiving addresses as Alice’s and Cy’s wallets. Each member keeps their own private key.</p></div>
-          <div class="message-copy" id="formation-step-5"><h3>Formation also establishes the shared Nostr table.</h3><p>The same agreement gives Ben the table’s relay list, publisher roster, and encryption material. His wallet can now subscribe to the shared feed and publish messages there.</p></div>
+          <div class="message-copy" id="formation-step-1"><h3>Alice gives Bob his seat.</h3><p>Alice chooses a rule that lets any two of three members sign, then sends Bob his seat invitation privately, as a file or QR code. Whoever holds an invitation can claim the seat. Carol receives a separate one.</p></div>
+          <div class="message-copy" id="formation-step-2"><h3>Bob joins with his own keys.</h3><p>His wallet checks the invitation, then posts his public keys and a signed claim to the seat through the setup relays named in the invitation.</p></div>
+          <div class="message-copy" id="formation-step-3"><h3>Bob checks the group’s setup.</h3><p>Bob checks who the members are, how many signatures a payment needs, and which relays the table will use. All three members approve the same setup.</p></div>
+          <div class="message-copy" id="formation-step-4"><h3>Each device derives the Bitcoin wallet.</h3><p>Once Bob’s wallet has all three approvals, it derives the same multisig wallet as Alice’s and Carol’s, so nobody passes xpubs or descriptor files around. Each member keeps their own private key.</p></div>
+          <div class="message-copy" id="formation-step-5"><h3>Formation also establishes the shared Nostr table.</h3><p>The same agreement tells Bob’s wallet where the table lives, which keys may post to it, and the key to read it. From here on, the members talk through the shared table.</p></div>
         </div>
         <div class="flow-controls" hidden>
-          <button type="button" data-previous aria-label="Previous step">←</button>
+          <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
           <span data-count></span>
-          <button type="button" data-next class="protocol-action">Next →</button>
+          <button type="button" data-next class="protocol-action" data-cursor="fill">Next →</button>
         </div>
         <span class="sr-only" aria-live="polite" data-announcement></span>
       </div>
@@ -124,49 +127,112 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <figcaption>2-of-3 script multisig</figcaption>
         <div class="flow-actors" style="--count:3">
           <div><span class="actor-initial" aria-hidden="true">A</span><strong>Alice</strong></div>
-          <div><span class="actor-initial" aria-hidden="true">B</span><strong>Ben</strong></div>
+          <div><span class="actor-initial" aria-hidden="true">B</span><strong>Bob</strong></div>
           <div><span class="nostr-glyph" aria-hidden="true"></span><strong>Nostr relays</strong></div>
         </div>
         <div class="flow-steps">
           <div class="flow-rails" aria-hidden="true"><i style="left:16.666666666666668%"></i><i style="left:50%"></i><i style="left:83.33333333333333%"></i></div>
-          <button type="button" class="message-row" aria-label="Seat invitation, Alice to Ben" aria-controls="formation-step-1" style="--start:16.666666666666668%;--length:33.33333333333333%;--mid:33.333333333333336%">
+          <button type="button" class="message-row" aria-label="Seat invitation, Alice to Bob" aria-controls="formation-step-1" style="--start:16.666666666666668%;--length:33.33333333333333%;--mid:33.333333333333336%">
           <span class="message-label">Seat invitation</span><span class="message-arrow direct" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Claim &amp; public keys, Ben to Nostr relays" aria-controls="formation-step-2" style="--start:50%;--length:33.33333333333333%;--mid:66.66666666666666%">
+          <button type="button" class="message-row" aria-label="Claim &amp; public keys, Bob to Nostr relays" aria-controls="formation-step-2" style="--start:50%;--length:33.33333333333333%;--mid:66.66666666666666%">
           <span class="message-label">Claim &amp; public keys</span><span class="message-arrow" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Setup ↔ approval, Ben and Nostr relays, both directions" aria-controls="formation-step-3" style="--start:50%;--length:33.33333333333333%;--mid:66.66666666666666%">
+          <button type="button" class="message-row" aria-label="Setup ↔ approval, Bob and Nostr relays, both directions" aria-controls="formation-step-3" style="--start:50%;--length:33.33333333333333%;--mid:66.66666666666666%">
           <span class="message-label">Setup ↔ approval</span><span class="message-arrow exchange" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Derive shared addresses, on Ben’s device" aria-controls="formation-step-4" style="--start:50%;--length:0%;--mid:50%">
-          <span class="message-label">Derive shared addresses</span><span class="message-arrow local" aria-hidden="true"></span>
+          <button type="button" class="message-row" aria-label="Derive the wallet, on Bob’s device" aria-controls="formation-step-4" style="--start:50%;--length:0%;--mid:50%">
+          <span class="message-label">Derive the wallet</span><span class="message-arrow local" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Subscribe to table, Ben to Nostr relays" aria-controls="formation-step-5" style="--start:50%;--length:33.33333333333333%;--mid:66.66666666666666%">
+          <button type="button" class="message-row" aria-label="Subscribe to table, Bob to Nostr relays" aria-controls="formation-step-5" style="--start:50%;--length:33.33333333333333%;--mid:66.66666666666666%">
           <span class="message-label">Subscribe to table</span><span class="message-arrow" aria-hidden="true"></span>
         </button>
         </div>
       </figure>
     </div>
     <!-- end formation message sequence -->
-        <div class="protocol-panel" id="protocol-table" aria-label="Table">
+        <div class="protocol-panel message-flow table-flow" id="protocol-table" aria-label="Table">
           <div class="flow-reading">
-            <h3>Where the wallets post and listen.</h3>
-            <p>The table is the group’s encrypted feed on Nostr. Formation tells each wallet which relays to use, which members’ posts to follow, and how to decrypt them. Proposals, signatures, and decisions all use this feed.</p>
-            <details><summary>What does a wallet subscribe to?</summary><p>Each wallet keeps one standing subscription per table relay. It asks for kind 9389 events from the publisher keys in the approved roster. Members use the table’s key to decrypt the messages and verify their authors locally. A returning wallet can also request retained history.</p></details>
-            <button type="button" class="protocol-action" data-open-topic="tab-spending" hidden>Follow a payment →</button>
+            <div class="message-descriptions">
+              <div class="message-copy" id="table-step-1"><h3>A table is a private feed on public relays.</h3><p>The table lives on the Nostr relays the group agreed on during formation. Nobody runs a server for it: ordinary relays store the posts, and wallets only accept posts from the members’ keys.</p></div>
+              <div class="message-copy" id="table-step-2"><h3>Every post is sealed twice.</h3><p>Outside, the sender’s posting key signs an event a relay can store but not read. Inside is a seal signed by the author, and inside that the message, padded to one of three sizes so its length gives nothing away.</p></div>
+              <div class="message-copy" id="table-step-3"><h3>A post goes to every relay.</h3><p>The sender publishes the same event to every relay on the list. It only counts as sent once all of them have accepted it, and the wallet keeps retrying any that haven’t.</p></div>
+              <div class="message-copy" id="table-step-4"><h3>Each wallet checks what it receives.</h3><p>Before a post reaches the review screen, Bob’s wallet checks who sent it, that it decrypts, who sealed it, and which table it’s for. Anything that fails is dropped quietly, and repeats are ignored.</p></div>
+              <div class="message-copy" id="table-step-5"><h3>Catching up is built in.</h3><p>A wallet that was away asks each relay what each member posted since it last looked, then follows new posts live. Members also re-post the open proposals they hold, so one forgetful relay doesn’t lose them.</p></div>
+            </div>
+            <div class="flow-controls" hidden>
+              <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
+              <span data-count></span>
+              <button type="button" data-next class="protocol-action" data-cursor="fill">Next →</button>
+            </div>
+            <span class="sr-only" aria-live="polite" data-announcement></span>
+            <details><summary>Developer detail</summary><p>Outer events are kind 9389, signed by a member’s publisher key. Inside is a kind 20013 seal signed by the author’s coordination key; both layers use NIP-44 v2. Each wallet keeps one standing subscription per table relay, filtered to the roster’s publisher keys, and pages back through retained history when it returns.</p></details>
           </div>
-          <figure class="layers-board table-feed">
-            <div class="table-feed-drawing">
-              <div class="table-post"><strong>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
-              <div class="table-post-line" aria-hidden="true"></div>
-              <div class="layers-relay"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Ben, and Cy</small></span></div>
-              <div class="layers-fork" aria-hidden="true"></div>
-              <div class="table-readers">
-                <div><strong>Ben is online</strong><span>Receives the post through his live subscription.</span></div>
-                <div><strong>Cy reconnects later</strong><span>Fetches the post if a relay still has it.</span></div>
+          <figure class="flow-board table-board" hidden>
+            <figcaption>2-of-3 table · 3 relays</figcaption>
+            <div class="table-views" aria-hidden="true">
+              <div class="table-view" data-step-view>
+                <div class="tv-relays">
+                  <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 1</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                  <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 2</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                  <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 3</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                </div>
+                <div class="tv-members"><span class="actor-initial">A</span><span class="actor-initial">B</span><span class="actor-initial">C</span><small>Posts from these keys are accepted</small></div>
+              </div>
+              <div class="table-view" data-step-view>
+                <div class="tv-layer tv-outer">
+                  <span class="tv-tag">What a relay sees</span>
+                  <b>Outer event</b><small>Signed by Alice’s posting key</small><code>kind 9389 · ▒▒▒▒▒▒▒▒▒▒▒▒</code>
+                  <div class="tv-layer tv-seal">
+                    <b>Seal</b><small>Signed by Alice as the author</small>
+                    <div class="tv-layer tv-message"><b>Message</b><small>Proposal · 40,000 sats · padded</small></div>
+                  </div>
+                </div>
+                <p class="tv-note">Relays can’t read it, can’t tell who wrote it, and can’t forge one.</p>
+              </div>
+              <div class="table-view" data-step-view>
+                <div class="tv-sender"><span class="actor-initial">A</span><b>Alice’s post</b></div>
+                <div class="tv-fan"><i></i></div>
+                <div class="tv-relays">
+                  <div class="tv-relay" data-state="ok"><span class="nostr-glyph"></span><b>Relay 1</b><small>Accepted</small></div>
+                  <div class="tv-relay" data-state="ok"><span class="nostr-glyph"></span><b>Relay 2</b><small>Accepted</small></div>
+                  <div class="tv-relay" data-state="wait"><span class="nostr-glyph"></span><b>Relay 3</b><small>Retrying</small></div>
+                </div>
+                <p class="tv-note">Sent once every relay has accepted it.</p>
+              </div>
+              <div class="table-view" data-step-view>
+                <div class="tv-checks">
+                  <b>Bob’s wallet</b>
+                  <ol>
+                    <li>From a member’s posting key</li>
+                    <li>Decrypts with the table’s key</li>
+                    <li>Sealed by someone on the roster</li>
+                    <li>Meant for this table</li>
+                    <li>Not seen before</li>
+                  </ol>
+                  <span class="tv-result">Shown for review</span>
+                </div>
+              </div>
+              <div class="table-view" data-step-view>
+                <div class="table-feed-drawing">
+                  <div class="table-post"><strong>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
+                  <div class="table-post-line"></div>
+                  <div class="layers-relay"><span class="nostr-glyph"></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob, and Carol</small></span></div>
+                  <div class="layers-fork"></div>
+                  <div class="table-readers">
+                    <div><strong>Bob is online</strong><span>Receives the post through his live subscription.</span></div>
+                    <div><strong>Carol reconnects later</strong><span>Fetches the post if a relay still has it.</span></div>
+                  </div>
+                </div>
               </div>
             </div>
-            <figcaption>Both wallets decrypt and verify Alice’s proposal before presenting it for review.</figcaption>
+            <div class="table-steps">
+              <button type="button" class="message-row table-step" aria-label="Step 1: A table is a private feed on public relays." aria-controls="table-step-1"><b>1</b>Feed</button>
+              <button type="button" class="message-row table-step" aria-label="Step 2: Every post is sealed twice." aria-controls="table-step-2"><b>2</b>Sealed</button>
+              <button type="button" class="message-row table-step" aria-label="Step 3: A post goes to every relay." aria-controls="table-step-3"><b>3</b>Posted</button>
+              <button type="button" class="message-row table-step" aria-label="Step 4: Each wallet checks what it receives." aria-controls="table-step-4"><b>4</b>Checked</button>
+              <button type="button" class="message-row table-step" aria-label="Step 5: Catching up is built in." aria-controls="table-step-5"><b>5</b>Catch up</button>
+            </div>
           </figure>
         </div>
         <!-- spending message sequence -->
@@ -174,14 +240,14 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <div class="flow-reading">
         <div class="message-descriptions">
           <div class="message-copy" id="spending-step-1"><h3>Alice signs a proposal.</h3><p>Alice reviews a 40,000 sat payment to a printer. With her approval, her Bitcoin wallet signs and RoundTable posts the encrypted proposal to the shared table.</p></div>
-          <div class="message-copy" id="spending-step-2"><h3>Ben receives it through his table subscription.</h3><p>Ben’s RoundTable layer receives and verifies the table post. His Bitcoin wallet checks the inputs against its own records, identifies the recipient and change, and calculates the fee.</p></div>
-          <div class="message-copy" id="spending-step-3"><h3>Ben adds his signature.</h3><p>After his local review, Ben approves. RoundTable posts the proposal with both signatures back to the same table, where the other wallets can pick it up.</p></div>
-          <div class="message-copy" id="spending-step-4"><h3>A wallet sends the transaction.</h3><p>Ben now has enough signatures on every input. His wallet can finalize and submit the transaction through its chain backend. Confirmation comes later, in a block.</p></div>
+          <div class="message-copy" id="spending-step-2"><h3>Bob receives it through his table subscription.</h3><p>Bob’s RoundTable layer receives and verifies the table post. His Bitcoin wallet checks the inputs against its own records, identifies the recipient and change, and calculates the fee.</p></div>
+          <div class="message-copy" id="spending-step-3"><h3>Bob adds his signature.</h3><p>After his local review, Bob approves, and RoundTable posts the proposal with both signatures back to the table. He could also decline: two declines mean a 2-of-3 payment can no longer pass, and every wallet closes it.</p></div>
+          <div class="message-copy" id="spending-step-4"><h3>A wallet sends the transaction.</h3><p>Bob now has enough signatures on every input, so his wallet finalizes the transaction and broadcasts it through its Bitcoin server. Carol never has to sign. Confirmation comes later, in a block.</p></div>
         </div>
         <div class="flow-controls" hidden>
-          <button type="button" data-previous aria-label="Previous step">←</button>
+          <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
           <span data-count></span>
-          <button type="button" data-next class="protocol-action">Next →</button>
+          <button type="button" data-next class="protocol-action" data-cursor="fill">Next →</button>
         </div>
         <span class="sr-only" aria-live="polite" data-announcement></span>
       </div>
@@ -190,7 +256,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <div class="flow-actors" style="--count:4">
           <div><span class="actor-initial" aria-hidden="true">A</span><strong>Alice</strong></div>
           <div><span class="nostr-glyph" aria-hidden="true"></span><strong>Nostr relays</strong></div>
-          <div><span class="actor-initial" aria-hidden="true">B</span><strong>Ben</strong></div>
+          <div><span class="actor-initial" aria-hidden="true">B</span><strong>Bob</strong></div>
           <div><span class="bitcoin-mark" aria-hidden="true">₿</span><strong>Bitcoin</strong></div>
         </div>
         <div class="flow-steps">
@@ -198,13 +264,13 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <button type="button" class="message-row" aria-label="Signed proposal, Alice to Nostr relays" aria-controls="spending-step-1" style="--start:12.5%;--length:25%;--mid:25%">
           <span class="message-label">Signed proposal</span><span class="message-arrow" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Proposal via subscription, Nostr relays to Ben" aria-controls="spending-step-2" style="--start:37.5%;--length:25%;--mid:50%">
+          <button type="button" class="message-row" aria-label="Proposal via subscription, Nostr relays to Bob" aria-controls="spending-step-2" style="--start:37.5%;--length:25%;--mid:50%">
           <span class="message-label">Proposal via subscription</span><span class="message-arrow" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Two signatures, Ben to Nostr relays" aria-controls="spending-step-3" style="--start:37.5%;--length:25%;--mid:50%">
+          <button type="button" class="message-row" aria-label="Two signatures, Bob to Nostr relays" aria-controls="spending-step-3" style="--start:37.5%;--length:25%;--mid:50%">
           <span class="message-label">Two signatures</span><span class="message-arrow reverse" aria-hidden="true"></span>
         </button>
-          <button type="button" class="message-row" aria-label="Final transaction, Ben to Bitcoin" aria-controls="spending-step-4" style="--start:62.5%;--length:25%;--mid:75%">
+          <button type="button" class="message-row" aria-label="Final transaction, Bob to Bitcoin" aria-controls="spending-step-4" style="--start:62.5%;--length:25%;--mid:75%">
           <span class="message-label">Final transaction</span><span class="message-arrow chain" aria-hidden="true"></span>
         </button>
         </div>
@@ -212,15 +278,23 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     </div>
     <!-- end spending message sequence -->
       </div>
-      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="./protocol/technical.html">Technical profile <span aria-hidden="true">↗</span></a></footer>
+      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="./protocol/technical.html" data-cursor="outline">Technical profile <span aria-hidden="true">↗</span></a></footer>
     </section>
     <section id="rt-use-cases" class="use-cases" aria-labelledby="use-cases-title">
       <div data-section-scroll>
         <svg class="use-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <symbol id="use-grant-file" viewBox="0 0 24 24"><path d="M7 2.5h7l5 5v14H5v-19h2Zm7 0v5h5M8 12h8M8 16h5"/></symbol>
-          <symbol id="use-grant-pen" viewBox="0 0 24 24"><path d="m3 20 4.7-1.1L20.2 6.4a1.6 1.6 0 0 0 0-2.3l-.6-.6a1.6 1.6 0 0 0-2.3 0L4.8 16 3 20Zm12-14 3.1 3.1M12 20h9"/></symbol>
-          <symbol id="use-grant-inbox" viewBox="0 0 24 24"><path d="m3 12 3-8h12l3 8v7.5H3V12Zm0 0h5l1.5 3h5l1.5-3h5"/></symbol>
-          <symbol id="use-custody-key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.8"/><path d="m11.5 11.5 8.7 8.7h2v-3h-2.5v-2.6h-2.4m-10.6-8 .5-.5"/></symbol>
+          <symbol id="use-point-arrive" viewBox="0 0 24 24"><path d="M12 3.5v8m-3.2-3.2 3.2 3.2 3.2-3.2M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5.5Z"/></symbol>
+          <symbol id="use-point-check" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-2.5Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+          <symbol id="use-point-sync" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v3.7h-3.7"/></symbol>
+          <symbol id="use-point-clock" viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17Z"/><path d="M12 7.5V12l3 2"/></symbol>
+          <symbol id="use-point-ledger" viewBox="0 0 24 24"><path d="M9 6.5h10.5M9 12h10.5M9 17.5h6"/><path d="m3.8 6.5 1.2 1.2 2-2.2M3.8 12l1.2 1.2 2-2.2"/><path d="M4.5 17.5h1.5"/></symbol>
+          <symbol id="use-point-split" viewBox="0 0 24 24"><path d="M12 20.5V13L6 7M12 13l6-6"/><path d="M5 11V6h5M19 11V6h-5"/></symbol>
+          <symbol id="use-point-bolt" viewBox="0 0 24 24"><path d="M13.5 3 5.5 13.5h6l-1 7.5 8-10.5h-6l1-7.5Z"/></symbol>
+          <symbol id="use-point-person" viewBox="0 0 24 24"><path d="M12 12a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z"/><path d="M5 20c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/></symbol>
+          <symbol id="use-point-key" viewBox="0 0 24 24"><path d="M15 15a5.5 5.5 0 1 0-5.2-3.7L3.5 17.6v2.9h2.9v-2h2v-2h2l1.6-1.6c.9.4 2 .1 3-.1Z"/><path d="M16.5 7.5h.01"/></symbol>
+          <symbol id="use-point-noserver" viewBox="0 0 24 24"><path d="M5 4.5h14a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Zm0 10h14a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/><path d="M3 3l18 18"/></symbol>
+          <symbol id="use-point-broadcast" viewBox="0 0 24 24"><path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.5 18.5a9 9 0 0 1 0-13M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+          <symbol id="use-point-twoofthree" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="18.5" cy="12" r="2.6"/></symbol>
           <symbol id="use-frost" viewBox="0 0 20 20">
             <path id="use-frost-arm" d="M10 10V1.5m0 3.4L8.2 3.1M10 4.9l1.8-1.8"/>
             <use href="#use-frost-arm" transform="rotate(60 10 10)"/><use href="#use-frost-arm" transform="rotate(120 10 10)"/>
@@ -238,43 +312,82 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <img src="./assets/astrology.png" width="144" height="144" loading="lazy" decoding="async" alt="A fortune teller gazes into a Bitcoin crystal ball.">
         </div>
         <div class="protocol-tabs" role="tablist" aria-label="Wallet use cases" hidden>
-          <button type="button" id="tab-treasury" role="tab" aria-controls="case-treasury">PSBT transport</button>
-          <button type="button" id="tab-tally" role="tab" aria-controls="case-tally">FROST &amp; MuSig2</button>
-          <button type="button" id="tab-partner" role="tab" aria-controls="case-partner">Co-signing policies</button>
-          <button type="button" id="tab-institutions" role="tab" aria-controls="case-institutions">Multi-institutional custody</button>
+          <button type="button" data-cursor="outline" id="tab-treasury" role="tab" aria-controls="case-treasury">PSBT transport</button>
+          <button type="button" data-cursor="outline" id="tab-tally" role="tab" aria-controls="case-tally">FROST &amp; MuSig2</button>
+          <button type="button" data-cursor="outline" id="tab-partner" role="tab" aria-controls="case-partner">Co-signing policies</button>
+          <button type="button" data-cursor="outline" id="tab-institutions" role="tab" aria-controls="case-institutions">Multi-institutional custody</button>
         </div>
 
         <div class="protocol-panel" id="case-treasury" aria-label="PSBT transport">
           <div class="flow-reading">
             <h3>Automatic PSBT delivery between wallets.</h3>
-            <p>Each wallet subscribes to the table’s Nostr relays. When a signer publishes a partially signed Bitcoin transaction (PSBT), connected wallets receive it through their own subscriptions and verify it locally.</p>
-            <p>When Maya proposes a grant, it appears for review in Jules’s wallet without either maintainer emailing a file or passing a USB drive. If Jules was offline, her wallet can fetch the proposal when it reconnects, as long as a relay still has it.</p>
+            <p>When one signer posts a partially signed transaction (PSBT), every other wallet receives it on its own through the table’s Nostr relays.</p>
+            <ul class="use-points">
+              <li><svg aria-hidden="true"><use href="#use-point-arrive"/></svg><div><strong>No files to pass around</strong><span>No emailed PSBTs, no USB drives.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-check"/></svg><div><strong>Checked on arrival</strong><span>Each wallet verifies the proposal before showing it for review.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-sync"/></svg><div><strong>Catches up after being offline</strong><span>A wallet that was away fetches what it missed, if a relay still has it.</span></div></li>
+            </ul>
           </div>
-          <figure class="use-diagram grant-diagram" data-delivery="online">
-            <figcaption><span>Open-source fund</span><strong>2-of-3 script multisig</strong></figcaption>
-            <div class="grant-slip"><svg class="use-glyph" aria-hidden="true"><use href="#use-grant-file"/></svg><div><small>Contributor grant</small><b>Release audit</b></div><strong>250,000 <small>sats</small></strong></div>
-            <div class="delivery-route">
-              <div class="route-stop"><span class="node-art"><svg class="use-glyph" aria-hidden="true"><use href="#use-grant-pen"/></svg></span><b>Maya’s wallet</b><small>Signs PSBT</small></div>
-              <span class="route-arrow" aria-hidden="true"></span>
-              <div class="route-stop relay-stop"><span class="node-art"><i class="nostr-glyph" aria-hidden="true"></i></span><b>Nostr relays</b><small>Store ciphertext</small></div>
-              <span class="route-arrow delivery-link" aria-hidden="true"></span>
-              <div class="route-stop destination"><span class="node-art"><svg class="use-glyph" aria-hidden="true"><use href="#use-grant-inbox"/></svg></span><b>Jules’s wallet</b><small data-delivery-state>Subscribed</small></div>
+          <figure class="use-diagram fund-wallet" data-fund-wallet>
+            <figcaption class="assistive">The Open-source fund wallet’s home screen. Grant proposals from other members arrive on their own and stack up. Two are signed and sent, and the balance falls with each payment.</figcaption>
+            <div class="fund-screen">
+              <div class="fund-top" aria-hidden="true">
+                <b>Open-source fund</b><span class="fund-quorum">2-of-3</span>
+                <span class="fund-needs" data-fund-needs>Needs you <i data-fund-needs-count>2</i></span>
+              </div>
+              <div class="fund-balance" aria-hidden="true"><span data-fund-balance>1,524,190</span><small>sats</small></div>
+              <p class="fund-sync" aria-hidden="true">Synced just now</p>
+              <div class="fund-pills" aria-hidden="true">
+                <span class="fund-send"><svg viewBox="0 0 16 16"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg>Send</span>
+                <span class="fund-receive"><svg viewBox="0 0 16 16"><path d="M8 3v10m0 0 4.5-4.5M8 13 3.5 8.5"/></svg>Receive</span>
+              </div>
+              <div class="fund-proposals" aria-hidden="true">
+                <div class="fund-rail-head"><span data-fund-title>Proposals · 2</span><span class="fund-attention" data-fund-attention>2 need you</span></div>
+                <div class="fund-rail" data-fund-rail>
+                  <article class="fund-card" style="--i:0">
+                    <div class="fund-card-top"><span class="fund-kicker">Proposal</span><span class="fund-count">1/2 signed</span></div>
+                    <div class="fund-amount">120,000 sats</div>
+                    <div class="fund-to">to tb1q7c2e…u4d0jh</div>
+                    <div class="fund-bars"><i class="on"></i><i></i></div>
+                    <div class="fund-card-foot"><span>Waiting for you</span><b>Review</b></div>
+                  </article>
+                  <article class="fund-card" style="--i:1">
+                    <div class="fund-card-top"><span class="fund-kicker">Proposal</span><span class="fund-count">1/2 signed</span></div>
+                    <div class="fund-amount">250,000 sats</div>
+                    <div class="fund-to">to tb1qw5j8…9mk3ax</div>
+                    <div class="fund-bars"><i class="on"></i><i></i></div>
+                    <div class="fund-card-foot"><span>Waiting for you</span><b>Review</b></div>
+                  </article>
+                </div>
+                <div class="fund-dots" data-fund-dots><i class="on"></i><i></i></div>
+              </div>
+              <div class="fund-activity">
+                <div class="fund-activity-head">
+                  <span aria-hidden="true">Activity</span>
+                  <button class="scene-toggle" type="button" data-scene-toggle data-cursor="outline" aria-label="Play animation" hidden>
+                    <svg class="scene-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
+                    <svg class="scene-play" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 9 6-9 6z"/></svg>
+                  </button>
+                </div>
+                <div class="fund-rows" aria-hidden="true" data-fund-rows>
+                  <div class="fund-row"><span class="fund-dir">↑</span><span><b>e93b07…a2d1</b><small>Sent · Pending · Fee included</small></span><strong>−400,390 sats</strong></div>
+                  <div class="fund-row"><span class="fund-dir">↑</span><span><b>a41f9c…e902</b><small>Sent · Pending · Fee included</small></span><strong>−75,420 sats</strong></div>
+                  <div class="fund-row"><span class="fund-dir in">↓</span><span><b>7d2e41…c41b</b><small>Received · Confirmed</small></span><strong class="in">+2,000,000 sats</strong></div>
+                </div>
+              </div>
             </div>
-            <fieldset class="use-switch" data-delivery-controls hidden>
-              <legend>Jules’s connection</legend>
-              <label><input type="radio" name="fund-connection" value="online" checked><span>Online</span></label>
-              <label><input type="radio" name="fund-connection" value="offline"><span>Offline</span></label>
-              <label><input type="radio" name="fund-connection" value="returned"><span>Back online</span></label>
-            </fieldset>
-            <div class="use-outcome" aria-live="polite" aria-atomic="true"><b data-delivery-title>Grant appears for review</b><span data-delivery-copy>The subscription delivers Maya’s signed proposal to Jules.</span></div>
           </figure>
         </div>
 
         <div class="protocol-panel" id="case-tally" aria-label="FROST and MuSig2">
           <div class="flow-reading">
             <h3>Sign FROST and MuSig2 payments in one visit.</h3>
-            <p>RoundTable gives the wallets a shared place to publish public nonces before a payment exists. When a proposer opens a signing session, each selected co-signer can come online separately, review the payment, and send their contribution in one visit.</p>
-            <p>Tally lets a software co-signer record which nonce positions it has reserved and confirm that record on the table’s relays before signing. At 13:00 in this example, FROST has the two contributions it needs. MuSig2 needs all three.</p>
+            <p>Co-signers post their public nonces to the table before a payment exists, so each one can review and sign it in a single visit.</p>
+            <ul class="use-points">
+              <li><svg aria-hidden="true"><use href="#use-point-clock"/></svg><div><strong>No one has to be online together</strong><span>Each co-signer comes online on their own schedule.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-ledger"/></svg><div><strong>Tally tracks every nonce</strong><span>A software signer records which nonces it has reserved, and confirms that on the relays, before it signs.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-split"/></svg><div><strong>FROST or MuSig2</strong><span>FROST finishes with any 2 of 3. MuSig2 waits for everyone.</span></div></li>
+            </ul>
             <details><summary>What does Tally do?</summary>
               <p>Software wallets can reopen from an older backup. Tally keeps a signed checkpoint of nonce positions already reserved. Before a co-signer uses a prepublished position, it records the reservation and confirms the updated checkpoint on every configured relay. Then it signs.</p>
               <p>This needs one active signing installation per member and at least one relay retaining and returning the relevant checkpoint. An unavailable configured relay pauses the signing exchange.</p>
@@ -284,118 +397,159 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <p>ROAST addresses robustness. It wraps a threshold signing scheme such as FROST so a responsive threshold of honest signers can finish despite disruptive participants on an asynchronous network. Tally records which prepublished nonce positions a software co-signer has already reserved. <a href="https://eprint.iacr.org/2022/550">ROAST paper</a></p>
             </details>
           </div>
-          <figure class="use-diagram visit-diagram">
-            <figcaption><span>Single-visit signing</span><strong>One transaction input</strong></figcaption>
-            <fieldset class="profile-switch" data-profile-controls hidden>
-              <legend class="assistive">Choose a signing profile</legend>
-              <label><input type="radio" name="signing-profile" value="frost" checked><span><b><svg class="use-glyph profile-glyph" aria-hidden="true"><use href="#use-frost"/></svg>FROST</b><small>Any 2 of 3</small></span></label>
-              <label><input type="radio" name="signing-profile" value="musig2"><span><b><svg class="use-glyph profile-glyph" aria-hidden="true"><use href="#use-musig2"/></svg>MuSig2</b><small>All 3 of 3</small></span></label>
-            </fieldset>
-            <noscript><p>FROST · Any 2 of 3</p></noscript>
-            <div class="nonce-strip"><i class="nostr-glyph" aria-hidden="true"></i><span><b>Before the payment</b> Co-signers publish public nonces to the table’s relays.</span></div>
-            <table class="visit-chart" aria-label="Signer visits in the example day">
-              <thead><tr><th scope="col">Time (UTC)</th>
-                <th scope="col"><span class="static-time">09:00</span><label class="time-choice" hidden><input type="radio" name="visit-time" value="0" aria-label="View at 09:00 UTC"><span>09:00</span></label></th>
-                <th scope="col"><span class="static-time">13:00</span><label class="time-choice" hidden><input type="radio" name="visit-time" value="1" aria-label="View at 13:00 UTC" checked><span>13:00</span></label></th>
-                <th scope="col"><span class="static-time">17:00</span><label class="time-choice" hidden><input type="radio" name="visit-time" value="2" aria-label="View at 17:00 UTC"><span>17:00</span></label></th>
-              </tr></thead>
-              <tbody>
-                <tr><th scope="row">Maya</th><td data-visit="0"><span class="visit-block">Signed</span></td><td></td><td></td></tr>
-                <tr><th scope="row">Jules</th><td></td><td data-visit="1"><span class="visit-block">Signed</span></td><td></td></tr>
-                <tr><th scope="row">Lee</th><td></td><td></td><td data-visit="2"><span class="visit-block off">Sits out</span></td></tr>
-              </tbody>
-            </table>
-            <div class="inside-visit">
-              <strong data-visit-owner>Inside Jules’s visit</strong>
-              <ol data-visit-actions><li>Review</li><li data-visit-middle>Confirm Tally checkpoint</li><li data-visit-last>Send share</li></ol>
-              <p data-no-visit hidden>Maya and Jules already meet the FROST threshold.</p>
+          <figure class="use-diagram sign-scene" data-sign-scene>
+            <div class="sign-head">
+              <span>Single-visit signing</span>
+              <fieldset class="sign-profiles" data-profile-controls data-profile="frost" hidden>
+                <legend class="assistive">Signing profile</legend>
+                <span class="sign-thumb" aria-hidden="true"></span>
+                <label data-cursor="outline"><input type="radio" name="signing-profile" value="frost" checked><span><svg class="use-glyph" aria-hidden="true"><use href="#use-frost"/></svg>FROST<small>2 of 3</small></span></label>
+                <label data-cursor="outline"><input type="radio" name="signing-profile" value="musig2"><span><svg class="use-glyph" aria-hidden="true"><use href="#use-musig2"/></svg>MuSig2<small>3 of 3</small></span></label>
+              </fieldset>
             </div>
-            <div class="use-outcome signing-outcome" aria-live="polite" aria-atomic="true"><b data-share-count>2 of 2 contributions</b><span data-signature-state>The FROST group can produce one Taproot signature.</span></div>
+            <div class="sign-stage" data-sign-stage aria-hidden="true">
+              <div class="sign-card" data-sign-card data-type="frost" data-ready>
+                <div class="sign-card-top">
+                  <span class="sign-kicker"><svg class="use-glyph sign-frost"><use href="#use-frost"/></svg><svg class="use-glyph sign-musig"><use href="#use-musig2"/></svg><span data-sign-type>Taproot · FROST</span></span>
+                  <span class="sign-count" data-sign-count>2/2 signed</span>
+                </div>
+                <div class="sign-amount">1,000,000 sats</div>
+                <div class="sign-to">to tb1qh7x2…k9v4mz</div>
+                <div class="sign-bars" data-sign-bars><i class="on"></i><i class="on"></i></div>
+                <div class="sign-foot"><span data-sign-status>Ready to broadcast</span><b>View</b></div>
+              </div>
+              <div class="sign-day" data-sign-day style="--p:50%;--pn:.5">
+                <div class="sign-day-head"><span>Signing day</span><span class="sign-legend"><i class="sign-nonce"></i>Nonce posted before the payment</span></div>
+                <div class="sign-lanes">
+                  <div class="sign-person" data-person="alice"><i>A</i><b>Alice</b></div>
+                  <div class="sign-lane"><i class="sign-nonce" data-nonce="alice" data-used></i><div class="sign-track"><span class="sign-visit" data-visit="alice" data-state="signed" style="--at:10%">Signed</span></div></div>
+                  <div class="sign-person" data-person="bob"><i>B</i><b>Bob</b></div>
+                  <div class="sign-lane"><i class="sign-nonce" data-nonce="bob" data-used></i><div class="sign-track"><span class="sign-visit" data-visit="bob" data-state="signed" style="--at:50%">Signed</span></div></div>
+                  <div class="sign-person" data-person="carol" data-idle><i>C</i><b>Carol</b></div>
+                  <div class="sign-lane" data-idle><i class="sign-nonce" data-nonce="carol"></i><div class="sign-track"><span class="sign-visit" data-visit="carol" data-state="skipped" style="--at:90%">Not needed</span></div></div>
+                  <div class="sign-clock"><span class="sign-playhead"><em data-clock>13:00</em></span></div>
+                  <div class="sign-hours"><span style="--at:10%">09:00</span><span style="--at:50%">13:00</span><span style="--at:90%">17:00</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="scene-foot">
+              <p data-sign-note>FROST needs any 2 of 3, so Carol never has to come online.</p>
+              <button class="scene-toggle" type="button" data-scene-toggle data-cursor="outline" aria-label="Play animation" hidden>
+                <svg class="scene-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
+                <svg class="scene-play" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 9 6-9 6z"/></svg>
+              </button>
+            </div>
+            <figcaption class="assistive">A signing day for one payment. Before it, each co-signer posts nonces to the relays. Alice signs at 09:00 and Bob at 13:00, each in one visit. FROST needs any two of three, so the payment is ready at 13:00 and Carol never comes online. MuSig2 needs all three, so it waits for Carol at 17:00.</figcaption>
           </figure>
         </div>
 
         <div class="protocol-panel" id="case-partner" aria-label="Co-signing policies">
           <div class="flow-reading">
-            <h3>Apply a spending policy to the provider’s key.</h3>
-            <p>During formation, the business invites the custody provider to claim one seat with its own key. The business holds the operations and recovery keys. All three wallets verify the roster and approve the same 2-of-3 spending rule.</p>
-            <p>The provider’s signer opens an outbound connection to each table relay and subscribes to proposals. It checks payments against the policy the business set on its website and posts its signature back to the table. Here it co-signs approved supplier payments below 0.20 BTC automatically and requires human review at or above that amount.</p>
+            <h3>Let a custody provider co-sign by your rules.</h3>
+            <p>A custody provider holds one of the three keys. Its signer listens on the Nostr table and checks each proposal against the policy the business set before it signs.</p>
+            <ul class="use-points">
+              <li><svg aria-hidden="true"><use href="#use-point-bolt"/></svg><div><strong>Routine payments go straight through</strong><span>Supplier payments below 0.20 BTC are co-signed automatically.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-person"/></svg><div><strong>Large payments get a reviewer</strong><span>At 0.20 BTC or more, a person at the provider approves first.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-key"/></svg><div><strong>The business keeps a way out</strong><span>Its operations and recovery keys can sign together without the provider.</span></div></li>
+            </ul>
             <details><summary>Where is the policy enforced?</summary><p>In this example integration, the provider’s signing service checks the recipient list and totals the outputs going to suppliers, excluding verified wallet change. Its policy governs when it releases its own signature. Bitcoin enforces the 2-of-3 spending rule on either route.</p></details>
           </div>
-          <figure class="use-diagram custody-diagram" data-path="provider">
-            <figcaption><span>Example supplier payment</span><strong>Any 2 of 3 keys</strong></figcaption>
-            <fieldset class="use-switch" data-path-controls hidden>
-              <legend>Signing route</legend>
-              <label><input type="radio" name="custody-path" value="provider" checked><span>With provider</span></label>
-              <label><input type="radio" name="custody-path" value="company"><span>Company keys</span></label>
-            </fieldset>
-            <p class="formation-key-label">Keys agreed during formation</p>
-            <div class="key-owners">
-              <div class="key-owner"><h5 id="company-keys">Company keys</h5><ul class="key-map" aria-labelledby="company-keys">
-                <li data-key="ops" class="key-active"><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg><b>Operations</b><small>Signed</small></li>
-                <li data-key="recovery"><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg><b>Recovery</b><small>Unused</small></li>
-              </ul></div>
-              <div class="key-owner"><h5 id="provider-key">Provider key</h5><ul class="key-map" aria-labelledby="provider-key">
-                <li data-key="firm" class="key-active"><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg><b>Provider</b><small>Co-signs</small></li>
-              </ul></div>
+          <figure class="use-diagram policy-scene" data-policy-scene>
+            <figcaption><span>Example supplier payments</span><strong>Any 2 of 3 keys</strong><span class="assistive">The company’s operations wallet proposes a supplier payment of 0.12 BTC. The provider’s signer receives it from the table, finds it below 0.20 BTC and co-signs automatically, and the payment is sent. Next the company proposes 0.35 BTC. That is 0.20 BTC or more, so the signer waits for a human reviewer, co-signs after approval, and the payment is sent.</span></figcaption>
+            <div class="policy-panes" aria-hidden="true">
+              <section class="custody-wallet policy-wallet">
+                <header><b>Company wallet</b><span class="custody-status">Operations key</span></header>
+                <div class="custody-balance"><span data-policy-balance>2.38</span><small>BTC</small></div>
+                <div class="custody-slot" data-slot="card" data-policy-slot>
+                  <div class="custody-card" data-review><span class="custody-kicker" data-policy-kicker>Provider review</span><div class="custody-amount" data-policy-amount>0.35 BTC</div><div class="custody-bars"><i class="on"></i><i></i></div><div class="custody-card-foot"><span data-policy-count>1/2 signed</span><b>View</b></div></div>
+                  <p class="custody-empty">No proposals</p>
+                </div>
+                <div class="policy-activity">
+                  <span>Activity</span>
+                  <div class="policy-rows" data-policy-rows>
+                    <div class="policy-row"><span>↑ Sent · Pending</span><strong>−0.12 BTC</strong></div>
+                    <div class="policy-row"><span>↓ Received · Confirmed</span><strong class="in">+2.50 BTC</strong></div>
+                  </div>
+                </div>
+              </section>
+              <div class="policy-relay" data-policy-relay><span><i class="nostr-glyph"></i></span></div>
+              <section class="policy-signer">
+                <header><b>Provider signer</b><span class="custody-status">Policy key</span></header>
+                <div class="policy-rules">
+                  <div class="policy-rule" data-rule="auto"><small>Below 0.20 BTC</small><b>Co-sign automatically</b></div>
+                  <div class="policy-rule" data-rule="review" data-active><small>0.20 BTC or more</small><b>Human review first</b></div>
+                </div>
+                <div class="policy-log" data-policy-log>
+                  <div class="policy-entry"><b>0.35 BTC</b><span class="policy-badge" data-tone="review">Waiting for review</span></div>
+                  <div class="policy-entry"><b>0.12 BTC</b><span class="policy-badge" data-tone="good">Co-signed automatically</span></div>
+                </div>
+              </section>
             </div>
-            <div class="policy-fork" data-provider-rule>
-              <fieldset class="use-switch" data-amount-controls hidden>
-                <legend>Approved supplier total</legend>
-                <label><input type="radio" name="supplier-total" value="19000000" checked><span>0.19 BTC</span></label>
-                <label><input type="radio" name="supplier-total" value="20000000"><span>0.20 BTC</span></label>
-                <label><input type="radio" name="supplier-total" value="25000000"><span>0.25 BTC</span></label>
-              </fieldset>
-              <div class="branch-lines" aria-hidden="true"></div>
-              <div class="branches"><div data-branch="auto" class="taken"><small>Below 0.20 BTC</small><b>Auto co-sign</b></div><div data-branch="review"><small>0.20 BTC or more</small><b>Human review</b></div></div>
+            <div class="scene-foot">
+              <p>The provider’s signer checks each proposal from the table against the business’s policy.</p>
+              <button class="scene-toggle" type="button" data-scene-toggle data-cursor="outline" aria-label="Play animation" hidden>
+                <svg class="scene-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
+                <svg class="scene-play" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 9 6-9 6z"/></svg>
+              </button>
             </div>
-            <div class="use-outcome" aria-live="polite" aria-atomic="true"><b data-policy-title>Two signatures collected</b><span data-policy-caption>The provider posts its signature to the table. The operations wallet receives it and can finalize the payment.</span></div>
           </figure>
         </div>
         <div class="protocol-panel" id="case-institutions" aria-label="Multi-institutional custody">
           <div class="flow-reading">
-            <h3>Share custody without a central coordinator server.</h3>
-            <p>A foundation invites two independent custodians to form a 2-of-3 wallet. All three agree on the keys, spending rule, and Nostr relays. Each runs its own coordinator inside its wallet and connects outward to those relays. None of the institutions has to host a server for the others.</p>
-            <p>Those connections give the wallets automatic, encrypted delivery. When the foundation posts a proposal, each connected custodian receives it through its subscription. Any two can sign, including the two custodians together.</p>
+            <h3>Share one wallet across independent institutions.</h3>
+            <p>A foundation and two independent custodians share a 2-of-3 wallet. Each runs its own copy and connects out to relays they all agreed on.</p>
+            <ul class="use-points">
+              <li><svg aria-hidden="true"><use href="#use-point-noserver"/></svg><div><strong>No server in the middle</strong><span>None of the three has to host a server for the others.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-broadcast"/></svg><div><strong>Proposals reach everyone</strong><span>Each custodian receives the foundation’s proposal through its own encrypted subscription.</span></div></li>
+              <li><svg aria-hidden="true"><use href="#use-point-twoofthree"/></svg><div><strong>Any two can finish</strong><span>Even the two custodians together, while the foundation is offline.</span></div></li>
+            </ul>
           </div>
-          <figure class="use-diagram institutional-diagram">
-            <figcaption><span>Foundation reserves</span><strong>2-of-3 script multisig</strong></figcaption>
-            <fieldset class="use-switch" hidden>
-              <legend>Wallet lifecycle</legend>
-              <label><input type="radio" name="institution-phase" value="formation"><span>Form the wallet</span></label>
-              <label><input type="radio" name="institution-phase" value="delivery" checked><span>Exchange proposals</span></label>
-              <label><input type="radio" name="institution-phase" value="payment"><span>Authorize a payment</span></label>
-            </fieldset>
-            <div class="institution-stage">
-              <div class="institution-setup" data-phase-view="formation" hidden>
-                <div class="founding-wallet"><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg><b>Foundation</b><small>Starts the table</small></div>
-                <div class="layers-fork" aria-hidden="true"></div>
-                <div class="invited-firms">
-                  <div><small>Seat invitation</small><b>Custodian A</b></div>
-                  <div><small>Seat invitation</small><b>Custodian B</b></div>
-                </div>
-              </div>
-              <div class="institution-delivery" data-phase-view="delivery">
-                <ul class="institution-peers" aria-label="Each wallet opens its own outbound relay connections">
-                  <li><svg class="use-glyph" aria-hidden="true"><use href="#use-grant-pen"/></svg><strong>Foundation</strong><small>Posts proposal</small></li>
-                  <li><svg class="use-glyph" aria-hidden="true"><use href="#use-grant-inbox"/></svg><strong>Custodian A</strong><small>Subscribed</small></li>
-                  <li><svg class="use-glyph" aria-hidden="true"><use href="#use-grant-inbox"/></svg><strong>Custodian B</strong><small>Subscribed</small></li>
-                </ul>
-                <div class="institution-relays"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Agreed Nostr relays</strong><small>Outbound connections from all three wallets</small></span></div>
-              </div>
-              <div data-institution-payment data-phase-view="payment" hidden>
-                <fieldset class="institution-signers" hidden>
-                  <legend>Select the wallets that signed</legend>
-                  <label><input type="checkbox" name="institution-signer" value="foundation" checked><span><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg>Foundation</span></label>
-                  <label><input type="checkbox" name="institution-signer" value="custodian-a" checked><span><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg>Custodian A</span></label>
-                  <label><input type="checkbox" name="institution-signer" value="custodian-b"><span><svg class="use-glyph" aria-hidden="true"><use href="#use-custody-key"/></svg>Custodian B</span></label>
-                </fieldset>
+          <figure class="use-diagram custody-scene" data-custody-scene>
+            <figcaption><span>Foundation reserves</span><strong>2-of-3 script multisig</strong><span class="assistive">Three institutions each run their own copy of the wallet. The foundation posts a payment proposal, and both custodians receive it through the agreed relays. The foundation goes offline, the two custodians sign, and the payment is sent. When the foundation reconnects, its wallet catches up.</span></figcaption>
+            <div class="custody-net" aria-hidden="true">
+              <div class="custody-relays" data-custody-relays><span class="nostr-glyph"></span><b>Agreed Nostr relays</b></div>
+              <div class="custody-links"><i data-link="foundation"><b></b></i><i data-link="a"><b></b></i><i data-link="b"><b></b></i></div>
+              <div class="custody-wallets">
+                <section class="custody-wallet" data-org="foundation" data-offline>
+                  <header><b>Foundation</b><span class="custody-status" data-status>Offline</span></header>
+                  <div class="custody-balance"><span data-balance>8,000,000</span><small>sats</small></div>
+                  <div class="custody-slot" data-slot="card">
+                    <div class="custody-card"><span class="custody-kicker">Your proposal</span><div class="custody-amount">1,500,000 sats</div><div class="custody-bars"><i class="on"></i><i></i></div><div class="custody-card-foot"><span data-count>1/2 signed</span><b data-action>View</b></div></div>
+                    <div class="custody-sent"><span>↑ Sent · Pending</span><strong>−1,500,540</strong></div>
+                    <p class="custody-empty">No proposals</p>
+                  </div>
+                </section>
+                <section class="custody-wallet" data-org="a">
+                  <header><b>Custodian A</b><span class="custody-status" data-status>Online</span></header>
+                  <div class="custody-balance"><span data-balance>6,499,460</span><small>sats</small></div>
+                  <div class="custody-slot" data-slot="sent">
+                    <div class="custody-card"><span class="custody-kicker">Proposal</span><div class="custody-amount">1,500,000 sats</div><div class="custody-bars"><i class="on"></i><i></i></div><div class="custody-card-foot"><span data-count>1/2 signed</span><b data-action>Review</b></div></div>
+                    <div class="custody-sent"><span>↑ Sent · Pending</span><strong>−1,500,540</strong></div>
+                    <p class="custody-empty">No proposals</p>
+                  </div>
+                </section>
+                <section class="custody-wallet" data-org="b">
+                  <header><b>Custodian B</b><span class="custody-status" data-status>Online</span></header>
+                  <div class="custody-balance"><span data-balance>6,499,460</span><small>sats</small></div>
+                  <div class="custody-slot" data-slot="sent">
+                    <div class="custody-card"><span class="custody-kicker">Proposal</span><div class="custody-amount">1,500,000 sats</div><div class="custody-bars"><i class="on"></i><i></i></div><div class="custody-card-foot"><span data-count>1/2 signed</span><b data-action>Review</b></div></div>
+                    <div class="custody-sent"><span>↑ Sent · Pending</span><strong>−1,500,540</strong></div>
+                    <p class="custody-empty">No proposals</p>
+                  </div>
+                </section>
               </div>
             </div>
-            <div class="use-outcome" aria-live="polite" aria-atomic="true"><b data-institution-title>Wallet-to-wallet delivery through Nostr</b><span data-institution-caption>The proposal reaches both custodians over connections they opened. A custodian that reconnects later can fetch the post if a relay still has it.</span></div>
+            <div class="scene-foot">
+              <p>No institution hosts a server for the others. Any two can finish a payment.</p>
+              <button class="scene-toggle" type="button" data-scene-toggle data-cursor="outline" aria-label="Play animation" hidden>
+                <svg class="scene-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
+                <svg class="scene-play" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 9 6-9 6z"/></svg>
+              </button>
+            </div>
           </figure>
         </div>
       </div>
-      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="/wallet/">Try the reference wallet <span aria-hidden="true">↗</span></a></footer>
+      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="/wallet/" data-cursor="outline">Try the reference wallet <span aria-hidden="true">↗</span></a></footer>
     </section>
     <section id="rt-developers" aria-labelledby="developers-title">
       <div data-section-scroll>
@@ -409,36 +563,53 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
             <h3>Wallet integration</h3>
             <p>RoundTable handles membership and encrypted messages between wallets. Your wallet supplies its view of the Bitcoin chain, shows the payment for review, and signs when its owner approves.</p>
             <p>The GitHub repository contains the Rust protocol crates, the browser reference wallet, and instructions for building and testing them.</p>
-            <a class="developer-repo" href="https://github.com/cofund-org/roundtable">
+            <a class="developer-repo" href="https://github.com/cofund-org/roundtable" data-cursor="fill">
               View source on GitHub <span aria-hidden="true">↗</span>
             </a>
+            <figure class="protocol-status-note">
+              <svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true" focusable="false">
+                <defs>
+                  <pattern id="construction-stripes" patternUnits="userSpaceOnUse" width="12" height="12" patternTransform="rotate(32)">
+                    <rect width="12" height="12" fill="#f0bc52"/>
+                    <rect width="5" height="12" fill="#332c24"/>
+                  </pattern>
+                </defs>
+                <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M9 8v25m28-25v25M5 33h8m20 0h8"/>
+                  <circle cx="9" cy="7" r="2.5" fill="#f0bc52"/>
+                  <circle cx="37" cy="7" r="2.5" fill="#f0bc52"/>
+                  <rect x="3" y="12" width="40" height="12" rx="2" fill="url(#construction-stripes)"/>
+                </g>
+              </svg>
+              <figcaption><strong>Protocol under construction</strong><small>Message formats and signing rules may change.</small></figcaption>
+            </figure>
           </div>
           <nav class="developer-guides" aria-labelledby="developer-guides-title">
             <h3 id="developer-guides-title">Technical documentation</h3>
-            <a href="./protocol/technical.html">
+            <a href="./protocol/technical.html" data-cursor="outline">
               <strong>Technical profile</strong>
               <span>Start with an overview of a table’s members, transport, and signing rules.</span>
             </a>
-            <a href="./protocol/protocol.html">
+            <a href="./protocol/protocol.html" data-cursor="outline">
               <strong>Protocol reference</strong>
               <span>Follow formation, encrypted messages, and payments through verification and recovery.</span>
             </a>
-            <a href="./protocol/tally.html">
+            <a href="./protocol/tally.html" data-cursor="outline">
               <strong>Tally signing</strong>
               <span>See how FROST and MuSig2 co-signers reserve nonce positions before signing.</span>
             </a>
-            <a href="./protocol/architecture.html">
+            <a href="./protocol/architecture.html" data-cursor="outline">
               <strong>Reference wallet architecture</strong>
               <span>Trace a proposal from the relay through the coordinator to the Bitcoin signer.</span>
             </a>
-            <a href="./protocol/preview-limits.html">
+            <a href="./protocol/preview-limits.html" data-cursor="outline">
               <strong>Research preview limits</strong>
               <span>Check supported wallets, relay assumptions, and backup requirements.</span>
             </a>
           </nav>
         </div>
       </div>
-      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="/wallet/">Try the reference wallet <span aria-hidden="true">↗</span></a></footer>
+      <footer class="protocol-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a><a href="/wallet/" data-cursor="outline">Try the reference wallet <span aria-hidden="true">↗</span></a></footer>
     </section>
   </main>
   <nav class="rt-screen-nav" aria-label="Page sections" hidden>

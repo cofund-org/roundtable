@@ -6,27 +6,27 @@ const topics = [
     id: 'formation',
     label: 'Formation',
     example: '2-of-3 script multisig',
-    actors: ['Alice', 'Ben', 'Nostr relays'],
+    actors: ['Alice', 'Bob', 'Nostr relays'],
     steps: [
       {
-        title: 'Alice gives Ben his seat.', label: 'Seat invitation', from: 'Alice', to: 'Ben', route: 'direct',
-        text: 'Alice chooses a rule that lets any two of three members sign. Ben receives his seat invitation directly from Alice, as a file or QR code. Cy receives a separate invitation.',
+        title: 'Alice gives Bob his seat.', label: 'Seat invitation', from: 'Alice', to: 'Bob', route: 'direct',
+        text: 'Alice chooses a rule that lets any two of three members sign, then sends Bob his seat invitation privately, as a file or QR code. Whoever holds an invitation can claim the seat. Carol receives a separate one.',
       },
       {
-        title: 'Ben joins with his own keys.', label: 'Claim & public keys', from: 'Ben', to: 'Nostr relays',
-        text: 'His app checks the invitation, then publishes a signed seat claim and public keys through the setup relays.',
+        title: 'Bob joins with his own keys.', label: 'Claim & public keys', from: 'Bob', to: 'Nostr relays',
+        text: 'His wallet checks the invitation, then posts his public keys and a signed claim to the seat through the setup relays named in the invitation.',
       },
       {
-        title: 'Ben checks the group’s setup.', label: 'Setup ↔ approval', from: 'Ben', to: 'Nostr relays', route: 'exchange',
-        text: 'Ben checks who can sign, how many signatures a payment needs, and which relays and publisher keys the table will use. All three members approve the same setup.',
+        title: 'Bob checks the group’s setup.', label: 'Setup ↔ approval', from: 'Bob', to: 'Nostr relays', route: 'exchange',
+        text: 'Bob checks who the members are, how many signatures a payment needs, and which relays the table will use. All three members approve the same setup.',
       },
       {
-        title: 'Each device derives the Bitcoin wallet.', label: 'Derive shared addresses', from: 'Ben', to: 'Ben', route: 'local',
-        text: 'Once Ben’s wallet has all three approvals, it derives the same receiving addresses as Alice’s and Cy’s wallets. Each member keeps their own private key.',
+        title: 'Each device derives the Bitcoin wallet.', label: 'Derive the wallet', from: 'Bob', to: 'Bob', route: 'local',
+        text: 'Once Bob’s wallet has all three approvals, it derives the same multisig wallet as Alice’s and Carol’s, so nobody passes xpubs or descriptor files around. Each member keeps their own private key.',
       },
       {
-        title: 'Formation also establishes the shared Nostr table.', label: 'Subscribe to table', from: 'Ben', to: 'Nostr relays',
-        text: 'The same agreement gives Ben the table’s relay list, publisher roster, and encryption material. His wallet can now subscribe to the shared feed and publish messages there.',
+        title: 'Formation also establishes the shared Nostr table.', label: 'Subscribe to table', from: 'Bob', to: 'Nostr relays',
+        text: 'The same agreement tells Bob’s wallet where the table lives, which keys may post to it, and the key to read it. From here on, the members talk through the shared table.',
       },
     ],
   },
@@ -34,23 +34,23 @@ const topics = [
     id: 'spending',
     label: 'Spending',
     example: '2-of-3 script multisig · One input',
-    actors: ['Alice', 'Nostr relays', 'Ben', 'Bitcoin'],
+    actors: ['Alice', 'Nostr relays', 'Bob', 'Bitcoin'],
     steps: [
       {
         title: 'Alice signs a proposal.', label: 'Signed proposal', from: 'Alice', to: 'Nostr relays',
         text: 'Alice reviews a 40,000 sat payment to a printer. With her approval, her Bitcoin wallet signs and RoundTable posts the encrypted proposal to the shared table.',
       },
       {
-        title: 'Ben receives it through his table subscription.', label: 'Proposal via subscription', from: 'Nostr relays', to: 'Ben',
-        text: 'Ben’s RoundTable layer receives and verifies the table post. His Bitcoin wallet checks the inputs against its own records, identifies the recipient and change, and calculates the fee.',
+        title: 'Bob receives it through his table subscription.', label: 'Proposal via subscription', from: 'Nostr relays', to: 'Bob',
+        text: 'Bob’s RoundTable layer receives and verifies the table post. His Bitcoin wallet checks the inputs against its own records, identifies the recipient and change, and calculates the fee.',
       },
       {
-        title: 'Ben adds his signature.', label: 'Two signatures', from: 'Ben', to: 'Nostr relays',
-        text: 'After his local review, Ben approves. RoundTable posts the proposal with both signatures back to the same table, where the other wallets can pick it up.',
+        title: 'Bob adds his signature.', label: 'Two signatures', from: 'Bob', to: 'Nostr relays',
+        text: 'After his local review, Bob approves, and RoundTable posts the proposal with both signatures back to the table. He could also decline: two declines mean a 2-of-3 payment can no longer pass, and every wallet closes it.',
       },
       {
-        title: 'A wallet sends the transaction.', label: 'Final transaction', from: 'Ben', to: 'Bitcoin', route: 'chain',
-        text: 'Ben now has enough signatures on every input. His wallet can finalize and submit the transaction through its chain backend. Confirmation comes later, in a block.',
+        title: 'A wallet sends the transaction.', label: 'Final transaction', from: 'Bob', to: 'Bitcoin', route: 'chain',
+        text: 'Bob now has enough signatures on every input, so his wallet finalizes the transaction and broadcasts it through its Bitcoin server. Carol never has to sign. Confirmation comes later, in a block.',
       },
     ],
   },
@@ -82,9 +82,9 @@ function renderTopic({ id, label, actors, steps, example }) {
           ${explanations.join('\n          ')}
         </div>
         <div class="flow-controls" hidden>
-          <button type="button" data-previous aria-label="Previous step">←</button>
+          <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
           <span data-count></span>
-          <button type="button" data-next class="protocol-action">Next →</button>
+          <button type="button" data-next class="protocol-action" data-cursor="fill">Next →</button>
         </div>
         <span class="sr-only" aria-live="polite" data-announcement></span>
       </div>
