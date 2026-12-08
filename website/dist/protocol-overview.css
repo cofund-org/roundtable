@@ -22,16 +22,27 @@ html[data-screen-deck] [data-section-scroll] {
 :is(#rt-protocol, #rt-use-cases, #rt-developers) .rt-kicker { color: var(--rt-purple); }
 /* The illustration is sized from the heading, so the two always scale together:
    about 1.3 times the height of the two-line heading, at most 144px, and narrower
-   on the smallest phones so the heading keeps room to wrap. */
+   on the smallest phones so the heading keeps room to wrap.
+
+   It stands on the baseline of the heading's last line, as the words do. It is taller
+   than the heading, and the extra height rises beside the kicker above: the negative
+   margin takes that height out of the row, so the heading stays where it was. */
 .protocol-heading {
   --heading-size: clamp(30px, 3.5vw, 52px);
+  --art-size: min(calc(var(--heading-size) * 2.86), 144px, 20vw);
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end; /* for a browser without "last baseline": the foot of the heading */
+  align-items: last baseline;
   gap: calc(var(--heading-size) * .63);
   margin: 8px 0 clamp(20px, 3vh, 38px);
 }
 :is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { margin: 0; min-width: 0; min-block-size: 2lh; font-size: var(--heading-size); line-height: 1.1; letter-spacing: -.045em; }
-.protocol-heading img { display: block; width: min(calc(var(--heading-size) * 2.86), 144px, 20vw); height: auto; flex: none; }
+.protocol-heading img { display: block; width: var(--art-size); height: auto; flex: none; margin-top: calc(-1 * var(--art-size)); translate: 0 calc(var(--art-size) * var(--art-foot, 0)); }
+/* Each drawing has empty space under it inside its own file. --art-foot is that space as a
+   share of the image's height, so it is the drawing, not the file's edge, that meets the baseline. */
+.protocol-heading img[src$="nostrich.svg"] { --art-foot: .038; }
+.protocol-heading img[src$="astrology.png"] { --art-foot: .054; }
+.protocol-heading img[src$="vitruvian.svg"] { --art-foot: .18; }
 .protocol-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--rt-rule); }
 :is(#rt-protocol, #rt-use-cases) button { border: 0; color: inherit; background: transparent; }
 :is(#rt-protocol, #rt-use-cases) [role="tab"] { position: relative; padding: 8px 0 11px; min-height: 42px; color: var(--rt-muted); font-weight: 550; }
@@ -81,12 +92,22 @@ html[data-screen-deck] [data-section-scroll] {
 .layers-fork::after { content: ""; position: absolute; inset: 50% 0 0; border: 1.5px solid var(--trace); border-bottom: 0; border-radius: 7px 7px 0 0; }
 /* The layers: one member's device, close up. Only the RoundTable layer reaches
    the table; the wallet takes a proposal in and hands a signature back. */
-.anatomy { justify-items: center; padding-block: 16px; }
+.anatomy { justify-items: center; padding-block: 16px; --trace: color-mix(in srgb, var(--rt-purple) 58%, var(--rt-rule)); }
 .anatomy-table { gap: 9px; padding-right: 8px; }
 .anatomy-members { display: flex; margin-left: 4px; }
 .anatomy-members i { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -6px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--rt-lavender), inset 0 0 0 1px color-mix(in srgb, var(--signal) 30%, transparent); color: var(--signal); font: 600 10px/1 Inter, Arial, sans-serif; font-style: normal; }
 .anatomy-members i:first-child { margin-left: 0; }
-.anatomy-link { position: relative; height: 30px; border-left: 1.5px solid color-mix(in srgb, var(--rt-purple) 58%, var(--rt-rule)); }
+/* The member whose device is drawn below, among the three at the table. */
+.anatomy-members .anatomy-me { position: relative; z-index: 1; background: var(--signal); color: var(--surface); box-shadow: 0 0 0 2px var(--rt-lavender); }
+/* The line from the table carries on through the edge of the device and ends at the RoundTable
+   layer, with a head at each end: RoundTable posts to the table and reads from it, and nothing
+   else on the device touches it. The device's top padding is the 28px the line crosses. */
+.anatomy-link { position: relative; height: 30px; border-left: 1.5px solid var(--trace); }
+.anatomy-link::before,
+.anatomy-device::after { content: ""; position: absolute; box-sizing: border-box; width: 7px; height: 7px; border-left: 1.5px solid var(--trace); border-top: 1.5px solid var(--trace); }
+.anatomy-link::before { left: -4.25px; top: 2.5px; transform: rotate(45deg); }
+.anatomy-device::before { content: ""; position: absolute; left: 50%; top: -1px; height: 29px; border-left: 1.5px solid var(--trace); transform: translateX(-50%); }
+.anatomy-device::after { left: calc(50% - 3.5px); top: 18.5px; transform: rotate(225deg); }
 .anatomy-link span { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: var(--signal); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .anatomy-device { position: relative; width: min(100%, 460px); padding: 28px 12px 12px; border: 1px solid var(--rt-rule); border-radius: 18px; background: var(--rt-bg); }
 .anatomy-device-name { position: absolute; top: 11px; left: 16px; color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }
@@ -103,7 +124,6 @@ html[data-screen-deck] [data-section-scroll] {
 .anatomy-handoff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 4px; }
 .anatomy-handoff span { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--signal); font: 500 11px/1.25 'JetBrains Mono', monospace; text-align: center; }
 .anatomy-handoff i { font-size: 15px; font-style: normal; }
-.anatomy-note { margin-top: 6px; color: var(--rt-muted); font: 500 10px/1.35 'JetBrains Mono', monospace; }
 .layers-board figcaption { padding: 12px 20px; border-top: 1px solid var(--rt-rule); font-size: 13px; color: var(--rt-muted); text-align: center; }
 .anatomy-board figcaption { text-align: left; }
 .flow-controls { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
