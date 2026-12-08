@@ -697,3 +697,13 @@ html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-s
 #rt-website-concept #docs .docs-list { display: block; }
 #rt-website-concept #docs .docs-list .protocol-status-note { margin: 0 0 clamp(18px, 3vh, 28px); }
 #rt-website-concept #docs .docs-list .developer-guides { max-width: none; }
+
+/* Phones. The hero's two links stack as two pills of one width, their words and arrows lined
+   up. A walkthrough's step text takes only the height of the step on screen, so a short step
+   leaves no gap above its controls; the controls move as steps change length. */
+@media (max-width: 760px) {
+  #rt-website-concept #rt-home .rt-actions { flex-direction: column; align-items: stretch; gap: 12px; max-width: 320px; }
+  #rt-website-concept #rt-home .rt-actions :is(.rt-primary, .rt-secondary) { justify-content: space-between; padding: 14px 24px; }
+  #rt-website-concept #rt-home .rt-secondary { border: 1px solid color-mix(in srgb, var(--rt-fg) 28%, transparent); border-radius: 999px; }
+  #rt-website-concept .step-stack > [inert] { display: none; }
+}
