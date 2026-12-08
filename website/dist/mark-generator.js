@@ -1,7 +1,10 @@
 // Original character-grid generator from the supplied RoundTable Wallet design.
 // The welcome screen calls asciiLogo(frame) without options; advance every 70 ms.
 // Preserve its frame-based geometry, text, packets, colors and complete state cycle.
-const EV_SRC = '{"kind":24133,"pubkey":"npub1q8f7zk4d","content":"psbt","tags":[["p","npub1v7m9xa2"],["relay","wss://nos.lol"]],"sig":"3f9ac21d8e"}';
+// The sample is a RoundTable outer event as a relay stores it (docs/protocol.md §6): kind 9389, no
+// tags, sealed content. Its values are illustrative and use only the glyph sheets' characters
+// (no 0, h, j or capitals); the sheets have no "_", so created_at draws with a gap.
+const EV_SRC = '{"id":"4f1c9e7b6a2d8e37ad27a","pubkey":"a3e57c1f82d95c6e9b4","created_at":1796731265,"kind":9389,"tags":[],"content":"a3k9qx2mpzr7tl1vyc8wnqbf4ke6skdu5gt","sig":"9e2b51d8f9a441d7c3f"}';
 const TX_HEX = '02000000000101e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8550100000000fdffffff02a0860100000000001600143f2b6e9d5c8a1b4e7f0d2c6a9b8e5d4c3a2f1e0b';
 const TX_DENSE = TX_HEX.replace(/[01]/g, '8');
 
