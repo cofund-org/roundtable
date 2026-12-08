@@ -53,13 +53,17 @@ private suspend fun sendToRelay(relay: String, frame: String): Boolean = suspend
     jsSendToRelay(relay, frame) { accepted -> if (waiting.isActive) waiting.resume(accepted) }
 }
 
-/** [store] is null on every network but Mutinynet, where this does nothing. */
-internal class MutinynetAirdrop(private val store: MutinynetAirdropStore?, private val scope: CoroutineScope) {
+/**
+ * [store] is null on every network but Mutinynet, where this does nothing. [record] writes the
+ * developer log's line: the table, the sats asked for, and how many of the relays took the request.
+ */
+internal class MutinynetAirdrop(private val store: MutinynetAirdropStore?, private val scope: CoroutineScope,
+    private val record: suspend (tableId: String, amountSats: Long, accepted: Int, total: Int) -> Unit = { _, _, _, _ -> }) {
     /** Tables already tried since the app started. A table whose request no relay took is tried again at the next start. */
     private val tried = mutableSetOf<String>()
 
     /** Called with every table's state as it changes; asks at most once for a table. */
-    fun consider(tableId: String, snapshot: RoundtableSnapshot, debug: Boolean = false) {
+    fun consider(tableId: String, snapshot: RoundtableSnapshot) {
         val store = store ?: return
         val address = snapshot.mutinynetAirdropAddress(mutinynet = true) ?: return
         if (!tried.add(tableId)) return
@@ -70,7 +74,7 @@ internal class MutinynetAirdrop(private val store: MutinynetAirdropStore?, priva
                 val accepted = request.relays.map { relay -> async { sendToRelay(relay, request.frame) } }.awaitAll()
                 // The note is kept once any relay has the request: the faucet reads it from there.
                 if (accepted.any { it }) store.markAsked(tableId)
-                if (debug) println("RoundTable host: Mutinynet faucet request, relays accepted=$accepted")
+                runCatching { record(tableId, request.amountSats, accepted.count { it }, accepted.size) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {

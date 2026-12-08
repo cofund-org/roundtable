@@ -7,6 +7,7 @@ import java.nio.file.LinkOption
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,6 +100,8 @@ internal class BrowserHost(
      * can: a browser gives a hidden page no promise of running.
      */
     fun pageVisible(visible: Boolean) {
+        // A verbose line in the developer log: work stops while the tab is hidden, and a gap in the log should say why.
+        scope.launch { runCatching { repository.developerLogLifecycle(if (visible) "app.foreground" else "app.background") } }
         if (visible) coordinator.onUiForeground() else {
             releaseInitialChainPoll()
             finishProposalReturn()
@@ -112,7 +115,7 @@ internal class BrowserHost(
     /** Asks the Mutinynet faucet for a new table's first coins. Does nothing on any other network. */
     val airdrop = MutinynetAirdrop(
         if (network == RoundtableBitcoinNetwork.Mutinynet) MutinynetAirdropStore(privateDirectory(File(root, "mutinynet-airdrop"))) else null,
-        scope)
+        scope) { table, amount, accepted, total -> repository.developerLogFaucet(table, amount, accepted, total) }
 
     private companion object {
         private val PRIVATE = PosixFilePermissions.fromString("rwx------")

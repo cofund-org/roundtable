@@ -103,6 +103,13 @@ data class RoundtableColors(
 
     val proposalLoadingSurface: Color get() = if (isDark) surf3 else Color(0xFFECECEC)
 
+    /** A caution that is not a failure: a developer-log warning's text, ground and rule. */
+    val warn: Color get() = if (isDark) Color(0xFFE9B949) else Color(0xFF7A5200)
+    val warnBg: Color get() = if (isDark) Color(0xFF1C1604) else Color(0xFFFFF6DC)
+    val warnRule: Color get() = if (isDark) Color(0xFF3A2E0A) else Color(0xFFEEDFA9)
+    /** The accent as small text: the light theme's accent is too pale to read at 12 px. */
+    val accentText: Color get() = if (isDark) Color(0xFFA996F5) else Color(0xFF6A50D8)
+
     /** `ink N%` — the ink colour at alpha `pct / 100`. */
     fun ink(pct: Int): Color = ink.copy(alpha = pct / 100f)
     fun textInk(pct: Int): Color = ink(pct.coerceAtLeast(minimumTextOpacity))

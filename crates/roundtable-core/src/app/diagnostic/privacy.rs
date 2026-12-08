@@ -45,10 +45,42 @@ pub fn correlation(domain: &str, value: &str) -> String {
         opaque(domain, value)
     }
 }
-/// Never expose credentials, URL routes, hostname labels or non-URL filesystem paths.
+/// Never expose credentials, URL routes, ports or non-URL filesystem paths.
 /// Exact inputs have distinct references; stripping routes would conflate recovery.
 pub fn endpoint(value: &str) -> String {
     opaque("endpoint", value)
+}
+/// The host of a relay or Electrum URL, and nothing else of it: the one part a person reading
+/// the log needs to tell one server from another. A URL that carries credentials gives no
+/// name at all, and neither does anything that is not a plain host name or IPv4 address.
+pub fn server_name(value: &str) -> Option<String> {
+    let (scheme, rest) = value.split_once("://")?;
+    if !matches!(scheme, "ws" | "wss" | "tcp" | "ssl" | "http" | "https") {
+        return None;
+    }
+    let authority = rest.split(['/', '?', '#']).next()?;
+    if authority.contains('@') {
+        return None;
+    }
+    let host = authority.rsplit_once(':').map_or(authority, |(host, port)| {
+        if port.bytes().all(|c| c.is_ascii_digit()) {
+            host
+        } else {
+            authority
+        }
+    });
+    host_name(host).then(|| host.to_ascii_lowercase())
+}
+fn host_name(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 253
+        && value.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+        })
 }
 
 pub fn operation(value: &str) -> bool {
@@ -152,6 +184,8 @@ pub fn event(value: &str) -> String {
             | "worker.completed"
             | "worker.failed"
             | "worker.deferred"
+            | "faucet.requested"
+            | "faucet.unsent"
             | "journal.unclean_end"
             | "journal.started"
             | "journal.stopped"
@@ -278,6 +312,21 @@ fn code(key: &str, value: &str) -> Option<String> {
         }
         "scheme" => matches!(value, "script" | "musig2" | "frost"),
         "network" => matches!(value, "regtest" | "signet" | "mutinynet"),
+        // What kind of table message an envelope carries (socket/observation.rs, payload_facts).
+        "payload" => matches!(
+            value,
+            "proposal"
+                | "proposal_update"
+                | "approval"
+                | "manifest_fragment"
+                | "nonce_offer"
+                | "checkpoint"
+                | "signing"
+        ),
+        // The bundle's own identifier (web/page/hosting/make-folder.sh), or an unpackaged build.
+        "build" => value == "development" || (value.len() == 16 && hex(value, 16)),
+        // Only ever written by the projection itself, from `server_name`.
+        "server" => return host_name(value).then(|| value.to_ascii_lowercase()),
         "mode" => matches!(value, "full_scan" | "incremental" | "none"),
         "measurement_scope" => value == "last_persisted_backend_update",
         "message" => matches!(
@@ -581,6 +630,7 @@ const REASONS: &[&str] = &[
     "drive_seal",
     "electrum",
     "electrum_error",
+    "envelope_sent_again",
     "error",
     "external_signer_required",
     "fee_rate_too_low",
@@ -725,6 +775,7 @@ fn object(input: &Value, depth: usize) -> Map<String, Value> {
             | "signing_session_id"
             | "formation_candidate_id"
             | "candidate_id"
+            | "replaces_txid"
             | "subject_id" => value.as_str().and_then(public_id).map(Value::String),
             "protocol" | "delivery" | "commit" | "sync" | "previous" | "frost" | "musig2"
             | "capture" | "queue_drop_window" => value
@@ -861,6 +912,17 @@ fn object(input: &Value, depth: usize) -> Map<String, Value> {
             | "limit_ms"
             | "components_saved"
             | "session_proposer_seat"
+            | "amount_sat"
+            | "relays_accepted"
+            | "relays_total"
+            | "author_seat"
+            | "psbt_bytes"
+            | "memo_bytes"
+            | "declines"
+            | "signature_groups"
+            | "nonces"
+            | "fragment_index"
+            | "object_bytes"
             | "privacy_policy" => value.as_u64().map(Value::from),
             _ => value.as_str().and_then(|v| code(key, v)).map(Value::String),
         };
@@ -875,6 +937,58 @@ fn object(input: &Value, depth: usize) -> Map<String, Value> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_server_keeps_its_host_and_nothing_else() {
+        assert_eq!(server_name("wss://relay.primal.net/").as_deref(), Some("relay.primal.net"));
+        assert_eq!(
+            server_name("wss://Mutinynet.com:443/electrum-websocket?x=1").as_deref(),
+            Some("mutinynet.com")
+        );
+        assert_eq!(server_name("ws://127.0.0.1:7777").as_deref(), Some("127.0.0.1"));
+        for withheld in [
+            "wss://user:secret@relay.example/",
+            "wss://token@relay.example/",
+            "/home/alice/wallet.sqlite",
+            "relay.example",
+            "file://relay.example/etc/passwd",
+            "wss://[::1]:7777/",
+            "wss://bad_host.example/",
+            "wss:///path",
+            "opaque:endpoint:70730c5c3d115d21b20f8e6c82ed608aea3d6fe782e4cd2329d404ea4e0038ac",
+        ] {
+            assert_eq!(server_name(withheld), None, "{withheld}");
+        }
+        // The exact endpoint is still only an opaque reference.
+        assert!(endpoint("wss://relay.primal.net/").starts_with("opaque:endpoint:"));
+    }
+
+    #[test]
+    fn a_startup_keeps_its_build_and_a_faucet_request_its_counts() {
+        let kept = fields(&json!({"network":"mutinynet","build":"c2a381aa944eb470","server":"Relay.Primal.net",
+            "amount_sat":10000,"relays_accepted":1,"relays_total":2}));
+        assert_eq!(kept["build"], "c2a381aa944eb470");
+        assert_eq!(kept["server"], "relay.primal.net");
+        assert_eq!(kept["amount_sat"], 10000);
+        assert_eq!(kept["relays_accepted"], 1);
+        assert_eq!(kept["relays_total"], 2);
+        assert_eq!(fields(&json!({"build":"development"}))["build"], "development");
+        let dropped = fields(&json!({"build":"/Users/alice/build","server":"wss://user:pw@relay.example/"}));
+        // An unexpected build label is never echoed, and nothing but a host is a server name.
+        assert!(dropped["build"].as_str().is_some_and(|v| v.starts_with("opaque:build:")));
+        assert!(dropped.get("server").is_none());
+        assert_eq!(event("faucet.requested"), "faucet.requested");
+        // A message's kind and sizes survive under `protocol`; an unknown kind is never echoed.
+        let message = fields(&json!({"protocol":{"payload":"proposal","author_seat":2,"psbt_bytes":412,
+            "memo_bytes":14,"memo":"rent for March","replaces_txid":"ab".repeat(32)}}));
+        assert_eq!(message["protocol"]["payload"], "proposal");
+        assert_eq!(message["protocol"]["author_seat"], 2);
+        assert_eq!(message["protocol"]["psbt_bytes"], 412);
+        assert_eq!(message["protocol"]["replaces_txid"], "ab".repeat(32));
+        assert!(!message.to_string().contains("rent"));
+        assert!(!fields(&json!({"protocol":{"payload":"a secret memo"}})).to_string().contains("secret"));
+        assert_eq!(event("faucet.unsent"), "faucet.unsent");
+    }
 
     #[test]
     fn an_own_broadcast_listing_keeps_its_operation_and_closed_reasons() {

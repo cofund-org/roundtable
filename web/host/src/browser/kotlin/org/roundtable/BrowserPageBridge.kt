@@ -122,7 +122,7 @@ internal class BrowserPageBridge(
         publish(model.developerLogUiState) { RoundtableHostToPage.DeveloperLog(it) }
         scope.launch { model.effects.collect { effect -> scope.launch { perform(effect) } } }
         // A new Mutinynet table's founder asks the faucet for its first coins (MutinynetAirdrop.kt).
-        scope.launch { model.workspaceUiState.collect { workspace -> workspace.tables.forEach { host.airdrop.consider(it.id, it.snapshot, debug) } } }
+        scope.launch { model.workspaceUiState.collect { workspace -> workspace.tables.forEach { host.airdrop.consider(it.id, it.snapshot) } } }
         // An invitation on screen is checked again whenever its table or the selected table changes.
         scope.launch {
             combine(model.presentedSnapshot, model.workspaceUiState) { snapshot, workspace -> snapshot to workspace.selectedTableId }

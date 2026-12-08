@@ -17,6 +17,7 @@ private fun jsMintCustodyWithWords(): JsAny = js("globalThis.roundtableEngine.mi
 private fun jsCustodyFromWords(words: JsAny): JsAny = js("globalThis.roundtableEngine.custodyFromWords(words)")
 private fun jsSpoolInvitation(source: Int, destination: Int): Double = js("globalThis.roundtableEngine.spoolInvitation(source, destination)")
 private fun jsMutinynetAirdropRequest(address: String): JsAny = js("globalThis.roundtableEngine.mutinynetAirdropRequest(address)")
+private fun jsRecentRelayMessage(id: String): String? = js("globalThis.roundtableEngine.recentRelayMessage(id) ?? null")
 private fun jsDepositCustody(bytes: JsAny): Int = js("globalThis.roundtableEngine.depositCustody(bytes)")
 private fun jsDepositFile(bytes: JsAny): Int = js("globalThis.roundtableEngine.depositFile(bytes)")
 private fun jsCreateFile(): Int = js("globalThis.roundtableEngine.createFile()")
@@ -31,6 +32,7 @@ private fun newBytes(size: Int): JsAny = js("new Uint8Array(size)")
 private fun setByte(array: JsAny, index: Int, value: Int): Unit = js("{ array[index] = value; }")
 private fun byteAt(array: JsAny, index: Int): Int = js("array[index]")
 internal fun stringAt(array: JsAny, index: Int): String = js("array[index]")
+private fun numberAt(array: JsAny, index: Int): Double = js("array[index]")
 internal fun lengthOf(array: JsAny): Int = js("array.length")
 
 internal fun ByteArray.toJsBytes(): JsAny = newBytes(size).also { array -> forEachIndexed { index, byte -> setByte(array, index, byte.toInt() and 0xff) } }
@@ -69,14 +71,17 @@ fun browserTableSoftwareCustodyFromWords(words: List<String>): ByteArray {
     return engine { jsCustodyFromWords(given) }.toKotlinBytes()
 }
 
-/** A request to the Mutinynet faucet: the relay frame to send, and the relays the faucet listens on. */
-class BrowserMutinynetAirdropRequest internal constructor(val frame: String, val relays: List<String>)
+/** A request to the Mutinynet faucet: the relay frame to send, what it asks for, and the relays the faucet listens on. */
+class BrowserMutinynetAirdropRequest internal constructor(val frame: String, val amountSats: Long, val relays: List<String>)
 
 /** A new request for the faucet to pay [address]. Its sender is made here and never kept. */
 fun browserMutinynetAirdropRequest(address: String): BrowserMutinynetAirdropRequest {
     val built = engine { jsMutinynetAirdropRequest(address) }
-    return BrowserMutinynetAirdropRequest(stringAt(built, 0), List(lengthOf(built) - 1) { stringAt(built, it + 1) })
+    return BrowserMutinynetAirdropRequest(stringAt(built, 0), numberAt(built, 1).toLong(), List(lengthOf(built) - 2) { stringAt(built, it + 2) })
 }
+
+/** The decrypted contents of the table message a relay event carried, if the engine still holds them in memory. */
+fun browserRecentRelayMessage(eventId: String): String? = engine { jsRecentRelayMessage(eventId) }
 
 /** Copy an invitation from one file handle into another, within the engine's bound. */
 fun browserRoundtableSpoolInvitationAttachment(source: Int, destination: Int): ULong =

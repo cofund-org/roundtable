@@ -33,6 +33,12 @@ internal expect fun plainTextClipEntry(label: String, text: String): androidx.co
 internal expect fun <T> withThemeLock(block: () -> T): T
 internal expect fun formatProposalDate(epochSeconds: Long): String
 internal expect fun formatDeveloperLogDate(epochMillis: Long): String
+/** The reader's own clock time, `20:01:13.856`: a log is read against what the person just did. */
+internal expect fun formatDeveloperLogClock(epochMillis: Long): String
+/** The reader's own day, `Dec 7`. */
+internal expect fun formatDeveloperLogDay(epochMillis: Long): String
+/** The reader's offset from UTC, `UTC−5`. */
+internal expect fun developerLogUtcOffset(): String
 internal fun formatDeveloperLogDate(epochMillis: ULong): String =
     org.roundtable.formatDeveloperLogMillis(epochMillis) { value -> formatDeveloperLogDate(value) }
 

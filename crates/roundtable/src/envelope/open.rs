@@ -86,6 +86,19 @@ pub fn open_wrap(
     wallet_id: &[u8; 32],
     content: &str,
 ) -> Result<Opened, OpenError> {
+    let opened = open_wrap_quietly(stream, wallet_id, content)?;
+    // Every message the table receives is opened here, so this is where the developer log
+    // learns what one is. It changes nothing about whether or how the message is admitted.
+    crate::socket::observation::emit_opened(content, &opened);
+    Ok(opened)
+}
+
+/// Open a wrap without telling the developer log: for a wrap this device built itself.
+fn open_wrap_quietly(
+    stream: &StreamKey,
+    wallet_id: &[u8; 32],
+    content: &str,
+) -> Result<Opened, OpenError> {
     let seal_json = decrypt(stream.conversation(), content)?;
     open_seal(stream, wallet_id, seal_json.as_bytes())
 }
@@ -100,7 +113,7 @@ pub fn open_minted_wrap(
 ) -> Result<Opened, OpenError> {
     let json = core::str::from_utf8(&minted.event).map_err(|_| OpenError::SealShape)?;
     let content = field(json, "content").ok_or(OpenError::SealShape)?;
-    open_wrap(stream, wallet_id, &content)
+    open_wrap_quietly(stream, wallet_id, &content)
 }
 
 /// Authenticate a retained inner artifact before it is wrapped again.

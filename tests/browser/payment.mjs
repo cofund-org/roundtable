@@ -192,10 +192,11 @@ async function runScenario() {
       downloadPath: p.downloads,
     });
     await p.cmd("Page.addScriptToEvaluateOnNewDocument", { source: watch });
-    // The click-driven payment finds controls by their light-theme colours, so the page must
-    // not follow a computer that is set to dark.
+    // The click-driven payment reads labels off a screenshot, and the reader only finds a
+    // primary pill's label in the dark theme, where it is dark text on a light pill. Use that
+    // theme whatever the computer is set to.
     await p.cmd("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-color-scheme", value: "light" }],
+      features: [{ name: "prefers-color-scheme", value: "dark" }],
     });
     await p.cmd("Page.navigate", { url });
     await wait(p, /^Welcome/);

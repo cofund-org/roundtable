@@ -1138,7 +1138,6 @@ impl Member {
             &mut self.runtime,
         )?;
         self.meter.minted(MeterPlane::Table, minted.id);
-        crate::socket::observation::emit_prepared(&minted.id, None, payload);
         Ok(minted)
     }
 

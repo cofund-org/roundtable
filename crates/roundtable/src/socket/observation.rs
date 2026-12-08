@@ -126,6 +126,27 @@ pub struct ProtocolObservation {
     pub failures: Option<u32>,
     /// Successfully committed batch inputs, distinct from courier state changes.
     pub commit: Option<CommitObservation>,
+    /// What kind of table message an opened or prepared envelope carries: one of a closed
+    /// list of names, never any of its contents.
+    pub payload: Option<&'static str>,
+    /// The seat that wrote the message, counted from 1, where the payload itself names one.
+    pub author_seat: Option<u8>,
+    /// Size of a proposal's PSBT in bytes.
+    pub psbt_bytes: Option<usize>,
+    /// Size of a proposal's memo in bytes. Never its text.
+    pub memo_bytes: Option<usize>,
+    /// The proposal this one says it replaces.
+    pub replaces_txid: Option<String>,
+    /// How many declines a proposal update carries.
+    pub declines: Option<usize>,
+    /// How many signature groups an approval carries.
+    pub signature_groups: Option<usize>,
+    /// How many nonces an offer carries.
+    pub nonces: Option<usize>,
+    /// A manifest fragment's place in its object, counted from 1.
+    pub fragment_index: Option<u8>,
+    /// The whole size in bytes of the object a manifest fragment belongs to.
+    pub object_bytes: Option<u32>,
 }
 
 /// Bounded envelope facts only. Inbound fields are unverified relay claims.
@@ -157,6 +178,9 @@ pub struct RelayObservation {
     /// Opaque reference to the exact configured endpoint, with no credentials or route.
     /// Empty for local protocol observations that have no relay.
     pub relay: String,
+    /// The relay's host alone, for a person reading the log to tell relays apart. None for a
+    /// local observation, or an address that is not a plain host.
+    pub server: Option<String>,
     /// Observed transport action.
     pub action: RelayAction,
     /// Complete frame byte count, or zero for connection operations.
@@ -200,6 +224,7 @@ pub struct ObservationGuard {
 /// Observe transport work performed on the current thread until this guard drops.
 #[must_use]
 pub fn observe_with(observer: Arc<dyn RelayObserver>) -> ObservationGuard {
+    LOGGING.store(true, Ordering::Relaxed);
     ObservationGuard {
         previous: OBSERVER.with(|current| current.replace(Some(observer))),
         _thread_bound: PhantomData,
@@ -234,6 +259,7 @@ pub(super) fn emit_connection(
         if observer.enabled(action) {
             observer.observe(RelayObservation {
                 relay: crate::app::diagnostic::privacy::endpoint(relay),
+                server: crate::app::diagnostic::privacy::server_name(relay),
                 action,
                 bytes: 0,
                 message: None,
@@ -263,6 +289,7 @@ pub(super) fn emit(
             }
             observer.observe(RelayObservation {
                 relay: crate::app::diagnostic::privacy::endpoint(relay),
+                server: crate::app::diagnostic::privacy::server_name(relay),
                 action,
                 bytes: raw.map_or(0, <[u8]>::len),
                 message: raw.and_then(message_observation),
@@ -293,6 +320,10 @@ pub(super) fn emit_validation(
             } else {
                 RelayAction::MessageRejected
             };
+            if validation.is_ok() {
+                note_arrival(raw);
+            }
+
             if !observer.enabled(action) {
                 return;
             }
@@ -302,6 +333,7 @@ pub(super) fn emit_validation(
                 .and_then(|metadata| metadata.event_id.clone());
             observer.observe(RelayObservation {
                 relay: crate::app::diagnostic::privacy::endpoint(relay),
+                server: crate::app::diagnostic::privacy::server_name(relay),
                 connection_id,
                 action,
                 bytes: raw.len(),
@@ -332,6 +364,50 @@ pub(crate) fn emit_protocol(
     message: Option<&MessageObservation>,
     build: impl FnOnce() -> ProtocolObservation,
 ) {
+    tell_waiting();
+    emit_protocol_now(relay, connection_id, action, message, build);
+}
+
+/// A message received while no log was in reach has no line yet. Write those lines now that
+/// one is, before the line that brought us here, so the log still reads in order.
+fn tell_waiting() {
+    if current_observer().is_none() {
+        return;
+    }
+    let waiting: Vec<(String, String, ProtocolObservation)> = {
+        let Ok(mut recent) = RECENT.lock() else { return };
+        let mut waiting = Vec::new();
+        for index in 0..recent.len() {
+            if recent[index].origin != Origin::Received || recent[index].told {
+                continue;
+            }
+            let due = received_line_due(&recent, index);
+            let held = &mut recent[index];
+            held.told = true;
+            if due {
+                waiting.push((held.id.clone(), held.logical.clone(), held.facts.clone()));
+            }
+        }
+        waiting
+    };
+    for (id, logical, facts) in waiting {
+        emit_protocol_now("", None, RelayAction::EnvelopeAuthenticated, None, || {
+            ProtocolObservation {
+                event_id: Some(id),
+                subject_id: Some(logical),
+                ..facts
+            }
+        });
+    }
+}
+
+fn emit_protocol_now(
+    relay: &str,
+    connection_id: Option<u64>,
+    action: RelayAction,
+    message: Option<&MessageObservation>,
+    build: impl FnOnce() -> ProtocolObservation,
+) {
     let observer = OBSERVER.with(|current| current.borrow().clone());
     if let Some(observer) = observer {
         let _ = catch_unwind(AssertUnwindSafe(|| {
@@ -346,15 +422,27 @@ pub(crate) fn emit_protocol(
                 } else {
                     crate::app::diagnostic::privacy::endpoint(relay)
                 },
+                server: crate::app::diagnostic::privacy::server_name(relay),
                 action,
                 bytes: 0,
                 message: message.cloned(),
                 failure: None,
                 connection_id,
-                protocol: Some(build()),
+                protocol: Some(named(build())),
             });
         }));
     }
+}
+
+/// A line about an event that does not say what message the event carries, such as a relay's
+/// answer to one this device sent, is given the kind noted when the message was built or opened.
+fn named(mut protocol: ProtocolObservation) -> ProtocolObservation {
+    if protocol.payload.is_none() {
+        if let (Some(id), Ok(recent)) = (protocol.event_id.as_ref(), RECENT.lock()) {
+            protocol.payload = recent.iter().find(|held| held.id == *id).and_then(|held| held.facts.payload);
+        }
+    }
+    protocol
 }
 
 /// Emit only bounded public identities. Decoding is diagnostic-only, lazy, and
@@ -364,61 +452,532 @@ pub(crate) fn emit_authenticated(
     logical_id: &[u8; 32],
     payload: &crate::envelope::payload::Payload,
 ) {
-    emit_protocol("", None, RelayAction::EnvelopeAuthenticated, None, || {
-        let (txid, signing_session_id) = authenticated_subject(payload);
-        ProtocolObservation {
-            event_id: Some(super::event::lower_hex(event_id)),
-            subject_id: Some(super::event::lower_hex(logical_id)),
-            txid,
-            signing_session_id,
-            ..Default::default()
+    remember(event_id, logical_id, payload, Origin::Received);
+    // One line a message: the first place to open it tells the log, and the others find it told.
+    match claim_opened(event_id) {
+        Opening::Received => {
+            emit_protocol("", None, RelayAction::EnvelopeAuthenticated, None, || {
+                ProtocolObservation {
+                    event_id: Some(super::event::lower_hex(event_id)),
+                    subject_id: Some(super::event::lower_hex(logical_id)),
+                    ..payload_facts(payload)
+                }
+            });
         }
-    });
+        // This device's own envelope, read back from a relay or from its own store before
+        // anything had told the log it was sent. It was sent, so that is the line it gets.
+        Opening::Sent { passed_on, again, facts } => {
+            emit_protocol("", None, RelayAction::EnvelopePrepared, None, || {
+                ProtocolObservation {
+                    event_id: Some(super::event::lower_hex(event_id)),
+                    subject_id: passed_on.then(|| super::event::lower_hex(logical_id)),
+                    reason: Some(sent_reason(again).into()),
+                    ..facts
+                }
+            });
+        }
+        Opening::Told => {}
+    }
 }
 
+/// A message this device wrote and put in an envelope. `seal` is the signed message inside,
+/// whose identifier is how the message is known in whatever envelope it later travels.
+pub(crate) fn emit_built(
+    event_id: &[u8; 32],
+    seal: &[u8],
+    payload: &crate::envelope::payload::Payload,
+) {
+    let logical = seal_identity(seal);
+    prepared(event_id, logical.as_ref().unwrap_or(event_id), Origin::Built, None, payload);
+}
+
+/// A message sent in a new envelope: with `logical_id`, one that already exists (a member's
+/// own or another's) being sent on again.
 pub(crate) fn emit_prepared(
     event_id: &[u8; 32],
     logical_id: Option<&[u8; 32]>,
     payload: &crate::envelope::payload::Payload,
 ) {
+    match logical_id {
+        Some(logical) => prepared(event_id, logical, Origin::PassedOn, Some(logical), payload),
+        None => prepared(event_id, event_id, Origin::Built, None, payload),
+    }
+}
+
+fn prepared(
+    event_id: &[u8; 32],
+    logical_id: &[u8; 32],
+    origin: Origin,
+    subject: Option<&[u8; 32]>,
+    payload: &crate::envelope::payload::Payload,
+) {
+    remember(event_id, logical_id, payload, origin);
+    if !claim_line(event_id) {
+        return;
+    }
+    let again = noted_facts(event_id).is_some_and(|noted| noted.again);
     emit_protocol("", None, RelayAction::EnvelopePrepared, None, || {
-        let (txid, signing_session_id) = authenticated_subject(payload);
         ProtocolObservation {
             event_id: Some(super::event::lower_hex(event_id)),
-            subject_id: logical_id.map(|id| super::event::lower_hex(id)),
-            txid,
-            signing_session_id,
-            reason: Some("local_envelope_prepared".into()),
-            ..Default::default()
+            subject_id: subject.map(|id| super::event::lower_hex(id)),
+            reason: Some(sent_reason(again).into()),
+            ..payload_facts(payload)
         }
     });
 }
 
-fn authenticated_subject(
-    payload: &crate::envelope::payload::Payload,
-) -> (Option<String>, Option<String>) {
+/// Why a sent line was written: a message going out for the first time, or one that has
+/// already gone out or come in under another envelope.
+fn sent_reason(again: bool) -> &'static str {
+    if again {
+        "envelope_sent_again"
+    } else {
+        "local_envelope_prepared"
+    }
+}
+
+/// The courier has queued an event to send. A message built while a person's command ran had
+/// no log to tell at that moment, so its line is written here, with the kind and facts noted
+/// when it was built. A message whose line is already written is not told twice.
+pub(crate) fn emit_queued(event_id: &[u8; 32], build: impl FnOnce() -> ProtocolObservation) {
+    if !claim_line(event_id) {
+        return;
+    }
+    let noted = noted_facts(event_id);
+    emit_protocol("", None, RelayAction::EnvelopePrepared, None, || {
+        let queued = build();
+        match noted {
+            Some(noted) => ProtocolObservation {
+                event_id: queued.event_id,
+                subject_id: queued.subject_id.or(noted.sent_on),
+                txid: queued.txid.or_else(|| noted.facts.txid.clone()),
+                reason: if noted.again { Some(sent_reason(true).into()) } else { queued.reason },
+                ..noted.facts
+            },
+            None => queued,
+        }
+    });
+}
+
+/// What a message is and the public facts about it: its kind, who wrote it where the payload
+/// says, and sizes and counts. Nothing of what it carries (no PSBT, memo text, signature or
+/// nonce) leaves this function.
+fn payload_facts(payload: &crate::envelope::payload::Payload) -> ProtocolObservation {
     use crate::envelope::payload::Payload;
-    use crate::motion::sign_protocol::{Approval, Fragment};
+    use crate::motion::sign_protocol::{decode_offer, Approval, Fragment};
     use bitcoin::hashes::Hash as _;
-    let (txid, session) = match payload {
+    let mut facts = ProtocolObservation::default();
+    let txid = match payload {
         Payload::FixedSigning {
             unsigned_txid,
             body,
             ..
         } => {
-            let session = Approval::decode(body)
-                .ok()
-                .map(|a| a.manifest)
-                .or_else(|| Fragment::decode(body).ok().map(|f| f.object));
-            (
-                (*unsigned_txid != bitcoin::Txid::all_zeros()).then_some(unsigned_txid),
-                session.map(|id| super::event::lower_hex(&id)),
-            )
+            // A signing body opens with its format version and then its kind.
+            facts.payload = Some(match body.get(1) {
+                Some(1) => "approval",
+                Some(2) => "manifest_fragment",
+                Some(3) => "nonce_offer",
+                Some(7) => "checkpoint",
+                _ => "signing",
+            });
+            if let Ok(approval) = Approval::decode(body) {
+                facts.signing_session_id = Some(super::event::lower_hex(&approval.manifest));
+                facts.author_seat = Some(approval.author + 1);
+                facts.signature_groups = Some(approval.contributions.len());
+            } else if let Ok(fragment) = Fragment::decode(body) {
+                facts.signing_session_id = Some(super::event::lower_hex(&fragment.object));
+                facts.author_seat = Some(fragment.author + 1);
+                facts.fragment_index = Some(fragment.index + 1);
+                facts.object_bytes = Some(fragment.length);
+            } else if let Ok(offer) = decode_offer(body) {
+                facts.nonces = Some(offer.nonces.len());
+            }
+            (*unsigned_txid != bitcoin::Txid::all_zeros()).then_some(unsigned_txid)
         }
-        Payload::PsbtWithTerms { unsigned_txid, .. }
-        | Payload::ProposalLifecycle { unsigned_txid, .. } => (Some(unsigned_txid), None),
+        Payload::PsbtWithTerms {
+            unsigned_txid,
+            proposer_slot,
+            memo,
+            replaces,
+            psbt,
+            ..
+        } => {
+            facts.payload = Some("proposal");
+            facts.author_seat = Some(proposer_slot + 1);
+            facts.psbt_bytes = Some(psbt.len());
+            facts.memo_bytes = Some(memo.len());
+            facts.replaces_txid = replaces.as_ref().map(ToString::to_string);
+            Some(unsigned_txid)
+        }
+        Payload::ProposalLifecycle {
+            unsigned_txid,
+            declines,
+            ..
+        } => {
+            facts.payload = Some("proposal_update");
+            facts.declines = Some(declines.len());
+            Some(unsigned_txid)
+        }
     };
-    (txid.map(ToString::to_string), session)
+    facts.txid = txid.map(ToString::to_string);
+    facts
+}
+
+// The last messages built and opened, written out for a person reading the developer log to
+// look at one. Held in memory only, while a developer log is attached: never written to the
+// journal, never exported, and gone when the page reloads.
+const RECENT_MESSAGES: usize = 256;
+const RECENT_MESSAGE_BYTES: usize = 6 * 1024 * 1024;
+/// Where a held message came from.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    /// Written on this device.
+    Built,
+    /// An existing message this device put in a new envelope of its own and sent on.
+    PassedOn,
+    /// Opened from an envelope that was not made on this device.
+    Received,
+}
+struct Held {
+    /// Lower-case hexadecimal identifier of the relay event that carried the message.
+    id: String,
+    /// The message written out for reading.
+    text: String,
+    /// The identity of the signed message inside the event.
+    logical: String,
+    /// Its kind and public facts, for a line written after the message was built or opened.
+    facts: ProtocolObservation,
+    origin: Origin,
+    /// For an envelope made here: whether the message inside had already gone out or come in
+    /// under another envelope.
+    again: bool,
+    /// Whether the log has its line.
+    told: bool,
+}
+/// The identifiers of the messages this device has written lately.
+static AUTHORED: std::sync::Mutex<std::collections::VecDeque<String>> =
+    std::sync::Mutex::new(std::collections::VecDeque::new());
+
+/// Note a message this device has just written and signed.
+pub(crate) fn note_authored(logical_id: &[u8; 32]) {
+    if !LOGGING.load(Ordering::Relaxed) {
+        return;
+    }
+    let Ok(mut authored) = AUTHORED.lock() else { return };
+    authored.push_back(super::event::lower_hex(logical_id));
+    while authored.len() > RECENT_ARRIVALS {
+        authored.pop_front();
+    }
+}
+static RECENT: std::sync::Mutex<std::collections::VecDeque<Held>> =
+    std::sync::Mutex::new(std::collections::VecDeque::new());
+/// Whether a developer log has been attached in this process. Nothing is held before one is.
+static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Hold one message's contents and facts under the identifier of its relay event.
+fn remember(
+    event_id: &[u8; 32],
+    logical_id: &[u8; 32],
+    payload: &crate::envelope::payload::Payload,
+    origin: Origin,
+) {
+    if !LOGGING.load(Ordering::Relaxed) {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        let id = super::event::lower_hex(event_id);
+        let Ok(mut recent) = RECENT.lock() else { return };
+        if recent.iter().any(|held| held.id == id) {
+            return;
+        }
+        let logical = super::event::lower_hex(logical_id);
+        let again = origin != Origin::Received && recent.iter().any(|held| held.logical == logical);
+        recent.push_back(Held {
+            id,
+            text: contents(logical_id, payload).to_string(),
+            logical,
+            facts: payload_facts(payload),
+            origin,
+            again,
+            told: false,
+        });
+        let mut held: usize = recent.iter().map(|held| held.text.len()).sum();
+        while recent.len() > RECENT_MESSAGES || held > RECENT_MESSAGE_BYTES {
+            held -= recent.pop_front().map_or(0, |held| held.text.len());
+        }
+    }));
+}
+
+/// Whether a received message still wants a line. Members send each other's messages on again
+/// in new envelopes, so one message arrives in several relay events and is told once, the
+/// first time. A message written on this device is not news when another member sends it back.
+fn received_line_due(recent: &std::collections::VecDeque<Held>, index: usize) -> bool {
+    let held = &recent[index];
+    if AUTHORED.lock().is_ok_and(|authored| authored.contains(&held.logical)) {
+        return false;
+    }
+    !recent.iter().enumerate().any(|(other_index, other)| {
+        other_index != index
+            && other.logical == held.logical
+            && (other.origin == Origin::Built || (other.origin == Origin::Received && other.told))
+    })
+}
+
+/// What the log is still owed for an envelope that has just been opened.
+enum Opening {
+    /// A line saying the message was received.
+    Received,
+    /// A line saying the message was sent: the envelope is this device's own.
+    Sent { passed_on: bool, again: bool, facts: ProtocolObservation },
+    /// Nothing: its line is written, or it repeats a message already told, or no log is in
+    /// reach and the line waits for one.
+    Told,
+}
+
+fn claim_opened(event_id: &[u8; 32]) -> Opening {
+    if current_observer().is_none() {
+        return Opening::Told;
+    }
+    let id = super::event::lower_hex(event_id);
+    let Ok(mut recent) = RECENT.lock() else { return Opening::Received };
+    // Not held: nothing to compare with.
+    let Some(index) = recent.iter().position(|held| held.id == id) else { return Opening::Received };
+    if recent[index].told {
+        return Opening::Told;
+    }
+    let due = recent[index].origin != Origin::Received || received_line_due(&recent, index);
+    let held = &mut recent[index];
+    held.told = true;
+    match held.origin {
+        Origin::Received if due => Opening::Received,
+        Origin::Received => Opening::Told,
+        Origin::Built => Opening::Sent { passed_on: false, again: held.again, facts: held.facts.clone() },
+        Origin::PassedOn => Opening::Sent { passed_on: true, again: held.again, facts: held.facts.clone() },
+    }
+}
+
+/// Whether the line for an envelope made on this device is still to be written, marking it
+/// written. False with no log to write to, so that a later place can still write it.
+fn claim_line(event_id: &[u8; 32]) -> bool {
+    if current_observer().is_none() {
+        return false;
+    }
+    let id = super::event::lower_hex(event_id);
+    let Ok(mut recent) = RECENT.lock() else { return true };
+    match recent.iter_mut().find(|held| held.id == id) {
+        Some(held) if held.told => false,
+        Some(held) => {
+            held.told = true;
+            true
+        }
+        // Not a message built or opened in this session: nothing to compare with.
+        None => true,
+    }
+}
+
+/// What was noted when an envelope was made here.
+struct Noted {
+    facts: ProtocolObservation,
+    /// The message inside, for an existing message put in a new envelope.
+    sent_on: Option<String>,
+    again: bool,
+}
+
+fn noted_facts(event_id: &[u8; 32]) -> Option<Noted> {
+    let id = super::event::lower_hex(event_id);
+    let recent = RECENT.lock().ok()?;
+    recent.iter().find(|held| held.id == id).map(|held| Noted {
+        facts: held.facts.clone(),
+        sent_on: (held.origin == Origin::PassedOn).then(|| held.logical.clone()),
+        again: held.again,
+    })
+}
+
+/// The decrypted contents of the message a relay event carried, as JSON, if still held.
+pub fn recent_message(event_id: &str) -> Option<String> {
+    let wanted = event_id.to_ascii_lowercase();
+    let recent = RECENT.lock().ok()?;
+    recent.iter().find(|held| held.id == wanted).map(|held| held.text.clone())
+}
+
+// Which relay event carried which encrypted content, for the events that arrived lately. A wrap
+// is opened from its content alone, so this is how the log names the event a message came in.
+const RECENT_ARRIVALS: usize = 512;
+type Arrivals = std::collections::VecDeque<([u8; 32], [u8; 32])>;
+static ARRIVALS: std::sync::Mutex<Arrivals> = std::sync::Mutex::new(Arrivals::new());
+
+fn content_digest(content: &str) -> [u8; 32] {
+    use bitcoin::hashes::{sha256, Hash as _};
+    sha256::Hash::hash(content.as_bytes()).to_byte_array()
+}
+
+/// Note the identifier and content of an event in a received `["EVENT", subscription, {...}]`.
+fn note_arrival(raw: &[u8]) {
+    if raw.len() > MAX_OBSERVED_FRAME_BYTES {
+        return;
+    }
+    let Ok(Value::Array(values)) = serde_json::from_slice::<Value>(raw) else { return };
+    if values.first().and_then(Value::as_str) != Some("EVENT") {
+        return;
+    }
+    let Some(event) = values.get(2) else { return };
+    let (Some(id), Some(content)) = (
+        event.get("id").and_then(Value::as_str).and_then(identifier),
+        event.get("content").and_then(Value::as_str),
+    ) else {
+        return;
+    };
+    note_event(&id, content);
+}
+
+/// Note which event carries this content, for a place that has the event in hand and is about
+/// to open it. The first event seen with a content keeps it.
+pub(crate) fn note_event(id: &[u8; 32], content: &str) {
+    if !LOGGING.load(Ordering::Relaxed) {
+        return;
+    }
+    let Ok(mut arrivals) = ARRIVALS.lock() else { return };
+    let digest = content_digest(content);
+    if arrivals.iter().any(|(held, _)| *held == digest) {
+        return;
+    }
+    arrivals.push_back((digest, *id));
+    while arrivals.len() > RECENT_ARRIVALS {
+        arrivals.pop_front();
+    }
+}
+
+/// A 32-byte identifier from its 64 hexadecimal characters.
+fn identifier(text: &str) -> Option<[u8; 32]> {
+    if text.len() != 64 || !text.is_ascii() {
+        return None;
+    }
+    let mut bytes = [0u8; 32];
+    for (index, pair) in text.as_bytes().chunks(2).enumerate() {
+        bytes[index] = u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok()?;
+    }
+    Some(bytes)
+}
+
+/// The identifier of a signed message, read from the message itself. Only while a log exists.
+fn seal_identity(seal: &[u8]) -> Option<[u8; 32]> {
+    if !LOGGING.load(Ordering::Relaxed) {
+        return None;
+    }
+    let value = serde_json::from_slice::<Value>(seal).ok()?;
+    identifier(value.get("id")?.as_str()?)
+}
+
+/// Tell the developer log of a message opened from a relay event's content. The first opening
+/// is the one told. A message this device sent, coming back from a relay, was told when it was
+/// built and is not told again.
+pub(crate) fn emit_opened(content: &str, opened: &crate::envelope::open::Opened) {
+    if !LOGGING.load(Ordering::Relaxed) {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        let digest = content_digest(content);
+        let arrived = ARRIVALS
+            .lock()
+            .ok()
+            .and_then(|arrivals| arrivals.iter().find(|(held, _)| *held == digest).map(|(_, id)| *id));
+        // An event read back from this device's own store did not arrive in this session:
+        // it is known by the identity of the signed message inside it.
+        let event_id = arrived.unwrap_or(opened.logical_id);
+        emit_authenticated(&event_id, &opened.logical_id, &opened.payload);
+    }));
+}
+
+/// A message written out in full for reading: every field it carries, binary ones in
+/// hexadecimal and a PSBT in base64 as wallets exchange it.
+fn contents(logical_id: &[u8; 32], payload: &crate::envelope::payload::Payload) -> Value {
+    use crate::envelope::payload::Payload;
+    use crate::motion::sign_protocol::{decode_offer, Approval, Fragment};
+    use bitcoin::base64::engine::general_purpose::STANDARD;
+    use bitcoin::base64::Engine as _;
+    let hex = super::event::lower_hex;
+    let mut message = match payload {
+        Payload::PsbtWithTerms {
+            wallet_id,
+            unsigned_txid,
+            proposer_slot,
+            memo,
+            replaces,
+            psbt,
+            origin_stamp,
+        } => serde_json::json!({
+            "message": "proposal",
+            "wallet_id": hex(wallet_id),
+            "txid": unsigned_txid.to_string(),
+            "proposer_seat": proposer_slot + 1,
+            "memo": memo,
+            "replaces": replaces.as_ref().map(ToString::to_string),
+            "psbt": STANDARD.encode(psbt),
+            "origin_stamp": hex(origin_stamp),
+        }),
+        Payload::ProposalLifecycle {
+            wallet_id,
+            unsigned_txid,
+            origin_stamp,
+            declines,
+        } => serde_json::json!({
+            "message": "proposal_update",
+            "wallet_id": hex(wallet_id),
+            "txid": unsigned_txid.to_string(),
+            "origin_stamp": origin_stamp.as_deref().map(hex),
+            "declines": declines.iter().map(|decline| hex(decline)).collect::<Vec<_>>(),
+        }),
+        Payload::FixedSigning {
+            wallet_id,
+            unsigned_txid,
+            body,
+        } => {
+            let mut signing = if let Ok(approval) = Approval::decode(body) {
+                serde_json::json!({
+                    "message": "approval",
+                    "manifest": hex(&approval.manifest),
+                    "author_seat": approval.author + 1,
+                    "contributions": approval.contributions.iter().map(|contribution| serde_json::json!({
+                        "group": contribution.group,
+                        "partial_signatures": contribution.partials.iter().map(|partial| hex(partial)).collect::<Vec<_>>(),
+                    })).collect::<Vec<_>>(),
+                })
+            } else if let Ok(fragment) = Fragment::decode(body) {
+                serde_json::json!({
+                    "message": "manifest_fragment",
+                    "author_seat": fragment.author + 1,
+                    "object": hex(&fragment.object),
+                    "object_bytes": fragment.length,
+                    "part": fragment.index + 1,
+                    "bytes": hex(&fragment.bytes),
+                })
+            } else if let Ok(offer) = decode_offer(body) {
+                serde_json::json!({
+                    "message": "nonce_offer",
+                    "descriptor": serde_json::to_value(&offer.descriptor).unwrap_or(Value::Null),
+                    "nonces": offer.nonces.iter().map(|nonce| hex(nonce)).collect::<Vec<_>>(),
+                    "signature": hex(&offer.signature),
+                })
+            } else {
+                // A kind this view has no layout for: its bytes as they are.
+                serde_json::json!({
+                    "message": if body.get(1) == Some(&7) { "checkpoint" } else { "signing" },
+                    "body": hex(body),
+                })
+            };
+            signing["wallet_id"] = Value::String(hex(wallet_id));
+            signing["txid"] = if *unsigned_txid == <bitcoin::Txid as bitcoin::hashes::Hash>::all_zeros() {
+                Value::Null
+            } else {
+                Value::String(unsigned_txid.to_string())
+            };
+            signing
+        }
+    };
+    // The identity of the signed message inside the envelope, the same however often it is re-sent.
+    message["message_id"] = Value::String(hex(logical_id));
+    message
 }
 
 /// Capture bounded ACK explanation for a later owner event even with wire TRACE off.
@@ -546,6 +1105,13 @@ mod tests {
     use super::*;
     use std::sync::Mutex;
 
+    /// The held messages are one store for the process, and a line left waiting goes to
+    /// whichever log comes into reach next. Tests take turns so each sees only its own.
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    fn alone() -> std::sync::MutexGuard<'static, ()> {
+        ONE_AT_A_TIME.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     #[derive(Default)]
     struct Records(Mutex<Vec<RelayObservation>>);
     impl RelayObserver for Records {
@@ -556,6 +1122,7 @@ mod tests {
 
     #[test]
     fn authenticated_subjects_correlate_fixed_sessions_without_exporting_contents() {
+        let _alone = alone();
         use crate::envelope::payload::Payload;
         use crate::motion::sign_protocol::{Approval, Contribution};
         use bitcoin::hashes::Hash as _;
@@ -593,11 +1160,326 @@ mod tests {
             unsigned_txid: bitcoin::Txid::all_zeros(),
             body: vec![1, 3],
         };
-        assert_eq!(authenticated_subject(&global), (None, None));
+        let facts = payload_facts(&global);
+        assert_eq!((facts.txid, facts.signing_session_id), (None, None));
+        assert_eq!(facts.payload, Some("nonce_offer"));
+    }
+
+    #[test]
+    fn a_message_is_named_and_sized_without_its_contents() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use crate::motion::sign_protocol::{Approval, Contribution};
+        use bitcoin::hashes::Hash as _;
+        let txid = bitcoin::Txid::from_byte_array([0x13; 32]);
+        let proposal = payload_facts(&Payload::PsbtWithTerms {
+            wallet_id: [1; 32],
+            unsigned_txid: txid,
+            proposer_slot: 1,
+            memo: "rent for March".into(),
+            replaces: None,
+            psbt: vec![0x70; 412],
+            origin_stamp: vec![9; 40],
+        });
+        assert_eq!(proposal.payload, Some("proposal"));
+        assert_eq!(proposal.author_seat, Some(2));
+        assert_eq!(proposal.psbt_bytes, Some(412));
+        assert_eq!(proposal.memo_bytes, Some(14));
+        assert_eq!(proposal.txid, Some(txid.to_string()));
+        assert!(!format!("{proposal:?}").contains("rent"));
+
+        let approval = payload_facts(&Payload::FixedSigning {
+            wallet_id: [1; 32],
+            unsigned_txid: txid,
+            body: Approval {
+                manifest: [0x36; 32],
+                author: 0,
+                contributions: vec![Contribution {
+                    group: 3,
+                    partials: vec![[0x38; 32]],
+                }],
+            }
+            .encode()
+            .unwrap(),
+        });
+        assert_eq!(approval.payload, Some("approval"));
+        assert_eq!(approval.author_seat, Some(1));
+        assert_eq!(approval.signature_groups, Some(1));
+        assert!(!format!("{approval:?}").contains(&"38".repeat(32)));
+
+        let update = payload_facts(&Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: txid,
+            origin_stamp: None,
+            declines: vec![vec![1, 2, 3], vec![4]],
+        });
+        assert_eq!(update.payload, Some("proposal_update"));
+        assert_eq!(update.declines, Some(2));
+    }
+
+    #[test]
+    fn a_messages_contents_are_held_in_memory_and_stay_out_of_its_record() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let proposal = Payload::PsbtWithTerms {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x13; 32]),
+            proposer_slot: 1,
+            memo: "rent for March".into(),
+            replaces: None,
+            psbt: vec![0x70; 6],
+            origin_stamp: vec![9; 2],
+        };
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        let seen = [0xd1; 32];
+        emit_authenticated(&seen, &[0xd2; 32], &proposal);
+        let held: Value = serde_json::from_str(&recent_message(&"D1".repeat(32)).unwrap()).unwrap();
+        assert_eq!(held["message"], "proposal");
+        assert_eq!(held["proposer_seat"], 2);
+        assert_eq!(held["memo"], "rent for March");
+        assert_eq!(held["psbt"], "cHBwcHBw");
+        assert_eq!(held["message_id"], "d2".repeat(32));
+        // The journal's record of the same message carries none of that, and there is one of it
+        // however many places open the message and however many envelopes it arrives in.
+        emit_authenticated(&seen, &[0xd2; 32], &proposal);
+        emit_authenticated(&[0xd3; 32], &[0xd2; 32], &proposal);
+        assert!(recent_message(&"d3".repeat(32)).is_some());
+        // Counted by this message's own identity: the store is one for the process, so a line
+        // another test left waiting can arrive here too.
+        let ours: Vec<_> = records
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|line| line.protocol.as_ref().and_then(|p| p.subject_id.clone()) == Some("d2".repeat(32)))
+            .cloned()
+            .collect();
+        let record = format!("{ours:?}");
+        assert_eq!(ours.len(), 1);
+        assert!(!record.contains("rent") && !record.contains("cHBwcHBw"));
+
+        for n in 0..RECENT_MESSAGES as u32 {
+            let mut id = [0xe0; 32];
+            id[..4].copy_from_slice(&n.to_be_bytes());
+            emit_prepared(&id, None, &proposal);
+        }
+        assert_eq!(recent_message(&"d1".repeat(32)), None, "the oldest message has been let go");
+    }
+
+    #[test]
+    fn a_message_received_with_no_log_in_reach_gets_its_line_when_one_is() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let update = Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x15; 32]),
+            origin_stamp: None,
+            declines: vec![],
+        };
+        drop(observe_with(Arc::new(Records::default())));
+        let id = [0xa7; 32];
+        emit_authenticated(&id, &[0xa8; 32], &update);
+        // The same message again, sent on by another member in an envelope of its own.
+        emit_authenticated(&[0xa9; 32], &[0xa8; 32], &update);
+
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        // Any later line brings the waiting one with it, first.
+        emit_protocol("", None, RelayAction::DeliveryBatchCommitted, None, ProtocolObservation::default);
+        emit_protocol("", None, RelayAction::DeliveryBatchCommitted, None, ProtocolObservation::default);
+        let told = records.0.lock().unwrap().clone();
+        let ours: Vec<_> = told.iter().filter(|line| {
+            line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("a7".repeat(32))
+        }).collect();
+        assert_eq!(ours.len(), 1);
+        assert!(!told.iter().any(|line| line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("a9".repeat(32))));
+        assert_eq!(ours[0].action, RelayAction::EnvelopeAuthenticated);
+        assert_eq!(ours[0].protocol.as_ref().unwrap().payload, Some("proposal_update"));
+        assert_eq!(ours[0].protocol.as_ref().unwrap().subject_id, Some("a8".repeat(32)));
+        let first_other = told.iter().position(|line| line.action == RelayAction::DeliveryBatchCommitted).unwrap();
+        let waiting = told.iter().position(|line| line.action == RelayAction::EnvelopeAuthenticated
+            && line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("a7".repeat(32))).unwrap();
+        assert!(waiting < first_other);
+    }
+
+    #[test]
+    fn a_message_that_arrives_in_two_envelopes_with_the_log_in_reach_is_told_once() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let update = Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x16; 32]),
+            origin_stamp: None,
+            declines: vec![],
+        };
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        // First known only by its own identity, then by the envelope another member sent it in.
+        emit_authenticated(&[0xb8; 32], &[0xb8; 32], &update);
+        emit_authenticated(&[0xb9; 32], &[0xb8; 32], &update);
+        let told = records.0.lock().unwrap().clone();
+        let ours: Vec<_> = told
+            .iter()
+            .filter(|line| line.protocol.as_ref().and_then(|p| p.subject_id.clone()) == Some("b8".repeat(32)))
+            .collect();
+        assert_eq!(ours.len(), 1);
+    }
+
+    #[test]
+    fn this_devices_own_envelope_coming_back_is_a_sent_line_and_never_a_received_one() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let update = Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x17; 32]),
+            origin_stamp: None,
+            declines: vec![],
+        };
+        // Another member's message, read from this device's store and then sent on in an
+        // envelope of its own, all while a command ran with no log in reach.
+        drop(observe_with(Arc::new(Records::default())));
+        emit_authenticated(&[0xc1; 32], &[0xc1; 32], &update);
+        emit_prepared(&[0xc2; 32], Some(&[0xc1; 32]), &update);
+
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        // The relay hands the envelope back.
+        emit_authenticated(&[0xc2; 32], &[0xc1; 32], &update);
+        emit_authenticated(&[0xc2; 32], &[0xc1; 32], &update);
+        let told = records.0.lock().unwrap().clone();
+        let lines: Vec<_> = told
+            .iter()
+            .filter_map(|line| {
+                let protocol = line.protocol.as_ref()?;
+                let id = protocol.event_id.clone()?;
+                (id == "c1".repeat(32) || id == "c2".repeat(32)).then(|| (line.action, id))
+            })
+            .collect();
+        assert_eq!(
+            lines,
+            vec![
+                (RelayAction::EnvelopeAuthenticated, "c1".repeat(32)),
+                (RelayAction::EnvelopePrepared, "c2".repeat(32)),
+            ],
+            "received once, then sent on once"
+        );
+        let sent_on = told.iter().find(|line| line.action == RelayAction::EnvelopePrepared
+            && line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("c2".repeat(32))).unwrap();
+        assert_eq!(sent_on.protocol.as_ref().unwrap().reason.as_deref(), Some("envelope_sent_again"));
+
+        // A message going out for the first time, in an envelope made from its retained
+        // signed form, is not one sent again.
+        emit_prepared(&[0xca; 32], Some(&[0xcb; 32]), &update);
+        let told = records.0.lock().unwrap().clone();
+        let first = told.iter().find(|line| line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("ca".repeat(32))).unwrap();
+        assert_eq!(first.protocol.as_ref().unwrap().reason.as_deref(), Some("local_envelope_prepared"));
+    }
+
+    #[test]
+    fn a_message_written_here_is_not_news_when_another_member_sends_it_back() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let update = Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x18; 32]),
+            origin_stamp: None,
+            declines: vec![],
+        };
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        let seal = format!(r#"{{"id":"{}","kind":13}}"#, "c5".repeat(32));
+        emit_built(&[0xc4; 32], seal.as_bytes(), &update);
+        // One written and signed here whose envelope the log never saw is known as well.
+        note_authored(&[0xcc; 32]);
+        emit_authenticated(&[0xcd; 32], &[0xcc; 32], &update);
+        // The same message in another member's envelope, and then read from this device's store.
+        emit_authenticated(&[0xc6; 32], &[0xc5; 32], &update);
+        emit_authenticated(&[0xc5; 32], &[0xc5; 32], &update);
+        // Any later line brings no waiting one with it either.
+        emit_protocol("", None, RelayAction::DeliveryBatchCommitted, None, ProtocolObservation::default);
+        let told = records.0.lock().unwrap().clone();
+        let lines: Vec<_> = told
+            .iter()
+            .filter_map(|line| {
+                let id = line.protocol.as_ref()?.event_id.clone()?;
+                ["c4", "c5", "c6", "cc", "cd"].iter().any(|byte| id == byte.repeat(32)).then(|| (line.action, id))
+            })
+            .collect();
+        assert_eq!(lines, vec![(RelayAction::EnvelopePrepared, "c4".repeat(32))]);
+        let held: Value = serde_json::from_str(&recent_message(&"c4".repeat(32)).unwrap()).unwrap();
+        assert_eq!(held["message_id"], "c5".repeat(32), "known by the identity of the message inside");
+    }
+
+    #[test]
+    fn a_relays_answer_about_a_message_built_here_says_what_the_message_is() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let update = Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x19; 32]),
+            origin_stamp: None,
+            declines: vec![],
+        };
+        // Built while a command ran, with no log in reach, and never told at the queue.
+        drop(observe_with(Arc::new(Records::default())));
+        emit_prepared(&[0xc8; 32], None, &update);
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        emit_protocol("", None, RelayAction::PublicationAckApplied, None, || ProtocolObservation {
+            event_id: Some("c8".repeat(32)),
+            ..Default::default()
+        });
+        let told = records.0.lock().unwrap().clone();
+        let answer = told.iter().find(|line| line.action == RelayAction::PublicationAckApplied
+            && line.protocol.as_ref().and_then(|p| p.event_id.clone()) == Some("c8".repeat(32))).unwrap();
+        assert_eq!(answer.protocol.as_ref().unwrap().payload, Some("proposal_update"));
+    }
+
+    #[test]
+    fn a_message_built_with_no_log_in_reach_is_named_when_it_is_queued() {
+        let _alone = alone();
+        use crate::envelope::payload::Payload;
+        use bitcoin::hashes::Hash as _;
+        let update = Payload::ProposalLifecycle {
+            wallet_id: [1; 32],
+            unsigned_txid: bitcoin::Txid::from_byte_array([0x14; 32]),
+            origin_stamp: None,
+            declines: vec![vec![1]],
+        };
+        // A log exists in this process, but none is in reach while the command builds the message.
+        drop(observe_with(Arc::new(Records::default())));
+        let id = [0xf7; 32];
+        emit_prepared(&id, None, &update);
+        assert!(recent_message(&"f7".repeat(32)).is_some());
+
+        let records = Arc::new(Records::default());
+        let _scope = observe_with(records.clone());
+        let queued = || ProtocolObservation {
+            event_id: Some("f7".repeat(32)),
+            reason: Some("durable_outbox_replay".into()),
+            ..Default::default()
+        };
+        emit_queued(&id, queued);
+        emit_queued(&id, queued);
+        let told = records.0.lock().unwrap().clone();
+        assert_eq!(told.len(), 1, "one line for the message");
+        let protocol = told[0].protocol.clone().unwrap();
+        assert_eq!(told[0].action, RelayAction::EnvelopePrepared);
+        assert_eq!(protocol.payload, Some("proposal_update"));
+        assert_eq!(protocol.declines, Some(1));
+        assert_eq!(protocol.txid, Some(bitcoin::Txid::from_byte_array([0x14; 32]).to_string()));
     }
 
     #[test]
     fn actual_refusal_prose_survives_without_changing_protocol_classification() {
+        let _alone = alone();
         let id = "ab".repeat(32);
         let raw = format!(r#"["OK","{id}",false,"some operator reason: retry later"]"#);
         let observation = message_observation(raw.as_bytes()).unwrap();
@@ -618,6 +1500,7 @@ mod tests {
 
     #[test]
     fn payloads_filters_and_auth_challenges_are_never_retained() {
+        let _alone = alone();
         let id = "12".repeat(32);
         for raw in [
             format!(
@@ -636,6 +1519,7 @@ mod tests {
 
     #[test]
     fn relay_text_is_bounded_unicode_and_controls_cannot_escape_the_row() {
+        let _alone = alone();
         let raw = serde_json::to_vec(&serde_json::json!([
             "NOTICE",
             format!("a\nb\u{1b}[31m\u{202e}{}", "雪".repeat(1_100))
@@ -658,6 +1542,7 @@ mod tests {
 
     #[test]
     fn capture_filter_skips_wire_projection_and_visible_escapes_are_distinct() {
+        let _alone = alone();
         struct Disabled;
         impl RelayObserver for Disabled {
             fn enabled(&self, _: RelayAction) -> bool {
@@ -691,6 +1576,7 @@ mod tests {
 
     #[test]
     fn nested_scopes_restore_and_do_not_capture_other_threads() {
+        let _alone = alone();
         let outer = Arc::new(Records::default());
         let inner = Arc::new(Records::default());
         {
@@ -712,6 +1598,7 @@ mod tests {
 
     #[test]
     fn a_panicking_or_reentrant_sink_cannot_change_the_transport_result() {
+        let _alone = alone();
         struct Panicking;
         impl RelayObserver for Panicking {
             fn observe(&self, _: RelayObservation) {
@@ -730,6 +1617,7 @@ mod tests {
     }
     #[test]
     fn relay_references_hide_credentials_without_truncating_distinct_routes() {
+        let _alone = alone();
         #[derive(Default)]
         struct Sink(std::sync::Mutex<Vec<String>>);
         impl RelayObserver for Sink {

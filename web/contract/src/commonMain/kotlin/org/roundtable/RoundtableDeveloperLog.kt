@@ -133,11 +133,24 @@ data class RoundtableOperationContext(val operationId: String, val parentOperati
     @Serializable data object Refresh : RoundtableDeveloperLogCommand
     @Serializable data object CopyVisible : RoundtableDeveloperLogCommand
     @Serializable data class CopyEntry(val key: String) : RoundtableDeveloperLogCommand
+    /** The entry as the journal holds it, for pasting into a report. */
+    @Serializable data class CopyJson(val key: String) : RoundtableDeveloperLogCommand
+    /** Show what the table message behind a line said, decrypted; null puts it away. */
+    @Serializable data class RawEvent(val key: String?) : RoundtableDeveloperLogCommand
+    @Serializable data object CopyRawEvent : RoundtableDeveloperLogCommand
 }
+
+/**
+ * One table message a person asked to see. [json] is what it said, decrypted, or null when it
+ * is no longer held. A message's contents include what the journal never records (a proposal's
+ * PSBT and memo, signatures, nonces), so they are kept in memory for the current session only
+ * and are never part of the journal or an export.
+ */
+@Serializable data class RoundtableDeveloperLogRawEvent(val key: String, val eventId: String, val json: String?)
 
 @Serializable data class RoundtableDeveloperLogUiState(
     val visible: Boolean = false,
-    val filter: RoundtableDeveloperLogQuery = RoundtableDeveloperLogQuery(),
+    val filter: RoundtableDeveloperLogQuery = DEFAULT_DEVELOPER_LOG_QUERY,
     val paused: Boolean = false,
     val entries: List<RoundtableDeveloperLogEntry> = emptyList(),
     val loading: Boolean = false,
@@ -160,6 +173,7 @@ data class RoundtableOperationContext(val operationId: String, val parentOperati
     val capturePending: Boolean = false,
     val exportPending: Boolean = false,
     val inspectedKey: String? = null,
+    val rawEvent: RoundtableDeveloperLogRawEvent? = null,
     val error: String? = null,
     val notice: String? = null,
     val generation: Long = 0,
@@ -169,8 +183,8 @@ data class RoundtableOperationContext(val operationId: String, val parentOperati
     /** Native history is the only search/filter authority. Never filter just the visible buffer. */
     fun reset(query: RoundtableDeveloperLogQuery = filter) = copy(visible = true, filter = query.withoutCursors(),
         entries = emptyList(), loading = false, initialized = false, latestSequence = 0u, nextBefore = null,
-        totalMatching = 0u, inspectedKey = null, error = null, notice = null, generation = generation + 1)
-    fun close() = copy(visible = false, loading = false, inspectedKey = null, generation = generation + 1)
+        totalMatching = 0u, inspectedKey = null, rawEvent = null, error = null, notice = null, generation = generation + 1)
+    fun close() = copy(visible = false, loading = false, inspectedKey = null, rawEvent = null, generation = generation + 1)
     fun request(older: Boolean = false): RoundtableDeveloperLogRequest? {
         if (!visible || loading || (older && nextBefore == null)) return null
         return RoundtableDeveloperLogRequest(generation,
@@ -197,6 +211,8 @@ data class RoundtableOperationContext(val operationId: String, val parentOperati
     }
 }
 const val MAX_VISIBLE_DEVELOPER_LOG_ENTRIES = 500
+/** What the log opens on: everything but verbose lines, which a person switches on when they want them. */
+val DEFAULT_DEVELOPER_LOG_QUERY = RoundtableDeveloperLogQuery(minimumLevel = RoundtableDeveloperLogLevel.INFO)
 data class RoundtableDeveloperLogRequest(val generation: Long, val query: RoundtableDeveloperLogQuery, val older: Boolean)
 
 /** Readable copies include all selected diagnostic fields; full retained exports come from native. */

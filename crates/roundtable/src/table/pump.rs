@@ -1845,11 +1845,8 @@ where
             if let Some(txid) = wrap.txid {
                 courier.observe_publication_txid(&wrap.event_id, txid);
             }
-            crate::socket::observation::emit_protocol(
-                "",
-                None,
-                crate::socket::observation::RelayAction::EnvelopePrepared,
-                None,
+            crate::socket::observation::emit_queued(
+                &wrap.event_id,
                 || crate::socket::observation::ProtocolObservation {
                     event_id: Some(crate::socket::event::lower_hex(&wrap.event_id)),
                     txid: wrap.txid.map(|txid| txid.to_string()),

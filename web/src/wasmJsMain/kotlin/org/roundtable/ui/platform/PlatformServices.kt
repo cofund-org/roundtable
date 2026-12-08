@@ -33,6 +33,17 @@ private fun isoUtc(epochMillis: Double): String = js("new Date(epochMillis).toIS
 /** As the desktop: "2026-11-22T11:42:07.531Z". */
 internal actual fun formatDeveloperLogDate(epochMillis: Long): String = isoUtc(epochMillis.toDouble())
 
+private fun localClock(epochMillis: Double): String =
+    js("(function () { const d = new Date(epochMillis); const p = (n, w) => String(n).padStart(w, '0'); return p(d.getHours(), 2) + ':' + p(d.getMinutes(), 2) + ':' + p(d.getSeconds(), 2) + '.' + p(d.getMilliseconds(), 3); })()")
+private fun localDay(epochMillis: Double): String =
+    js("new Date(epochMillis).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })")
+private fun utcOffset(): String =
+    js("(function () { const m = -new Date().getTimezoneOffset(); if (m === 0) return 'UTC'; const a = Math.abs(m); return 'UTC' + (m < 0 ? '\u2212' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''); })()")
+
+internal actual fun formatDeveloperLogClock(epochMillis: Long): String = localClock(epochMillis.toDouble())
+internal actual fun formatDeveloperLogDay(epochMillis: Long): String = localDay(epochMillis.toDouble())
+internal actual fun developerLogUtcOffset(): String = utcOffset()
+
 /** The same parts the desktop's `java.net.URI` reports; see [parsePortableRelayUrl]. */
 
 private fun storageRead(key: String): String? =

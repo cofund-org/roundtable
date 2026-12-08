@@ -80,8 +80,9 @@ async function press(page, dir, label, opts) {
   await click(page, x, y);
 }
 export async function preparePayment(page, directory, recipient, amountSats, until) {
-  // Locate the dark primary pill in the content column of the fixed desktop
-  // viewport. Its vertical position changes when a last-sync label appears.
+  // Locate the primary pill in the content column of the fixed desktop viewport: a solid run
+  // of the theme's ink, dark in the light theme and light in the dark one. Its vertical
+  // position changes when a last-sync label appears.
   const locateSend = async (png) => {
     const bitmap = await createImageBitmap(
       new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], {
@@ -93,22 +94,25 @@ export async function preparePayment(page, directory, recipient, amountSats, unt
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const rows = [];
-    for (let y = 250; y < 450; y++) {
-      let left = 0;
-      for (let x = 430; x < 630; x++) {
-        const i = (y * canvas.width + x) * 4;
-        const dark = data[i] < 50 && data[i + 1] < 50 && data[i + 2] < 50;
-        if (dark && !left) left = x;
-        if (!dark && left) {
-          if (x - left >= 94 && x - left <= 150)
-            rows.push({ x: (x + left) / 2, y });
-          left = 0;
+    const solid = (ink) => {
+      const rows = [];
+      for (let y = 250; y < 450; y++) {
+        let left = 0;
+        for (let x = 430; x < 630; x++) {
+          const i = (y * canvas.width + x) * 4;
+          const on = ink(data[i]) && ink(data[i + 1]) && ink(data[i + 2]);
+          if (on && !left) left = x;
+          if (!on && left) {
+            if (x - left >= 94 && x - left <= 150)
+              rows.push({ x: (x + left) / 2, y });
+            left = 0;
+          }
         }
       }
-    }
-    if (!rows.length) return null;
-    return { x: rows[0].x, y: (rows[0].y + rows.at(-1).y) / 2 };
+      // A pill is a band of such rows. A stray row or two is a rule or a glyph.
+      return rows.length >= 12 ? { x: rows[0].x, y: (rows[0].y + rows.at(-1).y) / 2 } : null;
+    };
+    return solid((v) => v < 50) ?? solid((v) => v > 225);
   };
   let button;
   for (let i = 0; i < 15 && !button; i++) {

@@ -41,6 +41,12 @@ impl super::Event {
         self.outcome = self.outcome.as_deref().and_then(policy::outcome);
         self.evidence = self.evidence.as_deref().and_then(policy::evidence);
         self.fields = policy::fields(&self.fields);
+        // A server's address is only ever an opaque reference. Its host is kept beside it, so
+        // a line can name the relay or Electrum server it is about. A record read back from
+        // the journal has no host in its context, and keeps the one in its fields.
+        if let Some(server) = self.context.server.take() {
+            self.fields["server"] = serde_json::Value::String(server);
+        }
         // Original prose is never made safe by escaping, truncation or keyword scans.
         self.message = self.event.clone();
         if let Some(reason) = self
