@@ -1,0 +1,8 @@
+#!/bin/sh
+# One field of the pin on a ref, or nothing where the pin has no such field.
+#   pinned-wallet <ref> <field>
+set -eu
+git show "$1:website/wallet-release.json" | node -e '
+  let text = ""; process.stdin.on("data", (part) => { text += part; }).on("end", () => {
+    const value = JSON.parse(text)[process.argv[1]]; if (typeof value === "string") console.log(value);
+  });' "$2"

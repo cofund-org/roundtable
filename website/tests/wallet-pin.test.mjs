@@ -54,6 +54,19 @@ test('the committed pin is in the form the script writes, so a new one changes o
   assert.match(pin.files['index.html'], /^[0-9a-f]{64}$/);
 });
 
+test('a pin made by CI says which commit the wallet was built from', (t) => {
+  const folder = wallet(t, { 'index.html': page('0123456789abcdef') });
+  const commit = 'b062b37'.padEnd(40, '0');
+  const pin = walletPin(folder, 'https://wallet.example', undefined, commit);
+  assert.equal(pin.source, commit);
+  assert.deepEqual(Object.keys(pin), ['build', 'source', 'deployment', 'publicBaseUrl', 'files']);
+  // A pin made by hand has no source, and CI then publishes rather than trust it.
+  assert.ok(!('source' in walletPin(folder, 'https://wallet.example')));
+  for (const bad of ['main', 'b062b37', '', commit.toUpperCase().replace(/0/g, 'A')]) {
+    assert.throws(() => walletPin(folder, 'https://wallet.example', undefined, bad), /full commit identifier/, bad);
+  }
+});
+
 test('a folder that is not a release build is not pinned', (t) => {
   // A development build's page says so in place of a build identifier.
   assert.throws(() => walletBuild(wallet(t, { 'index.html': page('development') })), /not a release build/);

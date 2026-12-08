@@ -1,11 +1,13 @@
 // Write the pin for a wallet build: which build the site serves, where its files are published,
 // and the hash of each file.
 //
-//   node scripts/pin-wallet.mjs <wallet folder> <deployment URL> [public base URL]
+//   node scripts/pin-wallet.mjs <wallet folder> <deployment URL> [public base URL] [--source=<commit>]
 //
 // The wallet folder is what scripts/build-web makes. The deployment URL is the address the host
 // gave that upload. The public base URL is where the packager downloads the files from; left
-// out, it is the build's own address, https://roundtable-wallet-<build>.vercel.app/.
+// out, it is the build's own address, https://roundtable-wallet-<build>.vercel.app/. The source
+// is the commit the wallet was built from, which CI records so that it can tell whether a later
+// commit changed the wallet (scripts/wallet-changed-since).
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -47,10 +49,12 @@ function address(name, value, folder) {
 }
 
 /** The pin for the wallet in `folder`, as the object website/wallet-release.json holds. */
-export function walletPin(folder, deployment, publicBaseUrl) {
+export function walletPin(folder, deployment, publicBaseUrl, source) {
   const build = walletBuild(folder);
+  if (source !== undefined && !/^[0-9a-f]{40}$/.test(source)) throw new Error(`The source must be a full commit identifier: ${source}`);
   return {
     build,
+    ...(source === undefined ? {} : { source }),
     deployment: address('deployment URL', deployment, false),
     publicBaseUrl: address('public base URL', publicBaseUrl ?? `https://roundtable-wallet-${build}.vercel.app/`, true),
     files: walletFiles(folder),
@@ -60,12 +64,14 @@ export function walletPin(folder, deployment, publicBaseUrl) {
 export const pinText = (pin) => JSON.stringify(pin, null, 2) + '\n';
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const [folder, deployment, publicBaseUrl] = process.argv.slice(2);
+  const given = process.argv.slice(2);
+  const source = given.find((word) => word.startsWith('--source='))?.slice('--source='.length);
+  const [folder, deployment, publicBaseUrl] = given.filter((word) => !word.startsWith('--'));
   if (!folder || !deployment) {
-    console.error('usage: node scripts/pin-wallet.mjs <wallet folder> <deployment URL> [public base URL]');
+    console.error('usage: node scripts/pin-wallet.mjs <wallet folder> <deployment URL> [public base URL] [--source=<commit>]');
     process.exit(2);
   }
-  const pin = walletPin(resolve(folder), deployment, publicBaseUrl);
+  const pin = walletPin(resolve(folder), deployment, publicBaseUrl, source);
   writeFileSync(fileURLToPath(new URL('../wallet-release.json', import.meta.url)), pinText(pin));
   console.log(`Pinned wallet build ${pin.build}: ${Object.keys(pin.files).length} files from ${pin.publicBaseUrl}`);
 }

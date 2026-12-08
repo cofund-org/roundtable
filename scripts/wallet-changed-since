@@ -1,0 +1,24 @@
+#!/bin/sh
+# Whether anything the wallet is built from differs between a commit and this checkout.
+#   wallet-changed-since <commit>
+# Exits 0 when it does, or when the commit is not given or not known here, so that the caller
+# builds and publishes rather than trusting a pin it cannot check. Exits 1 when the wallet's
+# sources are the same.
+#
+# What the wallet is not built from is named here: the documentation site, the documents, the
+# CI workflows, the test harnesses and this file's neighbours that only serve or test a build.
+# Anything else, including a new top-level folder, counts as the wallet's.
+set -eu
+root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
+cd "$root"
+commit=${1:-}
+[ -n "$commit" ] || { echo "no commit to compare with"; exit 0; }
+git cat-file -e "$commit^{commit}" 2>/dev/null || { echo "commit $commit is not in this checkout"; exit 0; }
+if git diff --quiet "$commit" HEAD -- . \
+  ':(exclude)website' ':(exclude)docs' ':(exclude).github' ':(exclude)tests' \
+  ':(exclude)README.md' ':(exclude)CONTRIBUTING.md' ':(exclude)SECURITY.md' \
+  ':(exclude)scripts/serve-web' ':(exclude)scripts/test-wallets' ':(exclude)scripts/wallet-changed-since'; then
+  echo "the wallet's sources are as they were at $commit"
+  exit 1
+fi
+echo "the wallet's sources changed since $commit"
