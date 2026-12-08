@@ -1,0 +1,209 @@
+/* How it works: the protocol walkthrough as one scrolling page, with linkable sections and steps.
+   Loaded after site.css, chrome.css and protocol-overview.css. The diagrams keep the styles in
+   protocol-overview.css; the rules that file scopes to the home page's #rt-protocol section are
+   restated here for this page's own scope. */
+
+#rt-website-concept .hiw {
+  /* The same surface and signal as the diagrams on the home page. */
+  --surface:light-dark(#ffffff,#080808);
+  --signal:light-dark(#5e43a8,#c3a8ff);
+  --hiw-header:88px;
+  --hiw-section-top:72px;
+  /* Where a section's kicker lands after a jump: just under the fixed header. */
+  --hiw-land:calc(var(--hiw-header) + 24px);
+  display:block;
+}
+#rt-website-concept .hiw [hidden] { display:none !important; }
+#rt-website-concept .hiw :is(.assistive,.sr-only) { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#rt-website-concept .hiw :focus-visible { outline:2px solid var(--signal); outline-offset:3px; }
+#rt-website-concept .hiw button { border:0; color:inherit; background:transparent; }
+#rt-website-concept .hiw button:disabled { opacity:.45; cursor:default; }
+#rt-website-concept :where(.hiw) p { margin:0; }
+
+/* Page head: kicker, heading with the Nostrich on its last line, one line of intro. */
+#rt-website-concept .hiw-head { padding-block:clamp(124px,17vh,164px) clamp(36px,5.5vh,56px); }
+#rt-website-concept .hiw-head .protocol-heading { --heading-size:clamp(38px,4.3vw,62px); margin:14px 0 clamp(16px,2.4vh,24px); }
+#rt-website-concept .hiw-head :is(h1, .hiw-title) { min-width:0; max-width:none; margin:0; font-size:var(--heading-size); font-weight:550; line-height:1.06; letter-spacing:-.05em; }
+#rt-website-concept .hiw-intro { max-width:54ch; color:var(--rt-muted); font-size:clamp(16px,1.25vw,18.5px); line-height:1.6; text-wrap:pretty; }
+
+/* The body: the rail beside the sections. */
+#rt-website-concept .hiw-body { display:grid; grid-template-columns:9rem minmax(0,1fr); column-gap:clamp(32px,4.4vw,72px); border-top:1px solid var(--rt-rule); }
+
+/* The rail. Its first line sits level with each section's kicker, before and after a jump. */
+#rt-website-concept .hiw-rail { position:sticky; top:calc(var(--hiw-land) - var(--hiw-section-top)); align-self:start; padding-top:var(--hiw-section-top); }
+#rt-website-concept .hiw-rail-title { margin:0 0 12px; font:12px/1.5 'JetBrains Mono',monospace; letter-spacing:1.2px; text-transform:uppercase; color:var(--rt-muted); }
+#rt-website-concept .hiw-rail ol { display:grid; gap:1px; margin:0; padding:0; list-style:none; }
+#rt-website-concept .hiw-rail a { position:relative; display:block; padding:6px 0; font-size:14px; line-height:1.4; color:var(--rt-muted); transition:color .15s; }
+#rt-website-concept .hiw-rail a::before { content:""; position:absolute; top:50%; left:-22px; width:13px; border-top:1.5px solid currentColor; opacity:0; transition:opacity .15s; }
+#rt-website-concept .hiw-rail a:hover { color:var(--rt-fg); }
+/* The section on screen: purple, with a short rule, like the header's current link. */
+#rt-website-concept .hiw-rail a[aria-current] { color:var(--rt-purple); }
+#rt-website-concept .hiw-rail a[aria-current]::before { opacity:1; }
+#rt-website-concept .hiw-rail a[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:0; --rt-cursor-rounding:8; }
+
+/* Sections. A jump to one lands its kicker just below the fixed header. */
+#rt-website-concept .hiw-section { padding-block:var(--hiw-section-top) clamp(64px,9vh,96px); scroll-margin-top:calc(var(--hiw-land) - var(--hiw-section-top)); }
+#rt-website-concept .hiw-section + .hiw-section { border-top:1px solid var(--rt-rule); }
+#rt-website-concept .hiw-section-head { margin-bottom:clamp(24px,3.6vh,40px); }
+/* The same size as the use-cases page's section headings, so a heading both pages share matches. */
+#rt-website-concept .hiw-section-head h2 { max-width:24ch; margin:12px 0 0; font-size:clamp(26px,2.8vw,40px); font-weight:550; line-height:1.12; letter-spacing:-.046em; text-wrap:balance; }
+/* The heading takes focus when "Next" moves on to its section; the move itself is the cue. */
+#rt-website-concept .hiw-section-head h2:focus { outline:none; }
+
+/* The walkthroughs: reading on the left, the diagram on the right. */
+#rt-website-concept .hiw .protocol-panel { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:clamp(28px,4.2vw,64px); margin-block:0; }
+#rt-website-concept .hiw .message-flow { grid-template-columns:minmax(0,.74fr) minmax(0,1.26fr); }
+#rt-website-concept .hiw .flow-reading > p, #rt-website-concept .hiw .message-copy p { font-size:clamp(15px,1.12vw,17px); }
+/* A step's title sits under its section's heading, at the size of the page's other h3s. */
+#rt-website-concept .hiw .flow-reading h3 { margin:0 0 10px; font-size:clamp(19px,1.5vw,22px); font-weight:600; line-height:1.25; letter-spacing:-.03em; }
+/* Each step can be reached by its own address. */
+#rt-website-concept .hiw .message-copy { scroll-margin-top:var(--hiw-land); }
+#rt-website-concept .hiw-step-link { margin-left:.3em; padding-inline:.1em; color:var(--rt-muted); font-size:.82em; font-weight:450; opacity:0; transition:opacity .15s,color .15s; }
+#rt-website-concept .hiw .message-copy:hover .hiw-step-link, #rt-website-concept .hiw-step-link:focus-visible { opacity:1; }
+#rt-website-concept .hiw-step-link:hover { color:var(--rt-purple); }
+#rt-website-concept .hiw-step-link[data-cursor] { --rt-cursor-pad-x:6; --rt-cursor-pad-y:0; --rt-cursor-rounding:8; }
+@media (hover:none) {
+  #rt-website-concept .hiw-step-link { opacity:.6; }
+}
+#rt-website-concept .hiw .flow-reading details { margin:18px 0 0; }
+#rt-website-concept .hiw summary[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:0; --rt-cursor-rounding:10; }
+/* Table, step 2: the ciphertext a relay stores, drawn as the same frosted bar as the posts in
+   the table's conversation below (transcript.css). */
+#rt-website-concept .hiw .tv-outer .ts-frost { display:inline-block; vertical-align:-3px; width:10.5em; height:15px; border-radius:4px; }
+#rt-website-concept .hiw .tv-outer .ts-frost > span { left:5px; font-size:11px; line-height:15px; }
+
+/* The diagrams fill their card, as on the home page. */
+#rt-website-concept .hiw .protocol-panel > figure { align-self:start; display:flex; flex-direction:column; min-block-size:27rem; }
+#rt-website-concept .hiw .protocol-panel > figure :is(.layers-drawing,.table-feed-drawing,.flow-steps) { flex:1; }
+#rt-website-concept .hiw .layers-drawing { min-height:0; }
+#rt-website-concept .hiw .flow-steps { display:flex; flex-direction:column; }
+#rt-website-concept .hiw .flow-steps .message-row { flex:1; }
+#rt-website-concept .hiw .message-row { display:block; position:relative; width:100%; min-height:59px; isolation:isolate; border-radius:9px; color:var(--rt-muted); }
+#rt-website-concept .hiw .message-row:hover { background:color-mix(in srgb,var(--rt-lavender) 55%,transparent); }
+#rt-website-concept .hiw .message-row[aria-pressed="true"] { color:var(--signal); font-weight:600; background:color-mix(in srgb,var(--rt-lavender) 80%,transparent); }
+#rt-website-concept .hiw .table-step { display:inline-flex; align-items:center; gap:6px; width:auto; min-height:30px; padding:4px 11px 4px 5px; border:1px solid var(--rt-rule); border-radius:999px; color:var(--rt-muted); font-size:12px; font-weight:550; }
+#rt-website-concept .hiw .table-step[aria-pressed="true"] { border-color:var(--signal); background:var(--rt-lavender); color:var(--signal); }
+#rt-website-concept .hiw .protocol-action { min-height:40px; padding:9px 17px; border:1px solid var(--rt-fg); border-radius:999px; color:var(--rt-bg); background:var(--rt-fg); font-size:14px; font-weight:550; }
+#rt-website-concept .hiw .protocol-action:hover { border-color:var(--signal); background:var(--signal); color:var(--surface); }
+#rt-website-concept .hiw [data-previous] { min-width:40px; min-height:40px; border:1px solid var(--rt-rule); border-radius:50%; }
+#rt-website-concept .hiw [data-previous][data-cursor] { --rt-cursor-rounding:999; }
+
+/* Embed it: what the embedding wallet keeps, what RoundTable handles, and where it stands.
+   The first two take the colours of the two layers in the drawing above. */
+#rt-website-concept .hiw-embed { margin-top:clamp(28px,4vh,44px); overflow:hidden; border:1px solid var(--rt-rule); border-radius:20px; background:var(--surface); }
+#rt-website-concept .hiw-embed > h3 { margin:0; padding:16px clamp(18px,2vw,24px) 15px; border-bottom:1px solid var(--rt-rule); font-size:clamp(19px,1.5vw,22px); font-weight:600; line-height:1.2; letter-spacing:-.03em; }
+#rt-website-concept .hiw-embed-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+#rt-website-concept .hiw-embed-column { padding:18px clamp(18px,2vw,24px) 22px; }
+#rt-website-concept .hiw-embed-column + .hiw-embed-column { border-left:1px solid var(--rt-rule); }
+#rt-website-concept .hiw-embed-column:nth-child(1) { background:var(--rt-panel); }
+#rt-website-concept .hiw-embed-column:nth-child(2) { background:var(--rt-lavender); }
+#rt-website-concept .hiw-embed h4 { display:flex; align-items:center; gap:8px; margin:0 0 12px; font:500 11px/1.4 'JetBrains Mono',monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--rt-fg); }
+#rt-website-concept .hiw-embed-column:nth-child(2) h4 { color:var(--signal); }
+#rt-website-concept .hiw-embed-mark { flex:none; width:7px; height:7px; border-radius:50%; background:currentColor; }
+#rt-website-concept .hiw-embed-mark--wallet { border-radius:2px; }
+#rt-website-concept .hiw-embed ul { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
+#rt-website-concept .hiw-embed li { position:relative; padding-left:13px; color:var(--rt-muted); font-size:14px; line-height:1.45; text-wrap:pretty; }
+#rt-website-concept .hiw-embed li::before { content:""; position:absolute; top:.62em; left:2px; width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.6; }
+#rt-website-concept .hiw-embed code { font:500 12.5px/1 'JetBrains Mono',monospace; color:var(--rt-fg); }
+
+/* Prose sections: the main explanation, and beside it what others have found. */
+#rt-website-concept .hiw-prose { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); align-items:start; gap:clamp(28px,4.2vw,64px); }
+#rt-website-concept .hiw-prose p { max-width:60ch; color:var(--rt-muted); font-size:clamp(15px,1.12vw,17px); line-height:1.6; text-wrap:pretty; }
+#rt-website-concept .hiw-prose p + p { margin-top:14px; }
+#rt-website-concept .hiw-prose .hiw-lead { color:var(--rt-fg); font-size:clamp(17px,1.35vw,19.5px); line-height:1.5; }
+#rt-website-concept .hiw-prose-side { padding-left:clamp(20px,2.4vw,32px); border-left:1px solid var(--rt-rule); }
+#rt-website-concept .hiw-prose a { color:var(--rt-fg); text-decoration:underline; text-decoration-thickness:1px; text-decoration-color:color-mix(in srgb,currentColor 35%,transparent); text-underline-offset:3px; }
+#rt-website-concept .hiw-prose a:hover { color:var(--rt-purple); text-decoration-color:currentColor; }
+#rt-website-concept .hiw-prose a[data-cursor] { --rt-cursor-pad-x:4; --rt-cursor-pad-y:2; --rt-cursor-rounding:6; }
+#rt-website-concept .hiw-prose details { margin:18px 0 0; }
+#rt-website-concept .hiw-prose summary { display:flex; align-items:center; gap:7px; width:max-content; max-width:100%; padding:7px 0; color:var(--rt-muted); font-size:13px; cursor:pointer; }
+#rt-website-concept .hiw-prose summary::-webkit-details-marker { display:none; }
+#rt-website-concept .hiw-prose summary::before { content:"+"; color:var(--rt-purple); font:16px monospace; }
+#rt-website-concept .hiw-prose details[open] summary::before { content:"−"; }
+#rt-website-concept .hiw-prose details p { padding-left:12px; border-left:2px solid var(--rt-rule); font-size:14px; }
+#rt-website-concept .hiw-prose details p + p { margin-top:10px; }
+
+/* A section's receipts: where to read more. */
+#rt-website-concept .hiw-links { display:flex; flex-wrap:wrap; gap:4px 32px; margin-top:clamp(20px,3vh,32px); font-size:14px; font-weight:550; }
+#rt-website-concept .hiw-links a { display:inline-flex; align-items:center; gap:8px; min-height:44px; }
+#rt-website-concept .hiw-links a span { display:inline-block; transition:transform .2s; }
+#rt-website-concept .hiw-links a:hover { color:var(--rt-purple); }
+#rt-website-concept .hiw-links a[href^="./protocol/"]:hover span { transform:translate(2px,-2px); }
+#rt-website-concept .hiw-links a[href^="./use-cases"]:hover span { transform:translateX(3px); }
+#rt-website-concept .hiw-links a[data-cursor] { --rt-cursor-pad-x:12; --rt-cursor-pad-y:0; --rt-cursor-rounding:999; }
+
+/* Recover: three numbered steps. */
+#rt-website-concept .hiw-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:0; padding:0; list-style:none; counter-reset:hiw-step; }
+#rt-website-concept .hiw-steps li { counter-increment:hiw-step; padding:18px 20px 22px; border:1px solid var(--rt-rule); border-radius:18px; background:var(--surface); }
+#rt-website-concept .hiw-steps li::before { content:counter(hiw-step,decimal-leading-zero) / ""; display:block; margin-bottom:20px; color:var(--rt-muted); font:500 12px/1 'JetBrains Mono',monospace; letter-spacing:.06em; }
+#rt-website-concept .hiw-steps h3 { margin:0 0 8px; font-size:18px; font-weight:600; line-height:1.3; letter-spacing:-.02em; }
+#rt-website-concept .hiw-steps p { color:var(--rt-muted); font-size:15px; line-height:1.55; text-wrap:pretty; }
+
+/* Try it: a recipe for one person, and the test for developers. */
+#rt-website-concept .hiw-try { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); align-items:start; gap:clamp(28px,4.2vw,64px); }
+#rt-website-concept .hiw-try h3 { margin:0 0 14px; font-size:20px; font-weight:600; line-height:1.25; letter-spacing:-.025em; }
+#rt-website-concept .hiw-recipe { display:grid; gap:12px; margin:0; padding:0; list-style:none; counter-reset:hiw-recipe; }
+#rt-website-concept .hiw-recipe li { counter-increment:hiw-recipe; display:grid; grid-template-columns:26px minmax(0,1fr); gap:12px; font-size:15.5px; line-height:1.55; text-wrap:pretty; }
+#rt-website-concept .hiw-recipe li::before { content:counter(hiw-recipe) / ""; display:grid; place-items:center; width:24px; height:24px; margin-top:-.5px; border:1px solid var(--rt-rule); border-radius:50%; color:var(--rt-muted); font:600 11px/1 'JetBrains Mono',monospace; }
+#rt-website-concept .hiw-caveat { max-width:54ch; margin:14px 0 0 38px; color:var(--rt-muted); font-size:14px; line-height:1.55; text-wrap:pretty; }
+#rt-website-concept .hiw-primary { display:inline-flex; align-items:center; gap:16px; margin:26px 0 0 38px; padding:13px 22px; border-radius:999px; background:var(--rt-fg); color:var(--rt-bg); font-size:14px; font-weight:550; transition:background-color .2s; }
+#rt-website-concept .hiw-primary span { display:inline-block; transition:transform .2s; }
+#rt-website-concept .hiw-primary:hover { background:var(--rt-purple); }
+#rt-website-concept .hiw-primary:hover span { transform:translate(2px,-2px); }
+#rt-website-concept .hiw-try-dev { padding:clamp(18px,2.2vw,26px); border:1px solid var(--rt-rule); border-radius:20px; background:var(--surface); }
+#rt-website-concept .hiw-try-dev p { color:var(--rt-muted); font-size:14.5px; line-height:1.55; text-wrap:pretty; }
+#rt-website-concept .hiw-try-dev .hiw-small { font-size:13px; }
+#rt-website-concept .hiw-try-dev a { color:var(--rt-fg); text-decoration:underline; text-decoration-color:color-mix(in srgb,currentColor 35%,transparent); text-underline-offset:3px; }
+#rt-website-concept .hiw-try-dev a:hover { color:var(--rt-purple); }
+#rt-website-concept .hiw-try-dev a[data-cursor] { --rt-cursor-pad-x:4; --rt-cursor-pad-y:2; --rt-cursor-rounding:6; }
+#rt-website-concept .hiw-try-dev p code { color:var(--rt-fg); font:500 12px/1 'JetBrains Mono',monospace; }
+#rt-website-concept .hiw-code { margin:14px 0; padding:14px 16px; overflow-x:auto; border-radius:12px; background:var(--rt-panel); box-shadow:inset 0 0 0 1px var(--rt-rule); color:var(--rt-fg); font:500 14px/1.5 'JetBrains Mono',monospace; }
+#rt-website-concept .hiw-code code { font:inherit; }
+
+/* Narrower windows: the rail becomes a strip under the page head, and scrolls with the page.
+   On a phone it wraps to a second line rather than run off the edge. */
+@media (max-width:1079px) {
+  #rt-website-concept .hiw-body { display:block; border-top:0; }
+  #rt-website-concept .hiw-rail { position:static; padding:4px 0; border-block:1px solid var(--rt-rule); }
+  #rt-website-concept .hiw-rail-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  #rt-website-concept .hiw-rail ol { display:flex; flex-wrap:wrap; gap:0 24px; }
+  #rt-website-concept .hiw-rail a { padding:10px 0; white-space:nowrap; }
+  #rt-website-concept .hiw-rail a::before { display:none; }
+  #rt-website-concept .hiw-rail a[aria-current] { text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:7px; }
+  #rt-website-concept .hiw-section:first-child { border-top:0; }
+}
+@media (max-width:899px) {
+  #rt-website-concept .hiw :is(.protocol-panel,.message-flow,.hiw-prose,.hiw-try) { grid-template-columns:minmax(0,1fr); gap:22px; }
+  #rt-website-concept .hiw .flow-reading p { max-width:60ch; }
+  #rt-website-concept .hiw-prose-side { padding-left:0; padding-top:20px; border-left:0; border-top:1px solid var(--rt-rule); }
+}
+@media (max-width:799px) {
+  #rt-website-concept .hiw-embed-columns, #rt-website-concept .hiw-steps { grid-template-columns:minmax(0,1fr); }
+  #rt-website-concept .hiw-embed-column + .hiw-embed-column { border-left:0; border-top:1px solid var(--rt-rule); }
+  #rt-website-concept .hiw-steps li::before { margin-bottom:12px; }
+}
+@media (max-width:760px) {
+  #rt-website-concept .hiw { --hiw-header:76px; --hiw-section-top:52px; }
+  #rt-website-concept .hiw-head { padding-block:112px 32px; }
+  #rt-website-concept .hiw-section { padding-block:var(--hiw-section-top) 64px; }
+}
+@media (max-width:680px) {
+  #rt-website-concept .hiw-head .protocol-heading { --heading-size:clamp(32px,8.6vw,40px); margin:10px 0 18px; }
+  #rt-website-concept .hiw .protocol-panel > figure { min-block-size:24rem; }
+  #rt-website-concept .hiw .flow-steps .message-row { min-height:53px; }
+  #rt-website-concept .hiw .table-step { gap:0; padding:4px; font-size:0; }
+  #rt-website-concept .hiw .flow-reading h3 { font-size:20px; }
+  #rt-website-concept .hiw-section-head h2 { font-size:26px; }
+  #rt-website-concept .hiw-caveat, #rt-website-concept .hiw-primary { margin-left:0; }
+}
+@media (max-width:640px) {
+  /* The shared header (chrome.css) takes two rows here, about 79px; land jumps below it. */
+  #rt-website-concept .hiw { --hiw-header:80px; }
+}
+@media (max-width:490px) {
+  /* "and verify the conversation." no longer fits beside the illustration. */
+  #rt-website-concept .hiw-head :is(h1, .hiw-title) br { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #rt-website-concept .hiw :is(.hiw-rail a,.hiw-rail a::before,.hiw-step-link,.hiw-links a span,.hiw-primary,.hiw-primary span) { transition:none; }
+}

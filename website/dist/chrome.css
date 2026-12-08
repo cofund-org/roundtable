@@ -1,0 +1,87 @@
+/* Shared page chrome for the mockup: the site header, the research-preview chip beside the logo,
+   the plain black-and-white label chips (ILLUSTRATION, WORKS, NOT YET, BY DESIGN), the hover
+   outline and the site footer. Loaded by every page after site.css, with chrome.js. */
+
+/* ---------- The header ---------- */
+/* Plain paper on every page: frost means only what a relay holds, so nothing shows through the
+   header. A hairline marks its bottom edge once the page has scrolled under it (chrome.js sets
+   data-scrolled; never on the paged home page). This replaces site.css's blurred backdrop. */
+#rt-website-concept .rt-header { background:var(--rt-bg); }
+#rt-website-concept .rt-header::before { display:none; }
+#rt-website-concept .rt-header::after { content:""; position:absolute; inset:auto 0 0; height:1px; background:var(--rt-rule); opacity:0; pointer-events:none; transition:opacity .2s ease; }
+#rt-website-concept .rt-header[data-scrolled]::after { opacity:1; }
+
+#rt-website-concept .rt-brand { display:flex; align-items:center; gap:14px; min-width:0; }
+#rt-website-concept .rt-status-chip {
+  display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+  padding:4px 9px 3px; border:1px solid currentColor; border-radius:999px;
+  font:500 10.5px/1.3 'JetBrains Mono',monospace; letter-spacing:.9px; text-transform:uppercase;
+  color:var(--rt-fg); background:transparent; transition:background-color .2s,color .2s;
+}
+#rt-website-concept a.rt-status-chip:hover { background:var(--rt-fg); color:var(--rt-bg); }
+#rt-website-concept .rt-status-chip[data-cursor] { --rt-cursor-pad-x:4; --rt-cursor-pad-y:4; --rt-cursor-rounding:999; }
+
+/* The header between laptop and phone widths. The rules carry .rt-header so they win over the
+   older copies some page stylesheets still hold. */
+@media (max-width:900px) {
+  /* The chip says just "Preview", and a link never breaks between its words. */
+  #rt-website-concept .rt-header .rt-status-long { display:none; }
+  #rt-website-concept .rt-header .rt-links > a { white-space:nowrap; }
+}
+@media (max-width:760px) {
+  #rt-website-concept .rt-brand { gap:10px; }
+  #rt-website-concept .rt-status-chip { font-size:9.5px; padding:3px 7px 2px; letter-spacing:.6px; }
+}
+@media (max-width:680px) {
+  #rt-website-concept .rt-header .rt-nav { gap:10px; }
+  #rt-website-concept .rt-header .rt-links { gap:11px; }
+}
+/* Two rows: the logo and chip, then the links with the theme button at the end. */
+@media (max-width:640px) {
+  #rt-website-concept .rt-header .rt-nav { display:grid; grid-template-columns:1fr auto; align-content:center; row-gap:0; min-height:78px; }
+  #rt-website-concept .rt-header .rt-links { grid-column:1 / -1; gap:clamp(6px,2vw,12px); }
+  #rt-website-concept .rt-header .rt-links > a { padding-block:5px; }
+  #rt-website-concept .rt-header .rt-theme { margin-inline-start:auto; }
+}
+@media (max-width:440px) {
+  #rt-website-concept .rt-header .rt-logo { font-size:20px; gap:6px; }
+  #rt-website-concept .rt-header .rt-links { font-size:12px; }
+  #rt-website-concept .rt-header .rt-theme { width:32px; }
+  #rt-website-concept .rt-header .rt-theme-icon { inset:13px 6px; }
+}
+
+/* ---------- Labels ---------- */
+/* A label chip says what kind of thing a figure is. Black and white, never a colour. */
+#rt-website-concept .rt-label-chip {
+  display:inline-flex; align-items:center; white-space:nowrap;
+  padding:3px 8px 2px; border-radius:999px;
+  font:600 10px/1.3 'JetBrains Mono',monospace; letter-spacing:.9px; text-transform:uppercase;
+  color:var(--rt-bg); background:var(--rt-fg);
+}
+#rt-website-concept .rt-label-chip[data-tone="outline"] { color:var(--rt-fg); background:transparent; box-shadow:inset 0 0 0 1px currentColor; }
+
+/* The status line that sits under "Try the reference wallet". */
+#rt-website-concept .rt-status-line { margin:6px 0 0; font:12px/1.5 'JetBrains Mono',monospace; color:var(--rt-muted); letter-spacing:.2px; }
+
+/* ---------- The hover outline ---------- */
+/* Only the outline around a control is drawn (chrome.js). A page that still loads cursor.js
+   keeps its outline and the lens over the hero mark, but not the ring that trailed the pointer everywhere else. */
+#rt-website-concept .rt-cursor:not([data-outline]):not([data-mark]) { display:none; }
+
+/* ---------- Site footer, shared by every page ---------- */
+#rt-website-concept .rt-site-footer {
+  border-top:1px solid var(--rt-rule); padding-block:28px calc(28px + env(safe-area-inset-bottom));
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px 28px;
+  font-size:12px; color:var(--rt-muted);
+}
+#rt-website-concept .rt-site-footer nav { display:flex; flex-wrap:wrap; gap:6px 20px; }
+#rt-website-concept .rt-site-footer a:hover { color:var(--rt-purple); }
+
+@media (prefers-reduced-motion:reduce) {
+  #rt-website-concept .rt-status-chip { transition:none; }
+  #rt-website-concept .rt-header::after { transition:none; }
+}
+/* The narrowest phones: the four links and the theme button still fit on one row. */
+@media (max-width: 360px) {
+  #rt-website-concept .rt-header .rt-links { gap: 7px; font-size: 11.5px; }
+}

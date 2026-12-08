@@ -1,0 +1,115 @@
+/* The table's conversation (transcript.js): one 2-of-3 payment as the members' wallets read it
+   and, with "Read as a relay" on, as a relay stores it. Both readings of a post share one grid
+   cell, so switching crossfades in place; the broadcast row, which never reaches the table,
+   collapses away. Purple marks table posts only. */
+
+#rt-website-concept .ts {
+  --ts-cols:3.4rem 10.25rem 9.25rem minmax(0,1fr) auto;
+  --ts-fade:.22s;
+  --ts-fold:.32s;
+  /* The rows stack when the figure itself is narrow (see the container query below). */
+  container-type:inline-size;
+  margin:clamp(32px,4.6vh,52px) 0 0;
+  border:1px solid var(--rt-rule);
+  border-radius:20px;
+  background:var(--surface,var(--rt-panel));
+}
+
+/* Caption row: what this is, the label chip, and the switch. */
+#rt-website-concept .ts-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:14px 18px 14px 24px; border-bottom:1px solid var(--rt-rule); }
+#rt-website-concept .ts-caption { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; min-width:0; }
+#rt-website-concept .ts-title { font-size:15px; font-weight:600; letter-spacing:-.015em; }
+#rt-website-concept .ts-sub { color:var(--rt-muted); font:12px/1.4 'JetBrains Mono',monospace; }
+#rt-website-concept .ts-tools { display:flex; align-items:center; gap:14px; }
+#rt-website-concept .ts .ts-switch { display:inline-flex; align-items:center; gap:10px; min-height:36px; padding:6px 14px 6px 8px; border:1px solid var(--rt-rule); border-radius:999px; background:var(--rt-bg); color:var(--rt-fg); font-size:13.5px; font-weight:550; white-space:nowrap; }
+#rt-website-concept .ts .ts-switch:hover { border-color:color-mix(in srgb,var(--rt-fg) 35%,var(--rt-rule)); }
+#rt-website-concept .ts .ts-switch[data-cursor] { --rt-cursor-pad-x:4; --rt-cursor-pad-y:4; --rt-cursor-rounding:999; }
+#rt-website-concept .ts-track { position:relative; flex:none; width:30px; height:18px; border-radius:999px; background:color-mix(in srgb,var(--rt-fg) 16%,transparent); transition:background-color var(--ts-fade); }
+#rt-website-concept .ts-track i { position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--rt-bg); transition:transform var(--ts-fade); }
+#rt-website-concept .ts-switch[aria-checked="true"] .ts-track { background:var(--rt-fg); }
+#rt-website-concept .ts-switch[aria-checked="true"] .ts-track i { transform:translateX(12px); }
+
+/* The posts. */
+#rt-website-concept .ts-log { margin:0; padding:2px 24px; list-style:none; }
+#rt-website-concept .ts-post { display:grid; grid-template-rows:1fr; }
+#rt-website-concept .ts-post + .ts-post { border-top:1px solid var(--rt-rule); }
+#rt-website-concept .ts-line { grid-area:1 / 1; display:grid; grid-template-columns:var(--ts-cols); align-items:center; column-gap:18px; min-width:0; padding:15px 0; }
+#rt-website-concept .ts-time { color:var(--rt-muted); font:12.5px/1.4 'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; }
+#rt-website-concept .ts-who { display:flex; align-items:center; gap:9px; min-width:0; font-size:14px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; }
+#rt-website-concept .ts-initial { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; background:var(--rt-lavender); color:var(--signal,var(--rt-purple)); font:650 12px/1 Inter,Arial,sans-serif; font-style:normal; }
+#rt-website-concept .ts-kind { color:var(--rt-purple); font:500 10.5px/1.3 'JetBrains Mono',monospace; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; }
+#rt-website-concept .ts-kind code { color:var(--rt-muted); font:500 12px/1.3 'JetBrains Mono',monospace; letter-spacing:0; text-transform:none; }
+#rt-website-concept .ts-body { min-width:0; font-size:14.5px; line-height:1.45; }
+#rt-website-concept .ts-amount { font:600 14px/1.45 'JetBrains Mono',monospace; letter-spacing:-.02em; white-space:nowrap; }
+/* An address or txid never breaks across lines. */
+#rt-website-concept .ts-body code { color:var(--rt-muted); font:13px/1.45 'JetBrains Mono',monospace; white-space:nowrap; }
+#rt-website-concept .ts-aside { color:var(--rt-muted); font-size:13px; text-align:right; white-space:nowrap; }
+#rt-website-concept .ts-key { display:inline-block; padding:2px 9px; border:1px solid var(--rt-rule); border-radius:999px; background:var(--rt-bg); color:var(--rt-fg); font:500 12px/1.45 'JetBrains Mono',monospace; }
+#rt-website-concept .ts-line[data-layer="relay"] .ts-body { grid-column:4 / -1; display:flex; align-items:center; }
+
+/* The broadcast is not a table post: no purple, and Bob's seat drawn in ink. */
+#rt-website-concept .ts-post[data-post="chain"] .ts-kind { color:var(--rt-fg); }
+#rt-website-concept .ts-post[data-post="chain"] .ts-initial { background:transparent; color:var(--rt-fg); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rt-fg) 40%,transparent); }
+#rt-website-concept .ts-post[data-post="chain"] .ts-body { color:var(--rt-muted); }
+#rt-website-concept .ts-aside--note { font-style:italic; }
+
+/* What a relay stores in place of the words: sealed text under frosted glass. Its width is
+   the post's size class, a share of the column the posts' words take, in proportion to the
+   event a relay stores: about 14, 28 and 55 kB. The legend below uses the same column, so a
+   post's bar and the legend's matching bar are the same width. */
+#rt-website-concept .ts-frost { position:relative; display:block; flex:none; width:var(--ts-frost-w); height:22px; overflow:hidden; border-radius:7px; background:light-dark(color-mix(in srgb,var(--rt-purple) 7%,var(--rt-bg)),color-mix(in srgb,var(--rt-purple) 16%,var(--rt-bg))); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rt-purple) 26%,var(--rt-rule)); }
+#rt-website-concept .ts-frost[data-size="1"] { --ts-frost-w:25%; }
+#rt-website-concept .ts-frost[data-size="2"] { --ts-frost-w:50%; }
+#rt-website-concept .ts-frost[data-size="3"] { --ts-frost-w:100%; }
+#rt-website-concept .ts-frost > span { position:absolute; top:0; left:7px; color:var(--rt-purple); font:500 12px/22px 'JetBrains Mono',monospace; white-space:nowrap; filter:blur(2.4px); opacity:.72; }
+#rt-website-concept .ts-frost::after { content:""; position:absolute; inset:0; border-radius:inherit; background:light-dark(color-mix(in srgb,var(--rt-bg) 30%,transparent),color-mix(in srgb,var(--rt-fg) 5%,transparent)); }
+
+/* The foot: one note per reading; the relay reading adds the size legend. */
+#rt-website-concept .ts-foot { padding:13px 24px 15px; border-top:1px solid var(--rt-rule); }
+#rt-website-concept .ts-notes { display:grid; }
+#rt-website-concept .ts-note { grid-area:1 / 1; margin:0; color:var(--rt-muted); font-size:13.5px; line-height:1.5; }
+#rt-website-concept .ts-legend-wrap { display:grid; }
+/* The fold clips this box, which has no padding of its own, so it closes all the way. */
+#rt-website-concept .ts-legend-clip { min-height:0; overflow:hidden; }
+/* The size legend is drawn on the posts' own grid: its words beside the who and what, its three
+   bars under the posts' bars, at the same three widths. */
+#rt-website-concept .ts-legend { display:grid; grid-template-columns:var(--ts-cols); align-items:center; column-gap:18px; margin:0; padding-top:12px; color:var(--rt-muted); font-size:12.5px; line-height:1.5; }
+#rt-website-concept .ts-legend-text { grid-column:1 / 4; }
+#rt-website-concept .ts-legend-bars { grid-column:4 / -1; display:grid; gap:4px; }
+#rt-website-concept .ts-legend .ts-frost { height:6px; border-radius:3px; background:color-mix(in srgb,var(--rt-purple) 24%,transparent); }
+#rt-website-concept .ts-legend .ts-frost::after { display:none; }
+
+/* Switching. Each reading fades; the hidden one leaves the accessibility tree once faded. */
+#rt-website-concept .ts [data-layer] { transition:opacity var(--ts-fade) ease,visibility 0s linear 0s; }
+#rt-website-concept .ts[data-view="member"] [data-layer="relay"],
+#rt-website-concept .ts[data-view="relay"] [data-layer="member"] { opacity:0; visibility:hidden; transition:opacity var(--ts-fade) ease,visibility 0s linear var(--ts-fade); }
+/* The broadcast row folds away; the size legend unfolds. */
+#rt-website-concept .ts-post[data-post="chain"] { transition:grid-template-rows var(--ts-fold) cubic-bezier(.3,.7,.2,1),border-color var(--ts-fold); }
+#rt-website-concept .ts-collapse { min-height:0; overflow:hidden; }
+#rt-website-concept .ts[data-view="relay"] .ts-post[data-post="chain"] { grid-template-rows:0fr; border-top-color:transparent; }
+#rt-website-concept .ts .ts-legend-wrap[data-layer] { grid-template-rows:0fr; transition:grid-template-rows var(--ts-fold) cubic-bezier(.3,.7,.2,1),opacity var(--ts-fade) ease,visibility 0s linear var(--ts-fold); }
+#rt-website-concept .ts[data-view="relay"] .ts-legend-wrap[data-layer] { grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows var(--ts-fold) cubic-bezier(.3,.7,.2,1),opacity var(--ts-fade) ease,visibility 0s; }
+
+@media (max-width:720px) {
+  #rt-website-concept .ts-head { padding:12px 14px 12px 16px; }
+  #rt-website-concept .ts-log { padding-inline:16px; }
+  #rt-website-concept .ts-foot { padding-inline:16px; }
+}
+/* A narrow figure (phones, tablets, and laptop windows where the rail sits beside it): each post
+   reads as two lines, who and what first, then the words, so the words never wrap in a column. */
+@container (max-width:840px) {
+  #rt-website-concept .ts-line { grid-template-columns:2.9rem minmax(0,1fr) auto; grid-template-areas:"time who kind" ". body body" ". aside aside"; row-gap:6px; column-gap:10px; padding:14px 0; }
+  #rt-website-concept .ts-time { grid-area:time; }
+  #rt-website-concept .ts-who { grid-area:who; }
+  #rt-website-concept .ts-kind { grid-area:kind; justify-self:end; }
+  #rt-website-concept .ts-body { grid-area:body; }
+  #rt-website-concept .ts-aside { grid-area:aside; text-align:left; }
+  #rt-website-concept .ts-line[data-layer="relay"] .ts-body { grid-column:auto; grid-area:body; }
+  /* The legend's words take their own line; its bars stay under the posts' bars. */
+  #rt-website-concept .ts-legend { grid-template-columns:2.9rem minmax(0,1fr) auto; column-gap:10px; row-gap:8px; }
+  #rt-website-concept .ts-legend-text { grid-column:1 / -1; }
+  #rt-website-concept .ts-legend-bars { grid-column:2 / -1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #rt-website-concept .ts :is([data-layer],.ts-post,.ts-legend-wrap,.ts-track,.ts-track i) { transition:none !important; }
+}

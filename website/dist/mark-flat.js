@@ -231,7 +231,7 @@ export function createFlatMark(host) {
   let frame = 0;
   let art;
   let lens = null;
-  let background = '#FBFAF7';
+  let background = '#FFFFFF';
   let dark = false;
   let mosaicLoaded = false;
   let sharpLoaded = false;

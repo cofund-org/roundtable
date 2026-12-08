@@ -3,7 +3,7 @@
 @font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
 @font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_bold.ttf') format('truetype'); font-weight:600 700; font-display:swap; }
 #rt-website-concept {
-  --rt-bg:light-dark(#FBFAF7,#080808);
+  --rt-bg:light-dark(#FFFFFF,#080808);
   --rt-fg:light-dark(#171717,#f4f3ef);
   --rt-muted:light-dark(#696964,#a3a39b);
   --rt-rule:light-dark(#deded8,#30302d);

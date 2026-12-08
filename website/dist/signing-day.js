@@ -1,11 +1,27 @@
-// FROST & MuSig2: one payment over a signing day. Each co-signer posted a nonce
-// before the payment and comes online once: the nonce glides into the visit,
-// and the card's next signature bar fills when the visit ends. FROST is ready
-// after two visits, so Carol stays offline; MuSig2 waits for Carol at 17:00. The profiles
-// play in turn and the switch jumps to either. The HTML holds FROST at 13:00.
+// FROST & MuSig2: one payment over a signing day. Each member posted nonces before
+// the payment and comes online once. Alice signs first, so she is the proposer: she
+// draws fresh nonces as she signs, and the nonce she posted stays unused (docs/tally.md,
+// "The proposer"). Bob and Carol are co-signers: a posted nonce glides into the visit,
+// and Tally records it before they sign. The card's next signature bar fills when a
+// visit ends. FROST is ready after two visits, so Carol stays offline; MuSig2 waits for
+// Carol at 17:00. The profiles play in turn and the switch jumps to either. The HTML
+// holds FROST at 13:00.
 import { loopScene } from './scene-loop.js';
 
 const figure = document.querySelector('[data-sign-scene]');
+
+// The figure says what kind of drawing it is, as the home page's second screen does. A page
+// may carry the chip in its own markup already.
+if (!figure.querySelector(':scope > .rt-label-chip')) {
+  const chip = document.createElement('span');
+  chip.className = 'rt-label-chip scene-chip';
+  chip.textContent = 'Illustration';
+  // A figcaption has to stay the figure's first or last child.
+  const caption = figure.querySelector(':scope > figcaption');
+  if (caption && caption === figure.firstElementChild) caption.after(chip);
+  else figure.prepend(chip);
+}
+
 const scene = loopScene(figure, figure.querySelector('[data-scene-toggle]'));
 const controls = figure.querySelector('[data-profile-controls]');
 const stage = figure.querySelector('[data-sign-stage]');
@@ -20,6 +36,7 @@ const note = figure.querySelector('[data-sign-note]');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SIGNERS = ['alice', 'bob', 'carol'];
+const PROPOSER = 'alice';
 const pick = attribute => Object.fromEntries(SIGNERS.map(name => [name, figure.querySelector(`[${attribute}="${name}"]`)]));
 const visits = pick('data-visit');
 const nonces = pick('data-nonce');
@@ -102,6 +119,11 @@ function begin(name) {
 
 function open(signer) {
   visits[signer].dataset.state = 'active';
+  if (signer === PROPOSER) {
+    // Fresh nonces, drawn as she signs: nothing comes from the one she posted.
+    visits[signer].textContent = 'Proposing';
+    return;
+  }
   visits[signer].textContent = 'Review';
   spark(nonces[signer], visits[signer]);
 }
@@ -132,10 +154,17 @@ function deliver() {
   }
 }
 
-// One visit: the nonce comes in, the payment is reviewed, the Tally checkpoint
-// confirmed, and the share sent.
+// One visit. The proposer proposes and signs. A co-signer's posted nonce comes in, the
+// payment is reviewed, the Tally checkpoint confirmed, and the share sent.
 function visit(offset, signer, hour) {
   const start = offset + at(hour);
+  if (signer === PROPOSER) {
+    return [
+      [start, () => open(signer)],
+      [start + 1150, () => finish(signer)],
+      [start + 1350, deliver],
+    ];
+  }
   return [
     [start, () => open(signer)],
     [start + 420, () => step(signer, 'Tally ✓')],

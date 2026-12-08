@@ -24,6 +24,14 @@ export const PAGES = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS
 
 const THEME = `<script>try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>`;
 
+/** The site's favicon, the same "R" tile as the other pages of the site. */
+const FAVICON =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#171717"/>' +
+      '<text x="16" y="24" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#faf9f6">R</text></svg>',
+  );
+
 export const escapeHtml = (text) =>
   String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -251,18 +259,21 @@ function pager(current) {
   return `<nav class="doc-pager" aria-label="Previous and next page">${link(PAGES[at - 1], 'prev', 'Previous')}${link(PAGES[at + 1], 'next', 'Next')}</nav>`;
 }
 
-/** The page frame shared by the documentation pages and the technical profile. */
+/**
+ * The page frame shared by the documentation pages and the technical profile. The brand and the
+ * footer lead to the home page, and the header to the walkthrough, which links back here.
+ */
 export function page({ title, eyebrow, current, body, note, stylesheets = [], mainClass = 'doc-reading' }) {
   const nav = PAGES.map((d) => `<a href="./${d.slug}.html"${d.slug === current ? ' aria-current="page"' : ''}>${d.label}</a>`).join('');
   const css = ['./docs.css', ...stylesheets].map((s) => `<link rel="stylesheet" href="${s}">`).join('');
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)} — RoundTable</title>` +
-    `<link rel="icon" href="../mark-fallback.svg" type="image/svg+xml">${css}${THEME}</head><body class="pb-document">` +
-    `<header class="pb-site-header"><a class="pb-brand" href="../#rt-protocol">RoundTable<span>${escapeHtml(eyebrow)}</span></a>` +
-    `<nav aria-label="Site"><a href="../#rt-protocol">Back to the protocol</a></nav></header>` +
+    `<link rel="icon" type="image/svg+xml" href="${FAVICON}">${css}${THEME}</head><body class="pb-document">` +
+    `<header class="pb-site-header"><a class="pb-brand" href="../">RoundTable<span>${escapeHtml(eyebrow)}</span></a>` +
+    `<nav aria-label="Site"><a href="../#docs">Back to the docs</a></nav></header>` +
     `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Developer documentation">${nav}</nav>${body}${pager(current)}</main>` +
-    `<footer class="pb-site-footer"><a href="../#rt-protocol">← Back to RoundTable</a><span>${escapeHtml(note)}</span></footer></body></html>\n`
+    `<footer class="pb-site-footer"><a href="../">← Back to RoundTable</a><span>${escapeHtml(note)}</span></footer></body></html>\n`
   );
 }
 

@@ -1,0 +1,699 @@
+/* The home page: a short paged talk of six screens. Paged on a desktop with a fine pointer
+   (screen-deck.js), a flowing page on touch and narrow windows. Every screen fits a 1280x800
+   or 1440x900 screen without scrolling inside, browser bars included (down to a 1280x660
+   page); the scroll areas are only a safety net. The header is chrome.css's plain paper. */
+
+/* The scenes read these from today's protocol sections; this page names its own. */
+#rt-website-concept .rt-screen-deck {
+  --surface: light-dark(#ffffff, #080808);
+  --signal: light-dark(#5e43a8, #c3a8ff);
+  --hm-top: clamp(94px, 12vh, 124px);
+  --hm-bottom: clamp(10px, 1.6vh, 24px);
+  /* The bar that ends a screen, and the hero's room above its copy. */
+  --hm-foot: 52px;
+  --hm-hero-top: 96px;
+}
+/* The research-preview chip names screen 5; on that screen it is filled. */
+#rt-website-concept .rt-status-chip[aria-current] { background: var(--rt-fg); color: var(--rt-bg); }
+/* Kickers are labels, in ink. Purple is kept for the conversation between wallets. */
+#rt-website-concept .rt-screen-deck .rt-kicker { color: var(--rt-muted); }
+
+/* ---------- 01 · The hero ---------- */
+#rt-website-concept #rt-home:not([data-headline="a"]) .hl-a,
+#rt-website-concept #rt-home:not([data-headline="c"]) .hl-c,
+#rt-website-concept #rt-home:is([data-headline="a"], [data-headline="c"]) .hl-b { display: none; }
+
+#rt-website-concept .hm-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+  align-items: center;
+  gap: clamp(24px, 3vw, 56px);
+}
+#rt-website-concept #rt-home .rt-hero-copy { min-width: 0; }
+#rt-website-concept #rt-home h1 {
+  max-width: none;
+  margin: 18px 0 22px;
+  font-size: clamp(40px, min(4.3vw, 7.4vh), 64px);
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+#rt-website-concept #rt-home .rt-intro { max-width: 33em; text-wrap: pretty; }
+#rt-website-concept #rt-home .rt-actions { margin-top: 28px; gap: 12px 30px; }
+#rt-website-concept #rt-home .rt-status-line { margin-top: 14px; text-wrap: balance; }
+
+/* The figure frames the mark; frosted-table.js fills the .ft-mark box it is given. */
+#rt-website-concept .ft-figure { margin: 0; min-width: 0; }
+#rt-website-concept .ft-figure--hero,
+#rt-website-concept .ft-figure--close { display: flex; flex-direction: column; align-items: center; }
+#rt-website-concept .ft-figure--hero .ft-mark { width: min(100%, 600px); aspect-ratio: 1; }
+/* The hero's table is bigger than its column. It reaches left behind the headline, which is
+   drawn over it, and the part under the copy is faded so the words stay easy to read. */
+#rt-website-concept #rt-home .rt-hero-copy { position: relative; z-index: 1; }
+#rt-website-concept .ft-figure--hero { position: relative; z-index: 0; }
+@media (min-width: 1000px) {
+  #rt-website-concept .ft-figure--hero { flex-direction: row; justify-content: center; }
+  #rt-website-concept .ft-figure--hero .ft-mark {
+    flex: none; width: min(62vw, 900px); translate: -24% 0;
+    -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / .28) 16%, #000 40%);
+    mask: linear-gradient(90deg, rgb(0 0 0 / .28) 16%, #000 40%);
+  }
+}
+#rt-website-concept .ft-figure--close .ft-mark { width: min(100%, 440px); aspect-ratio: 1; }
+/* Defaults for the caption until frosted-table.css styles it; any rule of its own wins. */
+:where(#rt-website-concept .ft-figure) .ft-caption { margin: 12px 0 0; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--rt-muted); }
+
+/* The table's pause button, from mark.css. frosted-table.js un-hides it and says in its
+   label which it does; either the label or data-paused picks the glyph. */
+#rt-website-concept .rt-mark-toggle {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; padding: 10px;
+  border: 1px solid transparent; border-radius: 50%;
+  background: none; color: var(--rt-muted);
+}
+#rt-website-concept .rt-mark-toggle:hover { border-color: var(--rt-rule); color: var(--rt-fg); }
+#rt-website-concept .rt-mark-toggle[hidden] { display: none; }
+#rt-website-concept .rt-mark-toggle svg { width: 14px; height: 14px; fill: currentColor; }
+#rt-website-concept .rt-mark-toggle .rt-mark-play { display: none; }
+#rt-website-concept .rt-mark-toggle:is([data-paused="true"], [aria-label^="Play"]) .rt-mark-play { display: block; }
+#rt-website-concept .rt-mark-toggle:is([data-paused="true"], [aria-label^="Play"]) .rt-mark-pause { display: none; }
+#rt-website-concept .rt-mark-toggle[data-cursor] { --rt-cursor-rounding: 999; }
+
+/* ---------- Screens 02 to 06 ---------- */
+#rt-website-concept .hm-title {
+  margin: 12px 0 16px;
+  font-size: clamp(32px, 3.3vw, 48px);
+  font-weight: 550;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+#rt-website-concept .hm-lead {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--rt-muted);
+  font-size: clamp(15px, 1.12vw, 17px);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+#rt-website-concept .hm-copy { min-width: 0; }
+#rt-website-concept .hm-copy .use-points { margin-top: clamp(20px, 3.2vh, 30px); }
+
+/* The thin bar that ends a screen: its one receipt on the left, where it is on the right. */
+#rt-website-concept .hm-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: min(1280px, calc(100% - var(--rt-gutter) * 2)); margin-inline: auto;
+  padding-top: 7px; border-top: 1px solid var(--rt-rule);
+  font-size: 14px;
+}
+#rt-website-concept .hm-foot a { display: inline-block; padding-block: 11px; line-height: 22px; transition: color .2s; }
+/* The arrow stays inline, tied to the last word by a no-break space, so a link that wraps
+   on a phone never leaves it alone on a line. It moves by its offsets, not a transform. */
+#rt-website-concept .hm-foot a span { position: relative; left: 0; top: 0; margin-left: 3px; transition: left .2s, top .2s; }
+#rt-website-concept .hm-foot a:hover { color: var(--rt-purple); }
+#rt-website-concept .hm-foot a:hover span { left: 2px; top: -2px; }
+#rt-website-concept .hm-foot a:hover .hm-next { left: 3px; top: 0; }
+#rt-website-concept .hm-foot a[data-cursor] { --rt-cursor-pad-x: 12; --rt-cursor-rounding: 999; }
+#rt-website-concept .hm-count { flex: none; white-space: nowrap; font: 12px/1 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--rt-muted); font-variant-numeric: tabular-nums; }
+
+/* The paged page: the screen's content scrolls in its own area only if a window is too
+   short for it, and the bar stays in view below. */
+html[data-screen-deck] #rt-website-concept .rt-screen-deck > section.hm-screen {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-block: 0 var(--rt-footer-bottom);
+}
+html[data-screen-deck] #rt-website-concept .hm-body {
+  display: flex; flex-direction: column;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: var(--hm-top) var(--rt-shell-inset) var(--hm-bottom);
+}
+html[data-screen-deck] #rt-website-concept .hm-body > * { flex: none; }
+/* Spare height goes above and below the content, a little more below, so a screen with room
+   to spare sits a touch above the middle. A screen without any starts under the header. */
+html[data-screen-deck] #rt-website-concept .hm-body::before,
+html[data-screen-deck] #rt-website-concept .hm-body::after { content: ""; flex: 1 1 0; min-height: 0; }
+html[data-screen-deck] #rt-website-concept .hm-body::after { flex-grow: 1.6; }
+
+/* The scenes, as today's use-case sections style them. */
+#rt-website-concept :where(#rt-time, #rt-approve) button { border: 0; color: inherit; background: transparent; }
+#rt-website-concept :where(#rt-time, #rt-approve) .scene-toggle { border: 1px solid var(--edge); background: var(--surface); color: var(--ink-soft); }
+#rt-website-concept :where(#rt-time, #rt-approve) .scene-toggle:hover { color: var(--rt-fg); }
+#rt-website-concept :where(.hm-screen) :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+/* ---------- 02 · One post, two views ---------- */
+#rt-website-concept .hm-post {
+  display: grid;
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.42fr);
+  grid-template-areas: "copy sides" "cols cols";
+  column-gap: clamp(32px, 4.4vw, 72px);
+  row-gap: clamp(22px, 4vh, 40px);
+  align-items: start;
+}
+#rt-website-concept .hm-post .hm-copy { grid-area: copy; }
+#rt-website-concept .hm-post .hm-title { max-width: 13ch; }
+
+#rt-website-concept .hm-sides {
+  grid-area: sides;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--rt-rule);
+  border-radius: 20px;
+  background: var(--surface);
+}
+/* The label chip sits on the figure's top edge at the right, as the walkthrough's tags do;
+   the scenes on screens 3 and 4 wear the same one. */
+#rt-website-concept :is(.hm-sides-chip, .hm-figure-chip) { position: absolute; z-index: 1; top: -10px; right: 18px; }
+#rt-website-concept .hm-side { min-width: 0; padding: 18px clamp(14px, 1.5vw, 22px) 20px; }
+#rt-website-concept .hm-side--relay { container: hm-relay / inline-size; }
+#rt-website-concept .hm-side--wallet { container: hm-wallet / inline-size; }
+#rt-website-concept .hm-side + .hm-side { border-left: 1px solid var(--rt-rule); }
+#rt-website-concept .hm-side-label { margin: 0 0 12px; font: 500 10px/1.3 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--rt-muted); }
+
+/* The outer event, set like real JSON on a slip of paper. Notes sit beside four of its lines
+   in a column of their own, one note line to a code line. A note that needs a second line
+   takes the next line's room when that line has no note (--2), and otherwise pushes the lines
+   below it down, so two notes never run into each other. */
+#rt-website-concept .hm-json {
+  --code-w: 36ch;
+  --json-size: clamp(10.5px, .82vw, 12px);
+  --json-line: calc(var(--json-size) * 1.85);
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--code-w) + 12px) minmax(0, 1fr);
+  column-gap: 8px;
+  padding-block: 8px;
+  font: 400 var(--json-size)/var(--json-line) 'JetBrains Mono', monospace;
+}
+#rt-website-concept .hm-json::before {
+  content: "";
+  position: absolute; inset: 0 auto 0 0;
+  width: calc(var(--code-w) + 24px);
+  border: 1px solid var(--rt-rule); border-radius: 12px;
+  background: var(--rt-bg);
+}
+#rt-website-concept .hm-json-row { display: contents; }
+#rt-website-concept .hm-json code { position: relative; grid-column: 1; padding-left: 12px; font: inherit; white-space: pre; color: var(--rt-fg); }
+#rt-website-concept .hm-k { color: var(--rt-muted); }
+#rt-website-concept .hm-json-note {
+  position: relative;
+  grid-column: 2;
+  display: flex; gap: 7px;
+  font: 450 11px/var(--json-line) 'Inter', Arial, sans-serif; letter-spacing: 0; color: var(--rt-muted);
+  text-wrap: balance;
+}
+#rt-website-concept .hm-json-note--2 { grid-row: span 2; }
+#rt-website-concept .hm-json-note::before { content: ""; flex: none; width: 10px; height: 1px; margin-top: calc(var(--json-line) / 2); background: var(--rt-muted); opacity: .5; }
+/* The ciphertext: glyphs a relay holds, blurred under a pale glass bar. */
+#rt-website-concept .hm-sealed {
+  position: relative;
+  display: inline-block;
+  vertical-align: -.3em;
+  width: 15ch; height: 1.45em;
+  overflow: hidden;
+  border-radius: 4px;
+}
+#rt-website-concept .hm-sealed-glyphs { position: absolute; inset: 0 -1ch; color: var(--rt-purple); white-space: nowrap; line-height: 1.45em; filter: blur(1.7px); }
+#rt-website-concept .hm-sealed::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--rt-bg) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-purple) 24%, transparent);
+}
+
+/* Bob's wallet: a proposal card drawn like the fund wallet's. */
+#rt-website-concept .hm-card { padding: 14px 15px 12px; border-radius: 16px; background: var(--rt-lavender); }
+#rt-website-concept .hm-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#rt-website-concept .hm-card-kicker { font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--rt-purple); white-space: nowrap; }
+#rt-website-concept .hm-card-count { font: 500 12px/1 'JetBrains Mono', monospace; color: color-mix(in srgb, var(--rt-fg) 45%, transparent); white-space: nowrap; }
+#rt-website-concept .hm-card-amount { margin-top: 11px; font: 700 clamp(18px, 1.45vw, 22px)/1 'JetBrains Mono', monospace; letter-spacing: -.03em; white-space: nowrap; }
+#rt-website-concept .hm-card-to { margin-top: 6px; overflow: hidden; font: 400 12px/1.3 'JetBrains Mono', monospace; color: color-mix(in srgb, var(--rt-fg) 45%, transparent); white-space: nowrap; text-overflow: ellipsis; }
+#rt-website-concept .hm-card-bars { display: flex; gap: 6px; margin-top: 12px; }
+#rt-website-concept .hm-card-bars i { flex: 1; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--rt-fg) 14%, transparent); }
+#rt-website-concept .hm-card-bars i.on { background: var(--rt-purple); }
+#rt-website-concept .hm-card-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; font-size: 12px; white-space: nowrap; }
+#rt-website-concept .hm-card-foot span { overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--rt-fg) 60%, transparent); }
+#rt-website-concept .hm-card-foot b { font-weight: 600; color: var(--rt-purple); }
+#rt-website-concept .hm-checks { display: grid; gap: 7px; margin: 14px 0 0; padding: 0 2px; list-style: none; }
+#rt-website-concept .hm-checks li { display: flex; align-items: center; gap: 9px; font-size: clamp(12.5px, .95vw, 13.5px); line-height: 1.35; }
+#rt-website-concept .hm-checks li::before { content: "✓"; display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--rt-green) 16%, transparent); color: var(--rt-green); font-size: 11px; font-weight: 700; }
+
+/* What a relay sees, can't do, and can do: three short columns under a rule. */
+#rt-website-concept .hm-relay-cols {
+  grid-area: cols;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px clamp(24px, 3vw, 48px);
+  padding-top: 14px;
+  border-top: 1px solid var(--rt-rule);
+}
+#rt-website-concept .hm-relay-col h3 { margin: 0 0 9px; font: 500 11px/1.3 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+#rt-website-concept .hm-relay-col ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+#rt-website-concept .hm-relay-col li { position: relative; padding-left: 14px; color: var(--rt-muted); font-size: 14px; line-height: 1.45; }
+#rt-website-concept .hm-relay-col li::before { content: ""; position: absolute; top: .62em; left: 1px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .55; }
+
+/* ---------- 03, 04 · Text beside a scene ---------- */
+#rt-website-concept .hm-split {
+  display: grid;
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+}
+#rt-website-concept .hm-split .hm-title { max-width: 18ch; }
+#rt-website-concept .hm-split .use-diagram { min-block-size: 0; padding: clamp(16px, 1.5vw, 26px); }
+#rt-website-concept .hm-split .sign-scene { min-block-size: 33rem; }
+#rt-website-concept .hm-split .fund-wallet { min-block-size: 34rem; }
+/* review-sheet.css styles the note; until it does, a quiet default it can override. */
+:where(#rt-website-concept .hm-split .fund-wallet) .fund-note { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--edge); font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+
+/* ---------- 05 · Research preview ---------- */
+#rt-website-concept .hm-limits .hm-title { margin-top: clamp(6px, 1.2vh, 12px); margin-bottom: clamp(10px, 2vh, 22px); }
+#rt-website-concept .hm-backup {
+  max-width: none;
+  margin: 0;
+  padding: clamp(10px, 1.6vh, 14px) 18px clamp(11px, 1.7vh, 15px);
+  border: 1.5px solid var(--rt-fg);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--rt-fg);
+  text-wrap: pretty;
+}
+#rt-website-concept .hm-backup strong { font-weight: 650; }
+#rt-website-concept .hm-status {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px clamp(24px, 3vw, 48px);
+  margin-top: clamp(12px, 2.4vh, 28px);
+}
+#rt-website-concept .hm-status-col h3 { margin: 0 0 10px; line-height: 1; }
+#rt-website-concept .hm-status-col ul { display: grid; gap: clamp(2px, .55vh, 6px); margin: 0; padding: 0; list-style: none; }
+#rt-website-concept .hm-status-col li { position: relative; padding-left: 14px; font-size: 13.5px; line-height: 1.45; text-wrap: pretty; }
+#rt-website-concept .hm-status-col li::before { content: ""; position: absolute; top: .6em; left: 1px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; }
+#rt-website-concept .hm-whatif {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px clamp(14px, 1.6vw, 24px);
+  margin-top: clamp(12px, 2.4vh, 28px);
+}
+#rt-website-concept .hm-whatif-card { padding: clamp(9px, 1.4vh, 13px) 15px clamp(10px, 1.5vh, 14px); border: 1px solid var(--rt-rule); border-radius: 14px; background: var(--surface); }
+#rt-website-concept .hm-whatif-card h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+#rt-website-concept .hm-whatif-card p { margin: 0; color: var(--rt-muted); font-size: 13px; line-height: 1.46; text-wrap: pretty; }
+
+/* ---------- 06 · The close ---------- */
+#rt-website-concept .hm-close-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: center;
+}
+/* No-break spaces in the markup keep each verb with its subject; balance then sets
+   "Relays carry. Wallets check." over "People decide." on a desktop, one clause a line on phones. */
+#rt-website-concept .hm-thesis { max-width: none; margin-top: 0; font-size: clamp(34px, 3.6vw, 54px); }
+#rt-website-concept .hm-doors { display: grid; gap: 10px; margin-top: clamp(18px, 3vh, 28px); }
+#rt-website-concept .hm-door {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 14px 18px 15px;
+  border: 1px solid var(--rt-rule);
+  border-radius: 14px;
+  background: var(--surface);
+  transition: border-color .2s, background-color .2s;
+}
+#rt-website-concept .hm-door:hover { border-color: color-mix(in srgb, var(--rt-fg) 40%, var(--rt-rule)); }
+#rt-website-concept .hm-door[data-cursor] { --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 18; }
+#rt-website-concept .hm-door-verb { font: 500 12px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+#rt-website-concept .hm-door-text { color: var(--rt-muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+#rt-website-concept .hm-door-arrow { font-size: 14px; transition: transform .2s; }
+#rt-website-concept .hm-door:hover .hm-door-arrow { transform: translate(2px, -2px); }
+#rt-website-concept .hm-who { margin-top: clamp(20px, 3.4vh, 32px); padding-top: 14px; border-top: 1px solid var(--rt-rule); }
+#rt-website-concept .hm-who h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+#rt-website-concept .hm-who p { max-width: 74ch; margin: 0; color: var(--rt-muted); font-size: 13.5px; line-height: 1.6; text-wrap: pretty; }
+#rt-website-concept .hm-who-link { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 4px; font-size: 14px; font-weight: 550; transition: color .2s; }
+#rt-website-concept .hm-who-link:hover { color: var(--rt-purple); }
+#rt-website-concept .hm-who-link[data-cursor] { --rt-cursor-pad-x: 12; --rt-cursor-rounding: 999; }
+/* The last screen's bar is the site footer. It keeps its shared markup; the screen count
+   that ends every other bar is drawn after its links, and is not read aloud. */
+#rt-website-concept #rt-docs .rt-site-footer { justify-content: flex-start; }
+#rt-website-concept #rt-docs .rt-site-footer nav { margin-left: auto; }
+#rt-website-concept #rt-docs .rt-site-footer::after { content: "04 / 04" / ""; font: 12px/1 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--rt-muted); white-space: nowrap; }
+/* The site footer ends the last screen, so the screen needs no padding of its own below it. */
+html[data-screen-deck] #rt-website-concept .rt-screen-deck > section.hm-close { padding-bottom: 0; }
+html[data-screen-deck] #rt-website-concept .hm-close .rt-site-footer { padding-block: 18px calc(var(--rt-footer-bottom) + 2px); }
+
+/* ---------- Size steps on the paged page ---------- */
+html[data-screen-deck] #rt-website-concept .ft-figure--hero .ft-mark { width: min(62vw, 900px, calc(100dvh - var(--hm-hero-top) - var(--rt-footer-bottom) - 52px - 4px)); }
+/* screen-layout.css means the hero to clear the header, but its generic section rule wins;
+   this page says it outright. */
+html[data-screen-deck] #rt-website-concept .rt-screen-deck > section.hm-hero { padding-block: var(--hm-hero-top) calc(var(--rt-footer-bottom) + 52px); }
+html[data-screen-deck] #rt-website-concept .hm-hero-grid { height: 100%; grid-template-rows: minmax(0, 1fr); }
+html[data-screen-deck] #rt-website-concept .ft-figure--close .ft-mark { width: min(100%, 440px, calc(100dvh - 330px)); }
+/* The fund wallet is the tallest scene. On the paged page it is never taller than its
+   screen: its activity list, faded at the bottom as in the wallet, gives up the height. */
+html[data-screen-deck] #rt-website-concept .hm-split .fund-wallet { min-block-size: 30rem; max-block-size: calc(100dvh - var(--rt-footer-bottom) - var(--hm-foot) - var(--hm-top) - var(--hm-bottom)); }
+html[data-screen-deck] #rt-website-concept .hm-split .fund-wallet :is(.fund-screen, .fund-rows) { min-height: 0; }
+
+/* A short window. Once a browser has drawn its own bars, a 1280×800 screen leaves the page
+   about 660 to 700px, and a 1440×900 one about 765 to 800px. Below 760px the header and the
+   bars give up some air, and the scenes and the two densest screens close up, so every screen
+   still fits without scrolling inside, down to 1280×660. */
+@media (max-height: 760px) {
+  html[data-screen-deck] #rt-website-concept .rt-nav { min-height: 72px; }
+  html[data-screen-deck] #rt-website-concept .rt-screen-deck {
+    --hm-top: 80px; --hm-bottom: 8px; --hm-foot: 46px; --hm-hero-top: 80px;
+    --rt-footer-bottom: max(env(safe-area-inset-bottom), 12px);
+  }
+  html[data-screen-deck] #rt-website-concept .hm-foot a { padding-block: 8px; }
+  /* 03: the signing day's own spacing, closed up; the lanes keep their order and marks. */
+  html[data-screen-deck] #rt-website-concept .hm-split .use-diagram { padding: 16px; }
+  html[data-screen-deck] #rt-website-concept .hm-split .sign-scene { min-block-size: 29.5rem; }
+  html[data-screen-deck] #rt-website-concept #rt-time .sign-stage { padding-block: 8px 0; }
+  html[data-screen-deck] #rt-website-concept #rt-time .sign-day { margin-top: 14px; }
+  html[data-screen-deck] #rt-website-concept #rt-time .sign-day-head { margin-bottom: 28px; }
+  html[data-screen-deck] #rt-website-concept #rt-time .sign-lanes { grid-template-rows: repeat(3, 34px) 20px; }
+  html[data-screen-deck] #rt-website-concept #rt-time .scene-foot { margin-top: 10px; padding-top: 10px; }
+  /* 04: the fund wallet's own gaps, closed up, so its activity list keeps a whole row. */
+  html[data-screen-deck] #rt-website-concept #rt-approve .fund-balance { margin-top: 14px; }
+  html[data-screen-deck] #rt-website-concept #rt-approve .fund-pills { margin-top: 12px; }
+  html[data-screen-deck] #rt-website-concept #rt-approve .fund-proposals { margin-top: 14px; }
+  html[data-screen-deck] #rt-website-concept #rt-approve .fund-activity { margin-top: 10px; }
+  html[data-screen-deck] #rt-website-concept #rt-approve .fund-foot { margin-top: 10px; }
+}
+/* The densest screens close up in a short window, and in a narrow one where their columns
+   wrap more. */
+@media (max-height: 760px), (max-width: 1100px) {
+  /* 02: the lists under the figure. */
+  html[data-screen-deck] #rt-website-concept .hm-post { row-gap: 18px; }
+  html[data-screen-deck] #rt-website-concept .hm-relay-cols { padding-top: 12px; }
+  html[data-screen-deck] #rt-website-concept .hm-relay-col ul { gap: 2px; }
+  html[data-screen-deck] #rt-website-concept .hm-relay-col li { line-height: 1.4; }
+  /* 05: tighter lists and gaps. */
+  html[data-screen-deck] #rt-website-concept .hm-limits .hm-title { margin: 4px 0 10px; }
+  html[data-screen-deck] #rt-website-concept .hm-status { margin-top: 12px; }
+  html[data-screen-deck] #rt-website-concept .hm-status-col h3 { margin-bottom: 8px; }
+  html[data-screen-deck] #rt-website-concept .hm-status-col ul { gap: 2px; }
+  html[data-screen-deck] #rt-website-concept .hm-status-col li { font-size: 13px; line-height: 1.4; }
+  html[data-screen-deck] #rt-website-concept .hm-whatif { margin-top: 12px; }
+  html[data-screen-deck] #rt-website-concept .hm-whatif-card p { line-height: 1.4; }
+  /* 06: slimmer doors and a closer "Who runs what". */
+  html[data-screen-deck] #rt-website-concept .hm-doors { gap: 8px; margin-top: 14px; }
+  html[data-screen-deck] #rt-website-concept .hm-door { padding: 10px 16px 11px; }
+  html[data-screen-deck] #rt-website-concept .hm-door-text { line-height: 1.45; }
+  html[data-screen-deck] #rt-website-concept .hm-who { margin-top: 16px; padding-top: 10px; }
+  html[data-screen-deck] #rt-website-concept .hm-who p { font-size: 13px; line-height: 1.5; }
+  html[data-screen-deck] #rt-website-concept .hm-close .rt-site-footer { padding-top: 12px; }
+}
+/* screen-layout.css sets a 62px header below 640px; the screens clear that one. */
+@media (max-height: 640px) {
+  html[data-screen-deck] #rt-website-concept .rt-nav { min-height: 62px; }
+  html[data-screen-deck] #rt-website-concept .rt-screen-deck { --hm-top: 68px; --hm-hero-top: 70px; }
+}
+
+/* ---------- The flowing page: touch screens and narrow windows ---------- */
+html:not([data-screen-deck]) #rt-website-concept .hm-screen { padding-top: clamp(48px, 9vw, 96px); scroll-margin-top: 64px; }
+html:not([data-screen-deck]) #rt-website-concept .hm-body { padding-inline: var(--rt-shell-inset); padding-bottom: clamp(28px, 5vw, 48px); }
+html:not([data-screen-deck]) #rt-website-concept .hm-close .rt-site-footer { margin-top: 24px; }
+
+/* Below 1000px the screens stack, one column, as a scrolling page reads them. (A window that
+   narrow scrolls: screen-deck.js pages only from 1000px.) */
+@media (max-width: 999px) {
+  #rt-website-concept .hm-post { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "sides" "cols"; }
+  #rt-website-concept .hm-post .hm-title,
+  #rt-website-concept .hm-split .hm-title { max-width: 18ch; }
+  #rt-website-concept .hm-split { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  #rt-website-concept .hm-split .hm-lead { max-width: 52ch; }
+  #rt-website-concept .hm-close-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+@media (max-width: 760px) {
+  #rt-website-concept .hm-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  #rt-website-concept #rt-home .rt-hero-copy { max-height: none; overflow: visible; }
+  #rt-website-concept .ft-figure--hero .ft-mark { width: min(100%, 440px); }
+  #rt-website-concept .ft-figure--close .ft-mark { width: min(100%, 300px); }
+  #rt-website-concept .hm-relay-cols,
+  #rt-website-concept .hm-status,
+  #rt-website-concept .hm-whatif { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept .hm-door { grid-template-columns: minmax(0, 1fr) auto; padding: 13px 15px 14px; }
+  #rt-website-concept .hm-door-text { grid-column: 1 / -1; grid-row: 2; }
+  #rt-website-concept .hm-door-arrow { grid-column: 2; grid-row: 1; }
+}
+/* Below about 1040px the last screen's footer wraps, and the count would sit alone on a line. */
+@media (max-width: 1040px) {
+  #rt-website-concept #rt-docs .rt-site-footer::after { display: none; }
+}
+/* A pane too narrow for the notes beside the code (each within two lines) puts each note
+   under its line instead. */
+@container hm-relay (max-width: 24rem) {
+  #rt-website-concept .hm-json { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept .hm-json-note { grid-column: 1; grid-row: auto; padding: 0 0 4px calc(12px + 2ch); line-height: 1.3; }
+  #rt-website-concept .hm-json-note::before { margin-top: .65em; }
+  #rt-website-concept .hm-json::before { width: 100%; }
+}
+@container hm-wallet (max-width: 15rem) {
+  #rt-website-concept .hm-side-label { letter-spacing: .06em; }
+}
+@media (max-width: 640px) {
+  #rt-website-concept .hm-sides { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept .hm-side + .hm-side { border-left: 0; border-top: 1px solid var(--rt-rule); }
+  #rt-website-concept .hm-json { --json-size: 11px; }
+  #rt-website-concept .hm-foot { font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rt-website-concept .hm-foot a, #rt-website-concept .hm-foot a span,
+  #rt-website-concept .hm-door, #rt-website-concept .hm-door-arrow,
+  #rt-website-concept .hm-who-link { transition: none; }
+}
+
+/* ---------- The protocol overview: a payment, the profiles, the parties ----------
+   These screens explain; they don't demonstrate. Each pairs a short text with one diagram or
+   table drawn in the site's two materials: frost for what relays hold, ink for everything else. */
+#rt-website-concept .hm-split--seq,
+#rt-website-concept .hm-split--table { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; }
+#rt-website-concept .hm-split--seq .hm-title,
+#rt-website-concept .hm-split--table .hm-title { max-width: 16ch; }
+
+/* Numbered steps beside the sequence diagram; the numbers match its markers. */
+#rt-website-concept .hm-steps { counter-reset: hm-step; display: grid; gap: clamp(8px, 1.4vh, 14px); margin: clamp(16px, 2.6vh, 26px) 0 0; padding: 0; list-style: none; }
+#rt-website-concept .hm-steps li { counter-increment: hm-step; position: relative; padding-left: 32px; font-size: 14px; line-height: 1.55; color: var(--rt-muted); text-wrap: pretty; }
+#rt-website-concept .hm-steps li::before {
+  content: counter(hm-step); position: absolute; left: 0; top: 1px;
+  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid var(--rt-rule); color: var(--rt-fg);
+  font: 500 11px/1 'JetBrains Mono', monospace;
+}
+#rt-website-concept .hm-steps strong { color: var(--rt-fg); font-weight: 600; }
+
+/* The sequence diagram: lanes for Alice, the relays (a frosted band), Bob, Carol and Bitcoin. */
+#rt-website-concept .hm-seq { position: relative; margin: 0; padding: clamp(18px, 2.4vh, 28px) clamp(16px, 1.6vw, 26px) clamp(12px, 1.6vh, 18px); border: 1px solid var(--rt-rule); border-radius: 18px; background: var(--surface); }
+#rt-website-concept .seq { display: block; width: 100%; height: auto; max-height: calc(100dvh - 260px); overflow: visible; font-family: 'JetBrains Mono', monospace; }
+#rt-website-concept .seq-frost { fill: var(--rt-lavender); opacity: .55; }
+#rt-website-concept .seq-lanes text { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; text-anchor: middle; fill: var(--rt-fg); }
+#rt-website-concept .seq-life path { stroke: var(--rt-rule); stroke-width: 1.2; stroke-dasharray: 2 4; }
+#rt-website-concept .seq-life .seq-life--away { opacity: .5; }
+#rt-website-concept .seq-num circle { fill: none; stroke: var(--rt-rule); }
+#rt-website-concept .seq-num text { font: 500 10.5px 'JetBrains Mono', monospace; text-anchor: middle; fill: var(--rt-fg); }
+#rt-website-concept .seq-msg { fill: none; stroke: var(--rt-purple); stroke-width: 1.6; }
+#rt-website-concept .seq-msg--copy { stroke-dasharray: 5 4; }
+#rt-website-concept .seq-msg--ink { stroke: var(--rt-fg); }
+#rt-website-concept .seq-head { fill: var(--rt-purple); }
+#rt-website-concept .seq-head-ink { fill: var(--rt-fg); }
+#rt-website-concept .seq-sig { fill: var(--rt-purple); }
+#rt-website-concept .seq-label { font-size: 11px; text-anchor: middle; fill: var(--rt-purple); }
+#rt-website-concept .seq-label--ink { fill: var(--rt-fg); }
+#rt-website-concept .seq-note { font-size: 10px; text-anchor: middle; fill: var(--rt-muted); }
+#rt-website-concept .seq-box { fill: var(--rt-bg); stroke: var(--rt-fg); stroke-width: 1; }
+#rt-website-concept .seq-box-text { font-size: 11px; text-anchor: middle; fill: var(--rt-fg); }
+
+/* Reference tables: the profiles side by side, and the parties with what each is trusted for. */
+#rt-website-concept .hm-table-wrap { min-width: 0; overflow-x: auto; border: 1px solid var(--rt-rule); border-radius: 18px; background: var(--surface); }
+#rt-website-concept .hm-table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.45; }
+#rt-website-concept .hm-table th,
+#rt-website-concept .hm-table td { padding: clamp(9px, 1.4vh, 13px) 16px; text-align: left; vertical-align: top; border-top: 1px solid var(--rt-rule); text-wrap: pretty; }
+#rt-website-concept .hm-table thead th { border-top: 0; font: 500 11px/1.3 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--rt-fg); }
+#rt-website-concept .hm-table tbody th { width: 8.5rem; font: 500 11px/1.6 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--rt-muted); }
+#rt-website-concept .hm-table td { color: var(--rt-fg); }
+#rt-website-concept .hm-table--trust tbody th { width: 10rem; color: var(--rt-fg); }
+#rt-website-concept .hm-table--trust td { color: var(--rt-muted); }
+
+/* A short note under a screen's lead: here, what Tally is. */
+#rt-website-concept .hm-aside { max-width: 46ch; margin-top: clamp(16px, 2.8vh, 28px); padding-top: 14px; border-top: 1px solid var(--rt-rule); }
+#rt-website-concept .hm-aside h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+#rt-website-concept .hm-aside p { margin: 0; color: var(--rt-muted); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+
+/* The close is a reading list now: four documents, and no caption under the table. */
+#rt-website-concept .hm-close .hm-thesis { margin-top: 10px; }
+#rt-website-concept .hm-close .hm-door { grid-template-columns: 10.5rem minmax(0, 1fr) auto; }
+#rt-website-concept .hm-close .hm-doors { gap: 8px; }
+
+@media (max-width: 999px) {
+  #rt-website-concept :is(.hm-split--seq, .hm-split--table) { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept .seq { max-height: none; }
+}
+@media (max-width: 760px) {
+  #rt-website-concept .hm-table th, #rt-website-concept .hm-table td { padding: 9px 12px; }
+  #rt-website-concept .hm-table tbody th { width: auto; }
+  #rt-website-concept .hm-close .hm-door { grid-template-columns: minmax(0, 1fr) auto; }
+}
+#rt-website-concept .hm-nw { white-space: nowrap; }
+
+/* The original mark (mark.css) sits behind the hero's copy, so the copy takes the hero alone. */
+#rt-website-concept .hm-hero-grid { grid-template-columns: minmax(0, 1fr); }
+#rt-website-concept #rt-home .rt-hero-copy { max-width: 640px; }
+/* The close has no mark: the reading list and who runs what, in one column. */
+#rt-website-concept .hm-close-grid--solo { grid-template-columns: minmax(0, 1fr); max-width: 880px; }
+
+/* ---------- The three chapters: How it works, Use cases, Docs ----------
+   Each screen opens one of the site's pages: its sections as a contents list or cards, each a
+   link into that page. */
+#rt-website-concept .hm-chapter { width: 100%; }
+#rt-website-concept .hm-chapter .hm-title { max-width: 22ch; }
+#rt-website-concept .hm-chapter .hm-lead { max-width: 62ch; }
+
+/* How it works: the walkthrough's chapters as a numbered contents list. */
+#rt-website-concept .hm-toc { margin: clamp(14px, 2.4vh, 24px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rt-rule); }
+#rt-website-concept .hm-row {
+  display: grid; grid-template-columns: 2.2rem 6.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 12px;
+  padding: clamp(7px, 1.15vh, 11px) 4px; border-bottom: 1px solid var(--rt-rule);
+  font-size: 14px; transition: color .2s;
+}
+#rt-website-concept .hm-row-n,
+#rt-website-concept .hm-row-k { font: 500 11px/1.4 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--rt-muted); }
+#rt-website-concept .hm-row-k { color: var(--rt-fg); }
+#rt-website-concept .hm-row-t { color: var(--rt-muted); }
+#rt-website-concept .hm-row-arrow { color: var(--rt-muted); transition: transform .2s, color .2s; }
+#rt-website-concept .hm-row:hover .hm-row-t,
+#rt-website-concept .hm-row:hover .hm-row-arrow { color: var(--rt-purple); }
+#rt-website-concept .hm-row:hover .hm-row-arrow { transform: translateX(3px); }
+#rt-website-concept .hm-row[data-cursor] { --rt-cursor-pad-x: 6; --rt-cursor-pad-y: 0; --rt-cursor-rounding: 10; }
+
+/* Use cases: four cards, one per case. */
+#rt-website-concept .hm-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 18px); margin: clamp(18px, 3vh, 32px) 0 0; padding: 0; list-style: none; }
+#rt-website-concept .hm-case {
+  display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; height: 100%;
+  padding: clamp(14px, 2.2vh, 22px) 20px clamp(12px, 1.8vh, 18px);
+  border: 1px solid var(--rt-rule); border-radius: 16px; background: var(--surface);
+  transition: border-color .2s;
+}
+#rt-website-concept .hm-case:hover { border-color: color-mix(in srgb, var(--rt-fg) 40%, var(--rt-rule)); }
+#rt-website-concept .hm-case[data-cursor] { --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 20; }
+#rt-website-concept .hm-case-k { font: 500 11px/1.4 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--rt-muted); }
+#rt-website-concept .hm-case-t { font-size: clamp(18px, 1.5vw, 22px); font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+#rt-website-concept .hm-case-d { color: var(--rt-muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+#rt-website-concept .hm-case-more { margin-top: 6px; font-size: 13.5px; font-weight: 550; }
+#rt-website-concept .hm-case:hover .hm-case-more { color: var(--rt-purple); }
+
+/* Docs: the documents in two columns. */
+#rt-website-concept .hm-doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: clamp(16px, 2.6vh, 26px); }
+#rt-website-concept .hm-doc-grid .hm-door { grid-template-columns: 9.5rem minmax(0, 1fr) auto; padding: clamp(10px, 1.6vh, 14px) 16px; }
+#rt-website-concept #rt-docs .hm-who { max-width: none; }
+
+@media (max-width: 999px) {
+  #rt-website-concept .hm-cases,
+  #rt-website-concept .hm-doc-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  #rt-website-concept .hm-row { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 2px 12px; }
+  #rt-website-concept .hm-row-t { grid-column: 2; grid-row: 2; }
+  #rt-website-concept .hm-row-arrow { grid-column: 3; grid-row: 1; }
+  #rt-website-concept .hm-doc-grid .hm-door { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* ---------- Wallet: about the reference wallet, beside the wallet itself ---------- */
+#rt-website-concept #implementation .wl-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 88px); align-items: start; margin-top: clamp(28px, 4vh, 44px); padding-top: clamp(28px, 4vh, 44px); border-top: 1px solid var(--rt-rule); }
+#rt-website-concept #implementation .wl-lead { margin: 0 0 28px; font-size: clamp(16px, 1.2vw, 18px); line-height: 1.6; color: var(--rt-muted); text-wrap: pretty; }
+#rt-website-concept #implementation .wl-info h3 { margin: 0 0 14px; font-size: 20px; font-weight: 600; letter-spacing: -.025em; }
+#rt-website-concept #implementation .wl-dev { max-width: 54ch; margin: 26px 0 0; color: var(--rt-muted); font-size: 13.5px; line-height: 1.6; }
+#rt-website-concept #implementation .wl-dev code { font: 12.5px 'JetBrains Mono', monospace; color: var(--rt-fg); }
+#rt-website-concept #implementation .wl-dev a { text-decoration: underline; text-underline-offset: 3px; }
+#rt-website-concept #implementation .hiw-caveat,
+#rt-website-concept #implementation .hiw-primary { margin-left: 38px; }
+
+/* The wallet, in a plain browser window: still, not a demo. */
+#rt-website-concept .wl-preview { position: relative; margin: 0; }
+#rt-website-concept .wl-chip { position: absolute; z-index: 2; top: -10px; right: 18px; }
+#rt-website-concept .wl-window { overflow: hidden; border: 1px solid var(--rt-rule); border-radius: 18px; background: var(--surface, var(--rt-bg)); box-shadow: 0 24px 60px -36px rgb(20 10 60 / .35); }
+#rt-website-concept .wl-bar { display: flex; align-items: center; gap: 6px; padding: 11px 14px; border-bottom: 1px solid var(--rt-rule); font: 11px/1 'JetBrains Mono', monospace; color: var(--rt-muted); }
+#rt-website-concept .wl-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--rt-rule); }
+#rt-website-concept .wl-url { margin-left: 12px; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--rt-fg) 5%, transparent); }
+#rt-website-concept .wl-net { margin-left: auto; padding: 4px 9px; border: 1px solid var(--rt-rule); border-radius: 999px; letter-spacing: .06em; text-transform: uppercase; font-size: 10px; }
+#rt-website-concept .wl-app { margin: 0; border: 0; border-radius: 0; box-shadow: none; min-block-size: 0; }
+#rt-website-concept .wl-app .fund-rail { overflow: hidden; }
+#rt-website-concept .wl-who { margin-top: clamp(32px, 5vh, 56px); }
+
+@media (max-width: 999px) {
+  #rt-website-concept #implementation .wl-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  #rt-website-concept #implementation .hiw-caveat,
+  #rt-website-concept #implementation .hiw-primary { margin-left: 0; }
+}
+
+/* The Wallet heading's cat is the wallet's own: its picture, and wallet-cat.js's face over it,
+   which glances, yawns and settles on hover or a tap. It sits where the other headings' art does. */
+#rt-website-concept .protocol-heading .elsewhere-cat { display: block; flex: none; width: var(--art-size); aspect-ratio: 1; margin-top: calc(-1 * var(--art-size)); translate: 0 calc(var(--art-size) * .09); }
+#rt-website-concept .elsewhere-cat-art { display: block; width: 100%; height: 100%; transform-origin: 50% 93%; background: url("./assets/wallet-cat.webp") center / contain no-repeat; }
+#rt-website-concept .elsewhere-cat-art svg { display: block; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+
+/* ---------- Walkthrough copy, made direct ----------
+   Facts as rows: a short name, then what it does, with a hairline between rows. Not bullets,
+   which the figures already use. */
+#rt-website-concept .hiw-facts { display: grid; margin: 18px 0 0; border-top: 1px solid var(--rt-rule); }
+#rt-website-concept .hiw-facts > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--rt-rule); }
+#rt-website-concept .hiw-facts dt { margin: 0; font-weight: 600; color: var(--rt-fg); font-size: 15px; line-height: 1.5; }
+#rt-website-concept .hiw-facts dd { margin: 0; color: var(--rt-fg); font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+#rt-website-concept .hiw-prose.hiw-prose--solo { grid-template-columns: minmax(0, 1fr); }
+#rt-website-concept .hiw-prose--solo .hiw-prose-main { max-width: 760px; }
+/* The one line of a step to remember: ink, heavier, marked in purple. */
+#rt-website-concept .hiw .message-copy p.hiw-key { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--rt-purple); color: var(--rt-fg); font-weight: 600; }
+@media (max-width: 760px) {
+  #rt-website-concept .hiw-facts > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* White, not light grey: panels and cards on the paper are white in the light theme. */
+#rt-website-concept { --rt-panel: light-dark(#ffffff, #080808); }
+html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-screen-deck, .hiw, .uc-page, #docs, #implementation, .uc-case) { --surface: light-dark(#ffffff, #080808); }
+/* The use cases' points as rows too: the point in ink, its line under it, a hairline between. */
+#rt-website-concept .hiw-facts--stack { margin-top: clamp(18px, 3vh, 28px); }
+#rt-website-concept .hiw-facts--stack > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; }
+#rt-website-concept .hiw-facts--stack dd { color: var(--rt-muted); font-size: 14.5px; }
+
+/* Below 1200px the Wallet section stacks, so the wallet keeps room for two whole cards, and the
+   walkthrough's fact rows put the name above its line. */
+@media (max-width: 1199px) {
+  #rt-website-concept #implementation .wl-grid { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept #implementation .wl-preview { max-width: 720px; }
+  #rt-website-concept .hiw-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+/* Docs and Wallet open like How it works and Use cases: the same muted kicker, the same title
+   size and weight, and the same room above. */
+#rt-website-concept :is(#docs, #implementation) { padding-top: clamp(124px, 17vh, 164px); }
+#rt-website-concept :is(#docs, #implementation) .rt-kicker { color: var(--rt-muted); }
+#rt-website-concept :is(#docs, #implementation) .protocol-heading { --heading-size: clamp(38px, 4.3vw, 62px); margin: 14px 0 0; }
+#rt-website-concept :is(#docs, #implementation) .protocol-heading h2 { font-size: var(--heading-size); font-weight: 550; line-height: 1.06; letter-spacing: -.05em; }
+#rt-website-concept #docs { padding-bottom: clamp(48px, 8vh, 96px); }
+@media (max-width: 760px) {
+  #rt-website-concept :is(#docs, #implementation) { padding-top: 112px; }
+  #rt-website-concept :is(#docs, #implementation) .protocol-heading { --heading-size: clamp(32px, 8.6vw, 40px); margin: 10px 0 0; }
+}
+#rt-website-concept #docs .developer-resources { margin-top: clamp(30px, 4vw, 52px); padding-top: clamp(28px, 4vh, 44px); }
+/* The Implementation section's two ways in: the source on GitHub, and the web app to try. */
+#rt-website-concept #implementation .wl-lead { margin-bottom: 14px; }
+#rt-website-concept #implementation .wl-lead code { font: 0.88em 'JetBrains Mono', monospace; color: var(--rt-fg); }
+#rt-website-concept #implementation .wl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 26px 0 40px; }
+#rt-website-concept #implementation .wl-actions .hiw-primary { margin: 0; }
+#rt-website-concept .wl-secondary { display: inline-flex; align-items: center; gap: 16px; padding: 12px 21px; border: 1px solid var(--rt-fg); border-radius: 999px; color: var(--rt-fg); font-size: 14px; font-weight: 550; transition: background-color .2s, color .2s; }
+#rt-website-concept .wl-secondary:hover { background: var(--rt-fg); color: var(--rt-bg); }
+#rt-website-concept .wl-secondary[data-cursor] { --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 999; }
+#rt-website-concept #implementation .wl-facts { margin-top: 0; }
+/* Text for screen readers only, anywhere on the page. */
+#rt-website-concept .assistive { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Docs is the list of documents alone, with the under-construction note above it. */
+#rt-website-concept #docs .docs-list { display: block; }
+#rt-website-concept #docs .docs-list .protocol-status-note { margin: 0 0 clamp(18px, 3vh, 28px); }
+#rt-website-concept #docs .docs-list .developer-guides { max-width: none; }
