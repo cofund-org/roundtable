@@ -462,6 +462,8 @@ private fun RoundtableScreens(
                     noticeRows(sendError ?: message, runtimeNotice)
                 },
             )
+            // Beside the wallet screen and not inside it: see the dialog for why.
+            org.roundtable.ui.screens.wallet.LeaveUnsentPaymentDialog(snapshot, walletUiState, onAction)
         }
 
         else -> {

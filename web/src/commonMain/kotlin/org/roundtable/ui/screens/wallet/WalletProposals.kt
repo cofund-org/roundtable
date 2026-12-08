@@ -586,6 +586,47 @@ private fun reviewHeightWhileDeciding(id: String): Modifier = remember(id, Local
     }
 }
 
+/**
+ * The question asked when a person leaves a payment they prepared and have not sent.
+ *
+ * It is placed once, beside the wallet screen, and not inside the proposal it asks about. The
+ * proposal is drawn in one place on a wide window and another on a narrow one, so a dialog
+ * inside it was taken down and put up again when the window crossed between the two, and taking
+ * a dialog down in the middle of a resize stops the page ("RootNodeOwner is already disposed").
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun LeaveUnsentPaymentDialog(snapshot: RoundtableSnapshot.Wallet, ui: RoundtableWalletUiState, onAction: (RoundtableAction) -> Unit) {
+    val id = ui.reviewId ?: return
+    val request = ui.leaveRequest?.takeIf { it.motionId == id } ?: return
+    if (snapshot.hasObservedPayment(id)) return
+    val detail = snapshot.selectedMotion?.takeIf { it.summary.id == id }
+    val keep = { onAction(RoundtableAction.ResolveLeavePayment(request.requestId, false)) }
+    AlertDialog(
+        onDismissRequest = keep,
+        properties = platformDialogProperties(),
+        containerColor = roundtableColors.bg,
+        title = { Text("Leave this unsent payment?", color = roundtableColors.ink) },
+        text = { Text("Keep the draft to finish it later. Removing it returns the recipient and amount to Send with the default fee rate.",
+            color = roundtableColors.ink) },
+        // All three choices are one row of this dialog's making. Given to the dialog as two
+        // groups, a phone-width dialog stacked the groups, wrapped the first inside its share
+        // of the height, and cut the last choice off at the dialog's edge.
+        confirmButton = {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = keep) { Text("Keep reviewing") }
+                TextButton(onClick = { onAction(RoundtableAction.ResolveLeavePayment(request.requestId, false, leaveWithDraft = true)) }) {
+                    Text("Keep draft and leave")
+                }
+                TextButton(enabled = detail?.canDiscard == true && detail.incarnation == request.incarnation,
+                    onClick = { onAction(RoundtableAction.ResolveLeavePayment(request.requestId, true)) }) {
+                    Text("Remove and leave")
+                }
+            }
+        },
+    )
+}
+
 /** The collapsed header stays in the wallet. Only the authenticated, matching review can enable a decision. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -597,28 +638,6 @@ internal fun ExpandedProposal(snapshot: RoundtableSnapshot.Wallet, ui: Roundtabl
     val detail = snapshot.selectedMotion?.takeIf { it.summary.id == id }
     val summary = detail?.summary ?: row?.takeIf { it.id == id } ?: ui.reviewPreview?.takeIf { it.id == id }
     val operation = ui.proposalOperations[id] ?: RoundtableProposalOperation(completionUncertain = summary?.unresolvedCommand == true)
-    ui.leaveRequest?.takeIf { it.motionId == id }?.let { request ->
-        val keep = { onAction(RoundtableAction.ResolveLeavePayment(request.requestId, false)) }
-        AlertDialog(
-            onDismissRequest = keep,
-            properties = platformDialogProperties(),
-            containerColor = roundtableColors.bg,
-            title = { Text("Leave this unsent payment?", color = roundtableColors.ink) },
-            text = { Text("Keep the draft to finish it later. Removing it returns the recipient and amount to Send with the default fee rate.",
-                color = roundtableColors.ink) },
-            dismissButton = {
-                FlowRow(horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = keep) { Text("Keep reviewing") }
-                    TextButton(onClick = { onAction(RoundtableAction.ResolveLeavePayment(request.requestId, false, leaveWithDraft = true)) }) {
-                        Text("Keep draft and leave")
-                    }
-                }
-            },
-            confirmButton = { TextButton(enabled = detail?.canDiscard == true && detail.incarnation == request.incarnation, onClick = { onAction(RoundtableAction.ResolveLeavePayment(request.requestId, true)) }) {
-                Text("Remove and leave")
-            } },
-        )
-    }
     val type = snapshot.walletType
     val colors = roundtableColors
     val loading = !operation.completionUncertain && (ui.reviewLoading || ui.commandRecoveryPending ||

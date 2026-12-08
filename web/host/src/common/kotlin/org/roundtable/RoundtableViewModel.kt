@@ -1141,7 +1141,12 @@ internal class RoundtableViewModel(
                 owner.ui = owner.ui.copy(leaveRequest = null)
                 publishOwner(owner)
                 val detail = visibleWallet(owner.walletId)?.selectedMotion
-                if (action.remove && (detail?.summary?.id != request.motionId || detail.incarnation != request.incarnation || !detail.canDiscard)) return
+                if (action.remove && (detail?.summary?.id != request.motionId || detail.incarnation != request.incarnation || !detail.canDiscard)) {
+                    // The wallet was still catching up, or the payment changed while the question
+                    // was open. Nothing was removed, and saying nothing looked like a dead button.
+                    _message.value = "This payment could not be removed just now. It is still here. Try again in a moment."
+                    return
+                }
                 val destination = owner.leaveDestination
                 owner.leaveDestination = null
                 if (!action.remove) {
