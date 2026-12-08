@@ -224,11 +224,15 @@ internal class BrowserPageBridge(
         try {
             val bytes = written { model.writeRecoveryToFileDescriptor(it, effect.tableId, requestId = effect.requestId) }
             if (!model.isRecoveryExportCurrent(effect.tableId, effect.requestId)) return
+            if (effect.selfCheck) {
+                readBackRecovery(effect, bytes)
+                return
+            }
             val digest = hostSha256(bytes).toHexString()
             request = register(Choice.Recovery(effect, digest))
             post(RoundtableHostToPage.SaveFile(
                 withFileSuffix(effect.fileName, ROUNDTABLE_TABLE_FILE_SUFFIX, ROUNDTABLE_INVITATION_FILE_SUFFIX),
-                bytes, recoveryRequest = request, recoveryTableId = effect.tableId, recoveryDigest = digest))
+                bytes, recoveryRequest = request))
         } catch (cancelled: CancellationException) {
             request?.let(choices::remove)
             model.recoveryExportCanceled(effect.tableId, requestId = effect.requestId)
@@ -237,6 +241,20 @@ internal class BrowserPageBridge(
             request?.let(choices::remove)
             model.recoveryExportFinished(false, effect.tableId, requestId = effect.requestId)
         }
+    }
+
+    /**
+     * A FROST wallet activates once its recovery data reads back. The engine wrote [bytes] a moment
+     * ago; hand the same bytes straight back to it. Nothing is offered to the person or the page.
+     */
+    private suspend fun readBackRecovery(effect: RoundtableEffect.SaveRecoveryArchive, bytes: ByteArray) {
+        val handle = engineDepositFile(bytes)
+        try {
+            model.verifyRecoveryFromFileDescriptor(handle, effect.tableId, requestId = effect.requestId)
+        } finally {
+            engineRelease(handle)
+        }
+        model.recoveryExportFinished(true, effect.tableId, requestId = effect.requestId)
     }
 
     private suspend fun verifySavedRecovery(choice: Choice.Recovery, selected: ByteArray) {
@@ -382,13 +400,6 @@ internal class BrowserPageBridge(
             is RoundtablePageToHost.InvitationScanned -> invitationScan.scanned(message.bytes)
             is RoundtablePageToHost.InvitationQrShown -> invitationQr.shown(message.seatNumber, message.frameCount)
             is RoundtablePageToHost.InvitationQrFailed -> invitationQr.failed(message.seatNumber)
-            is RoundtablePageToHost.VerifyDownloadedRecovery -> {
-                val kit = model.recoveryKit.value ?: return
-                if (kit.tableId != message.tableId || !message.digest.matches(Regex("[0-9a-f]{64}"))) return
-                val id = model.beginRecoveryExportForBridge(kit.fileName) ?: return
-                val effect = RoundtableEffect.SaveRecoveryArchive(kit.tableId, kit.fileName, id)
-                post(RoundtableHostToPage.VerifySavedFile(register(Choice.Recovery(effect, message.digest))))
-            }
             is RoundtablePageToHost.RecoveryFileFailed -> {
                 val choice = choices[message.request] as? Choice.Recovery ?: return
                 choices.remove(message.request)

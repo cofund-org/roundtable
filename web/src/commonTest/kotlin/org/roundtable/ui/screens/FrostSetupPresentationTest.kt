@@ -41,16 +41,23 @@ class FrostSetupPresentationTest {
         assertTrue(state.detail.contains("1 of 2"))
     }
 
-    @Test fun approvalCountsDoNotSkipAgreementOrVerifiedBackup() {
+    @Test fun approvalCountsDoNotSkipAgreementOrTheDeviceCheck() {
         val all = review.copy(ownApprovalSaved = true, approvals = 2,
             frost = review.frost!!.copy(recoveryAcknowledgments = 1))
         assertEquals(FormationSetupStep.REVIEW, frostSetupPresentation(all).step)
         val recovery = all.copy(frost = all.frost!!.copy(recoveryAcknowledgments = 2))
-        assertEquals(FormationSetupStep.RECOVERY, frostSetupPresentation(recovery).step)
-        assertFalse(frostSetupPresentation(recovery).ready)
-        assertFalse(frostSetupPresentation(recovery.copy(frost = recovery.frost!!.copy(activated = true))).ready)
-        assertFalse(frostSetupPresentation(recovery.copy(frost = recovery.frost!!.copy(backupState = RoundtableFrostBackupState.VERIFIED))).ready)
-        assertTrue(frostSetupPresentation(recovery.copy(frost = recovery.frost!!.copy(backupState = RoundtableFrostBackupState.VERIFIED, activated = true))).ready)
+        // Setup ends at Review. The device checks its recovery information without asking for anything.
+        val checking = frostSetupPresentation(recovery)
+        assertEquals(FormationSetupStep.REVIEW, checking.step)
+        assertEquals("Finishing wallet setup", checking.title)
+        assertTrue(checking.working)
+        assertFalse(checking.needsAction)
+        val failed = frostSetupPresentation(recovery.copy(frost = recovery.frost!!.copy(backupState = RoundtableFrostBackupState.FAILED)))
+        assertTrue(failed.needsAction)
+        assertFalse(failed.working)
+        val opening = frostSetupPresentation(recovery.copy(frost = recovery.frost!!.copy(backupState = RoundtableFrostBackupState.VERIFIED, activated = true)))
+        assertEquals("Opening your wallet.", opening.instruction)
+        assertFalse(opening.needsAction)
     }
 
     @Test fun stopOverridesAnyPendingConsentAndPreservesRecoveryDuty() {

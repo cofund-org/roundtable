@@ -361,8 +361,9 @@ fun optionalInitialMemberName(input: String?): String? = input?.takeUnless { val
     val frostBackupState: RoundtableFrostBackupState = RoundtableFrostBackupState.REQUIRED,
     val frostActivated: Boolean = false,
 ) {
-    val canOpenWallet: Boolean get() = !saving && wordsConfirmed &&
-        (walletType != RoundtableWalletType.FROST || (fileSaved && frostBackupState == RoundtableFrostBackupState.VERIFIED && frostActivated))
+    /** Backup is voluntary. Only FROST waits, for its recovery data to be checked on this device. */
+    val canOpenWallet: Boolean get() = !saving &&
+        (walletType != RoundtableWalletType.FROST || (frostBackupState == RoundtableFrostBackupState.VERIFIED && frostActivated))
     val formedLine: String
         get() = if (walletType == RoundtableWalletType.FROST)
             "FROST · ${frostSigningRule(threshold, participantCount)}."
@@ -1204,8 +1205,14 @@ sealed interface RoundtableEffect {
     data object OpenInvitationPicker : RoundtableEffect
     /** Host picker for a formed-table recovery archive, sealed or FROST public. Never invitation import. */
     data class OpenRestorePicker(val requestId: Long) : RoundtableEffect
-    /** Host save dialog for a formed-table recovery archive, sealed or FROST public. Never invitation export. */
-    data class SaveRecoveryArchive(val tableId: String? = null, val fileName: String, val requestId: Long) : RoundtableEffect
+    /**
+     * Host save dialog for a formed-table recovery archive, sealed or FROST public. Never invitation export.
+     * With [selfCheck] nothing is offered to the person: the host reads the archive back to the engine
+     * itself, which is the check a FROST wallet needs before it activates.
+     */
+    data class SaveRecoveryArchive(
+        val tableId: String? = null, val fileName: String, val requestId: Long, val selfCheck: Boolean = false,
+    ) : RoundtableEffect
     data class CopyPlainText(val label: String, val text: String) : RoundtableEffect
     /** Native-created immutable diagnostics copy, exported independently of any wallet archive. */
     data class SaveDeveloperLog(val export: RoundtableDeveloperLogExport, val format: RoundtableDeveloperLogFormat) : RoundtableEffect

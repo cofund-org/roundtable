@@ -39,7 +39,7 @@
 <ol><li>The founder chooses the wallet type, quorum, network and relays, and signs them as the <em>intent</em>. For each other seat the founder creates an invitation and hands it over out of band, as a file or a QR code.</li><li>Each wallet posts a <em>claim</em>, which ties its seat to its coordination and publisher keys, and an <em>offer</em> with its account xpub, key origin, size limits and the output types it is willing to pay to.</li><li>Once every offer is in, each wallet runs the same deterministic selection over them. The founder posts the result as the <em>candidate</em>, with the table root encrypted to each seat.</li><li>Each wallet checks that the candidate matches what it computed itself and that it derives the same scripts. Its owner approves, and the wallet posts a signed <em>approval</em>.</li><li>A wallet that holds the candidate and every seat’s approval has a complete agreement. It derives the descriptors and moves to the table’s feed.</li></ol>
 <p>A few things that may surprise you:</p>
 <ul><li>There is no cutover moment. Each wallet finishes when its own evidence is complete, so one can be ready before another.</li><li>A seat decides once. It approves one configuration or rejects the setup, and the choice is written to disk before the message leaves the device.</li><li>An invitation is a bearer secret. Whoever holds it can claim that seat, or reject the setup in its name. The founder created every invitation, so the founder can too.</li><li>This is not BIP-129. The messages are canonical CBOR signed with BIP-340.</li></ul>
-<p>FROST keeps the claims and replaces the rest with a ChillDKG key generation, run over the same feed. Nobody plays coordinator: each wallet does the coordinator’s public computations itself. A FROST wallet won’t activate until its owner has exported the recovery file and given it back to be verified.</p>
+<p>FROST keeps the claims and replaces the rest with a ChillDKG key generation, run over the same feed. Nobody plays coordinator: each wallet does the coordinator’s public computations itself. Before a FROST wallet activates, it checks that its own stored recovery data restores its share. Nobody is asked to save a file first.</p>
 <p class="tp-more">More: <a href="./protocol.html#section-7">Protocol §7</a> · <a href="./protocol.html#section-7-4">FROST setup</a></p></section>
 
 <section id="spending"><h2>Spending</h2>
@@ -65,7 +65,7 @@
 <p class="tp-more">More: <a href="./tally.html">Tally</a> · <a href="./tally.html#assumptions">Assumptions</a> · <a href="./tally.html#safety-argument">Safety argument</a></p></section>
 
 <section id="recovery"><h2>Recovery</h2>
-<p>A member keeps two things: 12 recovery words and a table recovery file. Restoring needs both. The words give back the keys. The file gives back what the group agreed on: the roster, the relays and the table root, none of which the words can reproduce.</p>
+<p>Restoring a seat takes two things: 12 recovery words and a table recovery file. The wallet never asks for a backup during setup. Both can be shown or saved at any time from the Members page, and restoring needs both. The words give back the keys. The file gives back what the group agreed on: the roster, the relays and the table root, none of which the words can reproduce.</p>
 <p>For script multisig and MuSig2 the file is the signed agreement, encrypted with a key derived from the words. For FROST it is the public key generation transcript, unencrypted, and the same file restores any seat with that seat’s own words.</p>
 <p>A restored wallet starts empty and catches up from the relays like any wallet that has been offline. It gets back whatever the relays or the other members still hold. Signatures it made before the restore show up as evidence that its key signed, and are not treated as approvals.</p>
 <p class="tp-more">More: <a href="./protocol.html#section-9">Protocol §9</a> · <a href="./preview-limits.html#backup-and-restore">Backup and restore limits</a></p></section>
@@ -77,7 +77,7 @@
 <p class="tp-more">More: <a href="./protocol.html#section-2">What a relay sees and can do</a></p></section>
 
 <section id="status"><h2>Limits of the preview</h2>
-<ul><li>The reference wallet runs in a browser and keeps recovery words and table secrets unencrypted in the site’s storage. There is no hardware wallet support.</li><li>Members can’t be added, removed or replaced, and keys don’t rotate.</li><li>What every relay and every member has lost is gone.</li><li>MuSig2 and FROST are marked experimental in the code. Every build of the coordinator includes them.</li></ul>
+<ul><li>The reference wallet runs in a browser and keeps recovery words and table secrets unencrypted in the site’s storage. There is no hardware wallet support.</li><li>Backing up is voluntary. A seat that was never backed up is lost if the browser’s storage is cleared.</li><li>Members can’t be added, removed or replaced, and keys don’t rotate.</li><li>What every relay and every member has lost is gone.</li><li>MuSig2 and FROST are marked experimental in the code. Every build of the coordinator includes them.</li></ul>
 <p class="tp-more">More: <a href="./preview-limits.html">Preview limits</a></p></section>
 
 <section id="code"><h2>Where to start in the code</h2>

@@ -86,7 +86,6 @@ sealed interface RoundtableHostToPage {
      * `InvitationScanState` as it goes and `InvitationScanned` when it has the whole invitation.
      */
     @Serializable data object ScanInvitation : RoundtableHostToPage
-    @Serializable data class VerifySavedFile(val request: Long) : RoundtableHostToPage
     /** Stop the camera and forget what was read. */
     @Serializable data object StopInvitationScan : RoundtableHostToPage
     /** Offer a file. For a recovery export, the page asks the person to choose their saved copy. */
@@ -94,12 +93,9 @@ sealed interface RoundtableHostToPage {
         val name: String,
         @Serializable(with = FileBytes::class) val bytes: ByteArray,
         val recoveryRequest: Long? = null,
-        val recoveryTableId: String? = null,
-        val recoveryDigest: String? = null,
     ) : RoundtableHostToPage {
         override fun equals(other: Any?) = other is SaveFile && name == other.name &&
-            recoveryRequest == other.recoveryRequest && recoveryTableId == other.recoveryTableId &&
-            recoveryDigest == other.recoveryDigest && bytes.contentEquals(other.bytes)
+            recoveryRequest == other.recoveryRequest && bytes.contentEquals(other.bytes)
         override fun hashCode() = 31 * (31 * name.hashCode() + bytes.contentHashCode()) + recoveryRequest.hashCode()
     }
     /**
@@ -126,7 +122,6 @@ sealed interface RoundtablePageToHost {
         override fun equals(other: Any?) = other is FileChosen && request == other.request && name == other.name && bytes.contentEquals(other.bytes)
         override fun hashCode() = 31 * (31 * request.hashCode() + name.hashCode()) + bytes.contentHashCode()
     }
-    @Serializable data class VerifyDownloadedRecovery(val tableId: String, val digest: String) : RoundtablePageToHost
     /** The person closed the file chooser without choosing. */
     @Serializable data class FileChoiceCanceled(val request: Long) : RoundtablePageToHost
     /** A recovery download could not be offered or its selected file could not be read. */

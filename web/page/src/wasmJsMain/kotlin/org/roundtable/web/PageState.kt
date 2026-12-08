@@ -173,7 +173,7 @@ class PageState(private val perform: (RoundtableHostToPage) -> Unit) {
             is RoundtableHostToPage.SettingsSeed -> settingsSeed = message.value
             // What only the page can do: the clipboard, the file chooser, a download, drawing an
             // invitation's QR codes and reading them with the camera (it answers the host from there).
-            is RoundtableHostToPage.CopyText, is RoundtableHostToPage.VerifySavedFile, is RoundtableHostToPage.ChooseFile, is RoundtableHostToPage.SaveFile,
+            is RoundtableHostToPage.CopyText, is RoundtableHostToPage.ChooseFile, is RoundtableHostToPage.SaveFile,
             is RoundtableHostToPage.InvitationQrContent, RoundtableHostToPage.ScanInvitation, RoundtableHostToPage.StopInvitationScan -> perform(message)
         }
     }

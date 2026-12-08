@@ -11,7 +11,8 @@ package org.roundtable
  */
 object RoundtablePreviewFixtures {
 
-    val recoverySetupNames = listOf("recovery_setup_frost_phrase", "recovery_setup_frost_words", "recovery_setup_frost_file", "recovery_setup_frost_saving", "recovery_setup_frost_verifying", "recovery_setup_frost_failed", "recovery_setup_frost_activating", "recovery_setup_frost_ready", "recovery_setup_musig_phrase", "recovery_setup_musig_file", "recovery_setup_script_phrase")
+    /** A FROST setup finishing on this device: the only time a kit is on screen. */
+    val recoverySetupNames = listOf("recovery_setup_frost_checking", "recovery_setup_frost_failed", "recovery_setup_frost_activating", "recovery_setup_frost_ready")
 
     val musig2Names = listOf("musig2_review", "musig2_preparing", "musig2_signatures", "musig2_unlock", "musig2_resources", "musig2_completion_recovery", "musig2_complete")
 
@@ -19,8 +20,8 @@ object RoundtablePreviewFixtures {
     val names: List<String> = listOf(
         "saved_opening", "saved_opening_paused", "saved_opening_backup_unavailable",
         "musig2_wallet", "musig2_wallet_preparing", "musig2_browse",
-        "musig2_invitation", "musig2_members", "musig2_recovery",
-        "create_frost", "create_frost_2of2", "invitation_frost_2of2", "formation_frost", "frost_proposals", "frost_review", "frost_recovery",
+        "musig2_invitation", "musig2_members",
+        "create_frost", "create_frost_2of2", "invitation_frost_2of2", "formation_frost", "frost_proposals", "frost_review",
         "musig_setup_members", "musig_setup_preparing", "musig_setup_review", "musig_setup_founder_review", "musig_setup_approved", "musig_setup_handoff", "p2wsh_setup_members", "p2wsh_setup_preparing", "p2wsh_setup_review", "p2wsh_setup_founder_review", "p2wsh_setup_approved", "p2wsh_setup_handoff",
         "frost_setup_members", "frost_setup_creator", "frost_setup_joiner", "frost_setup_retaining", "frost_setup_verifying", "frost_setup_review", "frost_setup_approved", "frost_setup_finalizing", "frost_setup_stopped",
         "frost_setup_member_details", "musig_setup_member_details", "p2wsh_setup_member_details",
@@ -212,34 +213,16 @@ object RoundtablePreviewFixtures {
 
     fun recoveryKit(name: String): RoundtableRecoveryKit? = when (name) {
         in recoverySetupNames -> {
-            val frost = name.contains("_frost_")
-            val musig = name.contains("_musig_")
             val phase = name.substringAfterLast('_')
-
-            RoundtableRecoveryKit(tableId = "recovery", tableName = if (frost) "Studio co-op" else TABLE_NAME,
-                fileName = if (frost) "studio-co-op.table" else "ski-trip-fund.table",
-                threshold = if (musig) 3 else 2, participantCount = 3,
-                words = List(11) { "abandon" } + "about",
-                revealed = phase == "words", wordsConfirmed = phase !in listOf("phrase", "words"),
-                saving = phase in listOf("saving", "verifying"), fileSaved = phase in listOf("ready", "activating"),
-                walletType = if (frost) RoundtableWalletType.FROST else if (musig) RoundtableWalletType.MUSIG2 else RoundtableWalletType.SCRIPT_MULTISIG,
+            RoundtableRecoveryKit(tableId = "recovery", tableName = "Studio co-op", fileName = "studio-co-op.table",
+                threshold = 2, participantCount = 3, saving = phase == "checking",
+                walletType = RoundtableWalletType.FROST,
                 frostBackupState = when (phase) {
-                    "saving" -> RoundtableFrostBackupState.EXPORTING
-                    "verifying" -> RoundtableFrostBackupState.VERIFYING
+                    "checking" -> RoundtableFrostBackupState.VERIFYING
                     "failed" -> RoundtableFrostBackupState.FAILED
-                    "ready", "activating" -> RoundtableFrostBackupState.VERIFIED
-                    else -> RoundtableFrostBackupState.REQUIRED
+                    else -> RoundtableFrostBackupState.VERIFIED
                 }, frostActivated = phase == "ready")
         }
-        "frost_recovery" -> RoundtableRecoveryKit(
-            tableName = "Studio co-op", fileName = "studio-co-op.table", threshold = 2, participantCount = 3,
-             wordsConfirmed = true, walletType = RoundtableWalletType.FROST,
-            frostBackupState = RoundtableFrostBackupState.REQUIRED,
-        )
-        "musig2_recovery" -> RoundtableRecoveryKit(
-            tableName = TABLE_NAME, fileName = "ski-trip-fund.table", threshold = 3, participantCount = 3,
-             wordsConfirmed = true, walletType = RoundtableWalletType.MUSIG2,
-        )
         else -> null
     }
 
@@ -316,7 +299,7 @@ object RoundtablePreviewFixtures {
             val kit = requireNotNull(recoveryKit(name))
             walletSnapshot(WalletTab.WALLET).copy(tableName = kit.tableName, walletType = kit.walletType, threshold = kit.threshold)
         }
-        "musig2_wallet", "musig2_browse", "musig2_recovery" -> musig2Snapshot("musig2_review")
+        "musig2_wallet", "musig2_browse" -> musig2Snapshot("musig2_review")
         "musig2_members" -> musig2Snapshot("musig2_review").copy(selectedTab = WalletTab.TABLE, selectedMotion = null)
         "musig2_invitation" -> invitationReviewSnapshot(network).let {
             it.copy(facts = it.facts.copy(walletType = RoundtableWalletType.MUSIG2, threshold = 3))
@@ -459,7 +442,7 @@ object RoundtablePreviewFixtures {
                 RoundtableFrostBackupState.REQUIRED, false,
                 setupFingerprint = "d3".repeat(32), parametersFingerprint = "f4".repeat(32))),
         )
-        "frost_proposals", "frost_review", "frost_recovery" -> {
+        "frost_proposals", "frost_review" -> {
             // Another member's payment arrives with its signed proposal; native then reports the threshold.
             val frost = RoundtableFrostStatus("needs_approval", false, false, false,
                 false, false, 2, 0)

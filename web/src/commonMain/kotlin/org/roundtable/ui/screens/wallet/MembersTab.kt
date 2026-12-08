@@ -159,7 +159,7 @@ fun LazyListScope.membersTab(
             Spacer(Modifier.height(if (wide) 6.dp else 4.dp))
             BackupRow(
                 label = RecoveryKitCopy.FileTitle,
-                action = "Re-export",
+                action = RecoveryKitCopy.SaveFile,
                 onClick = { onAction(RoundtableAction.ReexportRecoveryKit) },
                 testTag = "members_reexport_kit",
             )
@@ -172,12 +172,12 @@ fun LazyListScope.membersTab(
                 )
             BackupRow(
                 label = "Wallet descriptors",
-                action = "Copy descriptors",
+                action = RecoveryKitCopy.CopyDescriptor,
                 onClick = { onAction(RoundtableAction.CopyCoinEscapeDescriptor) },
                 testTag = "members_copy_descriptor",
             )
             Text(
-                text = if (snapshot.walletType == RoundtableWalletType.FROST) "The first line watches receive addresses and the second watches change. Restoring your seat requires your recovery phrase and a valid table file. ${RecoveryKitCopy.FrostMissingFileNote}" else "Import both descriptors to watch this wallet. The first line is for receive addresses and the second is for change.",
+                text = if (snapshot.walletType == RoundtableWalletType.FROST) "The first line watches receive addresses and the second watches change. Restoring your seat requires your recovery phrase and a valid table file. ${RecoveryKitCopy.FrostMissingFileNote}" else "Restoring your seat requires your recovery phrase and the table file. Import both descriptors to watch this wallet. The first line is for receive addresses and the second is for change.",
                 style = deviceNote(wide),
                 color = colors.ink(32),
             )

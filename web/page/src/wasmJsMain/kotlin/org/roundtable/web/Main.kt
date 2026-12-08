@@ -164,8 +164,6 @@ private fun randomByte(): Int = js("crypto.getRandomValues(new Uint8Array(1))[0]
 private fun copyText(text: String): Unit = js("{ if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {}); }")
 private fun chooseFile(accept: String, onChosen: (String, JsAny) -> Unit, onCanceled: () -> Unit): Unit =
     js("globalThis.roundtableChooseFile(accept, onChosen, onCanceled)")
-private fun pendingDownload(table: String): String? = js("(() => { try { return localStorage.getItem('roundtable.pendingBackup.' + table) } catch (_) { return null } })()")
-private fun rememberDownload(table: String, digest: String?): Unit = js("(() => { try { const k = 'roundtable.pendingBackup.' + table; if (digest == null) localStorage.removeItem(k); else localStorage.setItem(k, digest) } catch (_) {} })()")
 
 private fun saveFile(name: String, bytes: JsAny): Unit = js("globalThis.roundtableSaveFile(name, bytes)")
 private fun newInt8Array(size: Int): JsAny = js("new Int8Array(size)")
@@ -222,7 +220,6 @@ fun main() {
             pickFile(request, purpose)
         }
         val scanner = PageInvitationScanner(this, report = queryParameter("debug") != null) { message -> send(RoundtablePageWire.encode(message)) }
-        val pendingDownloads = androidx.compose.runtime.mutableStateMapOf<String, String>()
         var recoveryToVerify by mutableStateOf<Long?>(null)
         fun finishRecovery(request: Long, message: RoundtablePageToHost) {
             if (recoveryToVerify == request) {
@@ -246,16 +243,11 @@ fun main() {
                     if (request == null) saveFile(asked.name, asked.bytes.toInt8Array())
                     else try {
                         saveFile(asked.name, asked.bytes.toInt8Array())
-                        asked.recoveryTableId?.let { table -> asked.recoveryDigest?.let { digest ->
-                            pendingDownloads[table] = digest
-                            rememberDownload(table, digest)
-                        } }
                         recoveryToVerify = request
                     } catch (_: Throwable) {
                         send(RoundtablePageWire.encode(RoundtablePageToHost.RecoveryFileFailed(request)))
                     }
                 }
-                is RoundtableHostToPage.VerifySavedFile -> recoveryToVerify = asked.request
                 is RoundtableHostToPage.ChooseFile -> pickFile(asked.request, asked.purpose)
                 else -> Unit
             }
@@ -308,22 +300,9 @@ fun main() {
                 snapshotFlow { state.opened || state.openFailed || state.openElsewhere || state.failure != null }.first { it }
                 loadEmoji()
             }) {
-                val kit = state.recoveryKit
-                val table = kit?.tableId
-                val digest = table?.let { pendingDownloads[it] ?: pendingDownload(it) }
-                androidx.compose.runtime.LaunchedEffect(table, kit?.fileSaved) {
-                    if (table != null && kit.fileSaved) {
-                        pendingDownloads.remove(table)
-                        rememberDownload(table, null)
-                    }
-                }
-                val verify: (() -> Unit)? = if (table != null && digest != null && kit.fileSaved == false) {
-                    { send(RoundtablePageWire.encode(RoundtablePageToHost.VerifyDownloadedRecovery(table, digest))) }
-                } else null
                 val browserLayers = remember(network) { browserViewLayers(network) }
                 CompositionLocalProvider(
                     org.roundtable.ui.components.LocalBrowserViewLayers provides browserLayers,
-                    org.roundtable.ui.screens.LocalVerifyDownloadedRecovery provides verify,
                     LocalWelcomeMarkAtlas provides welcomeMarkAtlas(),
                     LocalOpeningPausedIllustration provides openingPausedIllustration(state.snapshot, state.workspaceUiState.showTables),
                 ) {

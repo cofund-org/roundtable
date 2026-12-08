@@ -5,48 +5,45 @@ import org.roundtable.*
 
 class RecoverySetupPresentationTest {
     private val kit = RoundtableRecoveryKit(tableName = "Test", fileName = "test.table", threshold = 2,
-        participantCount = 3,  words = List(11) { "abandon" } + "about", walletType = RoundtableWalletType.FROST)
+        participantCount = 3, walletType = RoundtableWalletType.FROST)
 
-    @Test fun fileCompletionDoesNotStandInForPhraseConfirmation() {
-        val fileOnly = kit.copy(fileSaved = true, frostBackupState = RoundtableFrostBackupState.VERIFIED, frostActivated = true)
-        assertFalse(fileOnly.keyBackupDone)
-        assertFalse(fileOnly.canOpenWallet)
-        assertFalse(recoverySetupPresentation(fileOnly).ready)
-        assertTrue(recoverySetupPresentation(fileOnly).instruction.contains("writing down"))
-    }
-    @Test fun recoveryRemainsTheFinalStageWhileItsOwnWorkProgresses() {
-        for (k in listOf(kit, kit.copy(wordsConfirmed = true), kit.copy(saving = true), kit.copy(words = emptyList()))) {
-            assertEquals(FormationSetupStep.RECOVERY, recoverySetupPresentation(k).step)
-            assertFalse(recoverySetupPresentation(k).ready)
+    @Test fun scriptAndMusigNeverWaitForABackup() {
+        for (type in listOf(RoundtableWalletType.SCRIPT_MULTISIG, RoundtableWalletType.MUSIG2)) {
+            val plain = kit.copy(walletType = type)
+            assertTrue(plain.canOpenWallet)
+            assertFalse(plain.copy(saving = true).canOpenWallet)
         }
     }
-    @Test fun frostRequiresBothVerifiedFileAndActivationBeforeReady() {
-        val confirmed = kit.copy(wordsConfirmed = true, fileSaved = true)
-        assertFalse(recoverySetupPresentation(confirmed).ready)
-        assertFalse(recoverySetupPresentation(confirmed.copy(frostActivated = true)).ready)
-        val verified = confirmed.copy(frostBackupState = RoundtableFrostBackupState.VERIFIED)
+    @Test fun frostWaitsOnlyForItsOwnCheckAndActivation() {
+        assertFalse(kit.canOpenWallet)
+        assertFalse(kit.copy(frostActivated = true).canOpenWallet)
+        val verified = kit.copy(frostBackupState = RoundtableFrostBackupState.VERIFIED)
         assertFalse(verified.canOpenWallet)
-        assertTrue(recoverySetupPresentation(verified).working)
-        assertTrue(recoverySetupPresentation(verified.copy(frostActivated = true)).ready)
+        // Neither a confirmed phrase nor a saved file is part of the gate any more.
+        assertTrue(verified.copy(frostActivated = true).canOpenWallet)
+        assertFalse(kit.copy(wordsConfirmed = true, fileSaved = true).canOpenWallet)
     }
-    @Test fun busyAndFailedFileStatesAreTruthfulAndRetryable() {
-        val confirmed = kit.copy(wordsConfirmed = true)
-        assertTrue(recoverySetupPresentation(confirmed.copy(saving = true)).working)
-        val verifying = recoverySetupPresentation(confirmed.copy(saving = true, frostBackupState = RoundtableFrostBackupState.VERIFYING))
-        assertEquals("Checking your saved file", verifying.title)
-        assertFalse(verifying.needsAction)
-        val failed = recoverySetupPresentation(confirmed.copy(frostBackupState = RoundtableFrostBackupState.FAILED))
+    @Test fun finishingSetupNeverAsksThePersonToBackUp() {
+        for (k in listOf(kit, kit.copy(saving = true), kit.copy(frostBackupState = RoundtableFrostBackupState.VERIFYING),
+            kit.copy(frostBackupState = RoundtableFrostBackupState.VERIFIED),
+            kit.copy(frostBackupState = RoundtableFrostBackupState.VERIFIED, frostActivated = true))) {
+            val state = recoverySetupPresentation(k)
+            assertEquals(FormationSetupStep.REVIEW, state.step)
+            assertEquals("Finishing wallet setup", state.title)
+            assertTrue(state.working)
+            assertFalse(state.needsAction)
+            val text = listOf(state.title, state.detail, state.instruction, state.status).joinToString(" ").lowercase()
+            for (word in listOf("phrase", "save", "file", "write", "backup", "back up")) assertFalse(word in text, "\"$word\" in: $text")
+        }
+    }
+    @Test fun aFailedCheckIsTruthfulAndRetryable() {
+        val failed = recoverySetupPresentation(kit.copy(frostBackupState = RoundtableFrostBackupState.FAILED))
+        assertEquals("Wallet setup could not finish", failed.title)
         assertTrue(failed.needsAction)
+        assertFalse(failed.working)
         assertFalse(failed.ready)
         assertFalse(failed.stopped)
+        // While a retry runs, the screen is busy again and offers nothing to press.
+        assertFalse(recoverySetupPresentation(kit.copy(saving = true, frostBackupState = RoundtableFrostBackupState.FAILED)).needsAction)
     }
-    @Test fun optionalFileDoesNotBecomeANewGateForScriptOrMusig() {
-        for (type in listOf(RoundtableWalletType.SCRIPT_MULTISIG, RoundtableWalletType.MUSIG2)) {
-            val confirmed = kit.copy(walletType = type, wordsConfirmed = true)
-            assertTrue(confirmed.canOpenWallet)
-            assertFalse(recoverySetupPresentation(confirmed).ready) // Don't claim the optional file was saved.
-            assertTrue(recoverySetupPresentation(confirmed.copy(fileSaved = true)).ready)
-        }
-    }
-
 }

@@ -55,7 +55,7 @@ class FormationSetupPresentationTest {
     }
 
     @Test fun onlyFrostHasAKeyGenerationStage() {
-        for (type in types) assertEquals(listOf(FormationSetupStep.MEMBERS, FormationSetupStep.REVIEW, FormationSetupStep.RECOVERY), formationSetupSteps(type))
+        for (type in types) assertEquals(listOf(FormationSetupStep.MEMBERS, FormationSetupStep.REVIEW), formationSetupSteps(type))
         assertTrue(FormationSetupStep.KEY in formationSetupSteps(RoundtableWalletType.FROST))
     }
 
@@ -91,7 +91,7 @@ class FormationSetupPresentationTest {
         }
     }
 
-    @Test fun spendingThresholdCannotCompleteFormationAndHandoffIsNotRecovery() {
+    @Test fun spendingThresholdCannotCompleteFormationAndSetupEndsAtReview() {
         for (type in types) {
             val approved = review.copy(ownApprovalSaved = true, canApprove = false, approvals = 2)
             val waiting = formationSetupPresentation(type, approved)
@@ -100,9 +100,11 @@ class FormationSetupPresentationTest {
             assertEquals(FormationSetupStep.REVIEW, waiting.step)
             assertEquals(FormationSetupStep.REVIEW, formationSetupPresentation(type, approved.copy(approvals = 3)).step)
             assertEquals(FormationSetupStep.REVIEW, formationSetupPresentation(type, approved.copy(stage = RoundtableFormationStage.CERTIFIED_HANDOFF)).step)
-            val recovery = formationSetupPresentation(type, approved.copy(stage = RoundtableFormationStage.READY))
-            assertEquals(FormationSetupStep.RECOVERY, recovery.step)
-            assertFalse(recovery.ready) // The recovery screen, not this snapshot, owns the backup gate.
+            val agreed = formationSetupPresentation(type, approved.copy(stage = RoundtableFormationStage.READY))
+            assertEquals(FormationSetupStep.REVIEW, agreed.step)
+            assertEquals("Finishing wallet setup", agreed.title)
+            assertTrue(agreed.working)
+            assertFalse(agreed.needsAction) // Nothing is asked of the person before the wallet opens.
         }
     }
 
