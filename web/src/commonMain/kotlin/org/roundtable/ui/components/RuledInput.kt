@@ -3,6 +3,14 @@ package org.roundtable.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -43,6 +51,8 @@ import org.roundtable.ui.theme.roundtableColors
  * INLINE   a `400 14px/1` ink 45% label 14 dp left of a `500 16px/1` right-aligned value, h 56,
  *          1 dp ink 7% rules on the top and bottom edges (a hairline row, not an input rule).
  * ADDRESS  monoInput (500 15 mono), h 46, bottom rule ink 12%, optional trailing accent "Paste".
+ *          With `singleLine = false` a long value wraps onto further 22 sp lines and the row
+ *          grows, so the whole of an address can be read; one line is still 46 dp high.
  * LABEL44  `500 14px/1` Inter, h 44, bottom rule ink 12% (HTML 1103, the payment label).
  * VALUE52  `500 15px/1` Inter right-aligned, h 52, no rule of its own — it sits in a settings row
  *          that already carries the ink 7% hairline (HTML 1370, in the row opened at 1365).
@@ -92,7 +102,8 @@ fun RuledInput(
             lineHeight = if (wide) 17.sp else 16.sp,
             textAlign = TextAlign.End,
         )
-        RuledInputStyle.ADDRESS -> RoundtableType.monoInput
+        RuledInputStyle.ADDRESS ->
+            if (singleLine) RoundtableType.monoInput else RoundtableType.monoInput.copy(lineHeight = 22.sp)
         // `500 14px/1` and `500 15px/1` are exactly [RoundtableType.textPill] and `textPill15`.
         RuledInputStyle.LABEL44 -> RoundtableType.textPill
         RuledInputStyle.VALUE52 -> RoundtableType.textPill15.copy(textAlign = TextAlign.End)
@@ -151,7 +162,15 @@ fun RuledInput(
             singleLine = singleLine,
             keyboardOptions = keyboardOptions,
             decorationBox = { inner ->
-                Box(contentAlignment = alignment) {
+                // The box is the whole height of the row, so a click anywhere in the row lands
+                // in the field and not just on its line of text. For a wrapping address, one
+                // 22 sp line and this padding make the 46 dp row and each further line adds 22.
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = height)
+                        .then(if (style == RuledInputStyle.ADDRESS && !singleLine) Modifier.padding(vertical = 12.dp) else Modifier),
+                    contentAlignment = alignment,
+                ) {
                     if (value.isEmpty() && placeholder.isNotEmpty()) {
                         Text(
                             text = placeholder,
@@ -245,20 +264,36 @@ fun AmountInput(
     val colors = roundtableColors
     val empty = value.isEmpty() || value.all { it == '0' }
     val textStyle = RoundtableType.amountInput
+    // The field is only as wide as its digits, so that the unit sits beside them. A click on the
+    // rest of the line (the unit, the space after it) goes to the field all the same, with the
+    // cursor after the last digit. The text is the caller's; the cursor is kept here.
+    val focus = remember { FocusRequester() }
+    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val field = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
     Row(
         modifier = modifier
             .fillMaxWidth()
             .inputRule(colors.ink(12))
+            .then(if (enabled) Modifier.pointerInput(Unit) {
+                detectTapGestures {
+                    held = held.copy(selection = TextRange(held.text.length))
+                    focus.requestFocus()
+                }
+            } else Modifier)
             .padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.Start,
     ) {
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = field,
+            onValueChange = { next ->
+                held = next
+                if (next.text != value) onValueChange(next.text)
+            },
             modifier = Modifier
                 .alignByBaseline()
                 .width(IntrinsicSize.Min)
                 .widthIn(min = 28.dp)
+                .focusRequester(focus)
                 .optionalTestTag(testTag),
             enabled = enabled,
             textStyle = textStyle.copy(color = if (empty) colors.ink(25) else colors.ink),
