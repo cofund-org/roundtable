@@ -9,12 +9,19 @@ import kotlinx.serialization.Serializable
 val RoundtableWalletUiState.activeSendDraft: RoundtableSendDraft
     get() = replacementDraft ?: sendDraft
 
-fun RoundtableWalletUiState.editActiveSendDraft(next: RoundtableSendDraft): RoundtableWalletUiState =
-    when {
+/**
+ * The form as a person edited it. The page applies an edit to what it shows and the host applies
+ * it to what it holds, both through here, so what is tidied out of pasted text ([tidied]) is
+ * tidied the same way in both and a field never shows other text than the wallet will use.
+ */
+fun RoundtableWalletUiState.editActiveSendDraft(edited: RoundtableSendDraft): RoundtableWalletUiState {
+    val next = edited.tidied()
+    return when {
         replacementDraft == null -> copy(sendDraft = next, recoveredPreparationId = null, sendError = null)
         replacementDraft.recoveryParent == next.recoveryParent -> copy(replacementDraft = next, recoveredPreparationId = null, sendError = null)
         else -> this
     }
+}
 
 fun RoundtableWalletUiState.consumeSendDraft(edited: String): RoundtableWalletUiState {
     val original = activeSendDraft.recoveryParent

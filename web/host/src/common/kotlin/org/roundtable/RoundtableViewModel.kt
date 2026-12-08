@@ -1510,7 +1510,7 @@ internal class RoundtableViewModel(
                         owner.preparationOperationId = null
                         owner.preparationDraftRevision = null
                         owner.ui = owner.ui.copy(preparationUncertain = false,
-                            sendError = preparationFailureMessage(completed.failure))
+                            sendError = preparationFailureMessage(completed.failure, action.recipient))
                     }
                     return@launch
                 }

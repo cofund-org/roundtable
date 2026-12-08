@@ -118,7 +118,8 @@ fun SendPanel(
         Spacer(Modifier.height(if (wide) 10.dp else 9.dp))
         Text(
             text = when {
-                amount.isNotEmpty() && !validAmount -> "Enter a whole number of sats between 1 and 2,100,000,000,000,000."
+                amount.isNotEmpty() && !validAmount -> org.roundtable.paymentAmountInBitcoin(amount)
+                    ?: "Enter a whole number of sats between 1 and 2,100,000,000,000,000."
                 overBalance -> "Above the displayed balance"
                 belowDust -> "Below the smallest amount this kind of address can receive " +
                     "(${formatSats(requireNotNull(dustFloor))} sats)"
@@ -139,6 +140,8 @@ fun SendPanel(
             enabled = enabled,
             placeholder = "Bitcoin address",
             style = RuledInputStyle.ADDRESS,
+            // An address is longer than the field is wide. Wrap it, so all of it can be checked.
+            singleLine = false,
             testTag = "payment_recipient",
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,

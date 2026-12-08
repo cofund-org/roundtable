@@ -62,10 +62,15 @@ internal fun proposalRefusalMessage(failure: RoundtableCommandFailure?): String 
         "No usable signing route is available for this payment right now. Nothing was approved."
     else -> "Bitcoin verification did not finish, so no signing work started. Nothing was approved. Try again shortly."
 }
-internal fun preparationFailureMessage(failure: RoundtableCommandFailure?): String = when (failure?.reason) {
-    RoundtableCommandFailureReason.RECIPIENT_ENCODING -> "Enter a valid Bitcoin address."
-    RoundtableCommandFailureReason.RECIPIENT_NETWORK -> "Enter an address for this wallet’s network."
-    RoundtableCommandFailureReason.SIGNET_RECIPIENT_NETWORK -> "Enter a valid Signet address."
+internal fun preparationFailureMessage(failure: RoundtableCommandFailure?, recipient: String? = null): String = when (failure?.reason) {
+    // The wallet says only that the text is not an address. Where its shape shows why, say why.
+    RoundtableCommandFailureReason.RECIPIENT_ENCODING ->
+        recipient?.let(::paymentRecipientProblem) ?: "Enter a valid Bitcoin address."
+    // The address is a real one, for another network. Say which, then what this wallet takes.
+    RoundtableCommandFailureReason.RECIPIENT_NETWORK ->
+        listOfNotNull(recipient?.let(::paymentRecipientNetwork), "Enter an address for this wallet’s network.").joinToString(" ")
+    RoundtableCommandFailureReason.SIGNET_RECIPIENT_NETWORK ->
+        listOfNotNull(recipient?.let(::paymentRecipientNetwork), "This wallet is on Signet: enter an address that starts with tb1, m, n or 2.").joinToString(" ")
     RoundtableCommandFailureReason.RECIPIENT_TYPE -> "This table does not support that recipient address type."
     RoundtableCommandFailureReason.PAYMENT_AMOUNT -> "Enter a whole number of sats between 1 and 2,100,000,000,000,000."
     RoundtableCommandFailureReason.DUST_AMOUNT -> "The amount is below the dust threshold for this address."
