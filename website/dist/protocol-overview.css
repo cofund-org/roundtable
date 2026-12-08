@@ -22,16 +22,27 @@ html[data-screen-deck] [data-section-scroll] {
 :is(#rt-protocol, #rt-use-cases, #rt-developers) .rt-kicker { color: var(--rt-purple); }
 /* The illustration is sized from the heading, so the two always scale together:
    about 1.3 times the height of the two-line heading, at most 144px, and narrower
-   on the smallest phones so the heading keeps room to wrap. */
+   on the smallest phones so the heading keeps room to wrap.
+
+   It stands on the baseline of the heading's last line, as the words do. It is taller
+   than the heading, and the extra height rises beside the kicker above: the negative
+   margin takes that height out of the row, so the heading stays where it was. */
 .protocol-heading {
   --heading-size: clamp(30px, 3.5vw, 52px);
+  --art-size: min(calc(var(--heading-size) * 2.86), 144px, 20vw);
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end; /* for a browser without "last baseline": the foot of the heading */
+  align-items: last baseline;
   gap: calc(var(--heading-size) * .63);
   margin: 8px 0 clamp(20px, 3vh, 38px);
 }
 :is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { margin: 0; min-width: 0; min-block-size: 2lh; font-size: var(--heading-size); line-height: 1.1; letter-spacing: -.045em; }
-.protocol-heading img { display: block; width: min(calc(var(--heading-size) * 2.86), 144px, 20vw); height: auto; flex: none; }
+.protocol-heading img { display: block; width: var(--art-size); height: auto; flex: none; margin-top: calc(-1 * var(--art-size)); translate: 0 calc(var(--art-size) * var(--art-foot, 0)); }
+/* Each drawing has empty space under it inside its own file. --art-foot is that space as a
+   share of the image's height, so it is the drawing, not the file's edge, that meets the baseline. */
+.protocol-heading img[src$="nostrich.svg"] { --art-foot: .038; }
+.protocol-heading img[src$="astrology.png"] { --art-foot: .054; }
+.protocol-heading img[src$="vitruvian.svg"] { --art-foot: .18; }
 .protocol-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--rt-rule); }
 :is(#rt-protocol, #rt-use-cases) button { border: 0; color: inherit; background: transparent; }
 :is(#rt-protocol, #rt-use-cases) [role="tab"] { position: relative; padding: 8px 0 11px; min-height: 42px; color: var(--rt-muted); font-weight: 550; }
