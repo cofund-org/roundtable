@@ -87,7 +87,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
           <figure class="layers-board anatomy-board">
             <div class="layers-drawing anatomy">
-              <div class="layers-relay anatomy-table"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>The group’s encrypted feed</small></span><span class="anatomy-members" aria-label="Alice, Bob and Carol"><i>A</i><i>B</i><i>C</i></span></div>
+              <div class="layers-relay anatomy-table"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>Encrypted feed on the group’s relays</small></span><span class="anatomy-members" aria-label="Alice, Bob and Carol. This is Bob’s device."><i>A</i><i class="anatomy-me">B</i><i>C</i></span></div>
               <div class="anatomy-link"><span>Encrypted posts</span></div>
               <div class="anatomy-device">
                 <span class="anatomy-device-name">Bob’s device</span>
@@ -95,15 +95,14 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                   <strong>RoundTable</strong>
                   <ul><li>Posts to the table and subscribes to it</li><li>Verifies who wrote each message</li><li>Signs messages with its own Nostr keys</li></ul>
                 </div>
-                <div class="anatomy-handoff"><span><i aria-hidden="true">↓</i>Proposal to check</span><span><i aria-hidden="true">↑</i>Signature, if you approve</span></div>
+                <div class="anatomy-handoff"><span><i aria-hidden="true">↓</i>Proposal to check</span><span><i aria-hidden="true">↑</i>Signature, if Bob approves</span></div>
                 <div class="anatomy-layer anatomy-wallet">
                   <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h6a3 3 0 0 1 0 6H8V5Zm0 6h7a3.25 3.25 0 0 1 0 6.5H8V11Z"/><path d="M10 3v2m3.5-2v2M10 17.5v2.5m3.5-2.5v2.5M6 5h2m-2 12.5h2"/></svg>Bitcoin wallet</strong>
-                  <ul><li>Holds the Bitcoin keys</li><li>Checks inputs, change and fee</li><li>Signs only when you approve</li></ul>
-                  <span class="anatomy-note">Never talks to relays</span>
+                  <ul><li>Holds the Bitcoin keys</li><li>Checks inputs, change and fee</li><li>Shows Bob the payment to review</li></ul>
                 </div>
               </div>
             </div>
-            <figcaption>Only RoundTable talks to the relays. The wallet sees a proposal to check and returns a signature only if you approve.</figcaption>
+            <figcaption>Only RoundTable talks to the relays. The wallet sees a proposal to check and returns a signature only if Bob approves.</figcaption>
           </figure>
         </div>
         <!-- formation message sequence -->
