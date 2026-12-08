@@ -1,0 +1,134 @@
+/* The use-cases page: the four use cases as linkable sections instead of tabs. Each section
+   is a reading column beside its scene and ends with one receipt link. The scenes keep the
+   look use-cases.css gives them. On the home page some of what they rely on comes from the
+   #rt-use-cases section; here .uc-page supplies it. */
+
+/* The scenes' surface and signal inks, as protocol-overview.css sets them for #rt-use-cases. */
+#rt-website-concept .uc-page {
+  --surface: light-dark(#ffffff, #080808);
+  --signal: light-dark(#5e43a8, #c3a8ff);
+  --uc-header: 88px;
+  display: block;
+  padding-bottom: clamp(56px, 8vw, 112px);
+}
+/* Scene parts that set their own display (the play toggles) still hide when hidden, as
+   screen-layout.css makes them on the home page. */
+#rt-website-concept [hidden] { display: none !important; }
+/* Buttons inside the scenes start plain. Zero specificity, so any scene's own rule wins. */
+:where(#rt-website-concept .uc-page) button { border: 0; color: inherit; background: transparent; }
+#rt-website-concept .uc-page .scene-toggle { border: 1px solid var(--edge); background: var(--surface); color: var(--ink-soft); }
+#rt-website-concept .uc-page .scene-toggle:hover { color: var(--rt-fg); }
+/* The same ring the page's inline style gives links and buttons. */
+:where(#rt-website-concept .uc-page) summary:focus-visible { outline: 2px solid #9575ed; outline-offset: 5px; }
+
+/* Page head: the kicker, the title with its drawing, the intro and the in-page index.
+   Sized like the How it works page's head, so the two read as one site. */
+#rt-website-concept .uc-head { padding-top: clamp(124px, 17vh, 164px); }
+#rt-website-concept .uc-head .protocol-heading { --heading-size: clamp(38px, 4.3vw, 62px); margin: 14px 0 0; }
+#rt-website-concept .uc-head :is(h1, .uc-title) {
+  max-width: none; min-width: 0; min-block-size: 2lh; margin: 0;
+  font-size: var(--heading-size); font-weight: 550; line-height: 1.06; letter-spacing: -.05em;
+}
+#rt-website-concept .uc-intro {
+  max-width: 62ch; margin: clamp(16px, 2.4vh, 24px) 0 0;
+  color: var(--rt-muted); font-size: clamp(16px, 1.25vw, 18.5px); line-height: 1.6; text-wrap: pretty;
+}
+#rt-website-concept .uc-index { margin-top: clamp(30px, 4vw, 52px); }
+#rt-website-concept .uc-index ol {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px;
+  margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--rt-rule);
+}
+#rt-website-concept .uc-index a {
+  display: inline-flex; align-items: baseline; gap: 12px; min-height: 52px; padding-block: 16px;
+  font-size: 15px; font-weight: 550; letter-spacing: -.01em; line-height: 1.35; transition: color .2s;
+}
+#rt-website-concept .uc-index a:hover { color: var(--rt-purple); }
+#rt-website-concept .uc-index a[data-cursor] { --rt-cursor-pad-x: 10; --rt-cursor-pad-y: -6; --rt-cursor-rounding: 10; }
+#rt-website-concept .uc-index-num { flex: none; font: 500 11px/1 'JetBrains Mono', monospace; letter-spacing: .06em; color: var(--rt-muted); }
+
+/* A use case. A link to its id lands the kicker 24px below the fixed header, as the
+   How it works page lands its sections. */
+#rt-website-concept .uc-case {
+  --uc-pad: clamp(64px, 8vw, 112px);
+  padding-top: var(--uc-pad);
+  scroll-margin-top: calc(var(--uc-header) + 24px - var(--uc-pad));
+}
+#rt-website-concept .uc-case-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .76fr) minmax(0, 1.3fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "head scene" "body scene";
+  column-gap: clamp(32px, 5vw, 76px);
+  align-items: start;
+}
+#rt-website-concept .uc-case-head { grid-area: head; }
+#rt-website-concept .uc-case-body { grid-area: body; }
+#rt-website-concept .uc-case-grid > .use-diagram { grid-area: scene; }
+#rt-website-concept .uc-case h2 {
+  margin: 16px 0 14px; font-size: clamp(26px, 2.8vw, 40px); font-weight: 550;
+  line-height: 1.12; letter-spacing: -.046em; text-wrap: balance;
+}
+#rt-website-concept .uc-case .flow-reading p + p { margin-top: 11px; }
+#rt-website-concept .uc-case .flow-reading details { margin-block: 8px 0; }
+#rt-website-concept .uc-case .use-points + details { margin-top: 20px; }
+#rt-website-concept .uc-case .flow-reading details a { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; }
+#rt-website-concept .uc-case summary[data-cursor] { --rt-cursor-pad-x: 10; --rt-cursor-pad-y: 0; --rt-cursor-rounding: 10; }
+
+/* Each scene says what kind of drawing it is with a label chip on its top border, at the
+   right, as the home page's second screen labels its figure. */
+#rt-website-concept .uc-case .use-diagram { position: relative; }
+#rt-website-concept .uc-figure-chip { position: absolute; z-index: 1; top: -10px; right: 18px; }
+
+/* The example-integration line under the policies lead: a black chip and one plain sentence. */
+#rt-website-concept .uc-case .uc-example { margin-top: 16px; color: var(--rt-fg); font-size: 15px; line-height: 1.55; }
+#rt-website-concept .uc-example .rt-label-chip { margin-right: 6px; vertical-align: 1px; }
+
+/* The receipt: one link out, and where this section sits among the four. */
+#rt-website-concept .uc-case-foot { align-items: center; gap: 24px; margin-top: clamp(36px, 4.4vw, 56px); }
+#rt-website-concept .uc-case-foot a { display: inline-block; padding-block: 12px; line-height: 20px; text-wrap: pretty; transition: color .2s; }
+#rt-website-concept .uc-case-foot a:hover { color: var(--rt-purple); }
+/* The arrow stays with the last word when the link wraps. */
+#rt-website-concept .uc-case-foot a span { display: inline-block; margin-left: 4px; transition: transform .2s; }
+#rt-website-concept .uc-case-foot a[data-arrow="on"]:hover span { transform: translateX(3px); }
+#rt-website-concept .uc-case-foot a[data-arrow="out"]:hover span { transform: translate(2px, -2px); }
+#rt-website-concept .uc-case-foot a[data-cursor] { --rt-cursor-pad-x: 12; --rt-cursor-rounding: 999; }
+#rt-website-concept .uc-count { flex: none; font: 12px/1 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--rt-muted); font-variant-numeric: tabular-nums; }
+
+/* Narrow windows: one column. The scene follows the lead, before the points. */
+@media (max-width: 900px) {
+  #rt-website-concept .uc-case-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "head" "scene" "body";
+    row-gap: 22px;
+  }
+  #rt-website-concept .uc-case-grid > .use-diagram { align-self: stretch; }
+  #rt-website-concept .uc-case .use-points { margin-top: 4px; }
+  #rt-website-concept .uc-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #rt-website-concept .uc-index li:nth-child(n+3) { border-top: 1px solid var(--rt-rule); }
+}
+/* use-cases.css tightens the scenes' padding here; the top keeps room for the label chip. */
+@media (max-width: 800px) {
+  #rt-website-concept .uc-case .use-diagram { padding-top: 20px; }
+}
+@media (max-width: 760px) {
+  #rt-website-concept .uc-page { --uc-header: 78px; }
+}
+@media (max-width: 680px) {
+  #rt-website-concept .uc-head { padding-top: 112px; }
+  #rt-website-concept .uc-head .protocol-heading { --heading-size: clamp(32px, 8.6vw, 40px); gap: 12px; margin: 10px 0 0; }
+  #rt-website-concept .uc-intro { font-size: 16px; line-height: 1.55; }
+  #rt-website-concept .uc-case { --uc-pad: 56px; }
+  #rt-website-concept .uc-case h2 { margin: 12px 0 10px; font-size: 26px; }
+  #rt-website-concept .uc-case .uc-example { font-size: 14px; }
+  #rt-website-concept .uc-case-foot { margin-top: 32px; }
+}
+@media (max-width: 480px) {
+  #rt-website-concept .uc-index ol { column-gap: 16px; }
+  #rt-website-concept .uc-index a { gap: 10px; font-size: 14px; }
+  #rt-website-concept .uc-case-foot { gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rt-website-concept .uc-index a, #rt-website-concept .uc-case-foot a, #rt-website-concept .uc-case-foot a span { transition: none; }
+  #rt-website-concept .uc-case-foot a:hover span { transform: none; }
+}

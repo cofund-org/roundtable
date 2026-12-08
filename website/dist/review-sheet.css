@@ -1,0 +1,139 @@
+/* The two wallet scenes outside the old tabbed section: the fund wallet that waits at
+   Review (fund-wallet.js) and the signing day (signing-day.js). This file adds the
+   waiting card, the review sheet drawn like the reference wallet's proposal review, the
+   note under the scene, and the label chip on each figure. Sizes follow use-cases.css,
+   which follows the wallet. */
+
+/* The scenes' own tokens. use-cases.css reads them from the old #rt-use-cases section;
+   these are the same values, set on the figures so the scenes look alike on any page. */
+#rt-website-concept :is(.fund-wallet, .sign-scene) {
+  --surface: light-dark(#ffffff, #080808);
+  --signal: light-dark(#5e43a8, #c3a8ff);
+}
+#rt-website-concept :is(.fund-wallet, .sign-scene) .scene-toggle { border: 1px solid var(--edge); background: var(--surface); color: var(--ink-soft); }
+#rt-website-concept :is(.fund-wallet, .sign-scene) .scene-toggle:hover { color: var(--rt-fg); }
+#rt-website-concept :is(.fund-wallet, .sign-scene) .scene-toggle[data-cursor] { --rt-cursor-rounding: 999; }
+#rt-website-concept :is(.fund-wallet, .sign-scene) [hidden] { display: none !important; }
+
+/* Each scene says what kind of drawing it is: a black label chip on the figure's top
+   border, at the right, as on the home page's second screen. The scripts add it when the
+   page's markup doesn't carry one. */
+#rt-website-concept :is(.fund-wallet, .sign-scene) { position: relative; }
+#rt-website-concept :is(.fund-wallet, .sign-scene) > .scene-chip { position: absolute; z-index: 2; top: -10px; right: 18px; }
+
+/* The fund wallet: the screen holds the review sheet. */
+#rt-website-concept .fund-wallet { --fund-ink-soft: color-mix(in srgb, var(--rt-fg) 65%, transparent); --fund-ink-75: color-mix(in srgb, var(--rt-fg) 75%, transparent); --fund-sheet-rule: color-mix(in srgb, var(--rt-fg) 18%, transparent); }
+#rt-website-concept .fund-wallet .fund-screen { position: relative; }
+#rt-website-concept .fund-wallet .fund-proposals[data-empty] { display: none; }
+
+/* The front card waits for the visitor: a faint ring, and Review becomes a button. */
+#rt-website-concept .fund-wallet .fund-card { transition: transform .62s cubic-bezier(.2, .8, .2, 1), opacity .42s ease, box-shadow .3s ease; }
+#rt-website-concept .fund-wallet .fund-card[data-ready] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-purple) 32%, transparent); }
+#rt-website-concept .fund-wallet .fund-card[data-declined] .fund-kicker { color: var(--fund-ink-faint); }
+#rt-website-concept .fund-review {
+  position: relative;
+  margin: -5px -8px -5px 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rt-purple);
+  font: 600 12px/1 Inter, Arial, sans-serif;
+  white-space: nowrap;
+  transition: background-color .2s, border-color .2s, color .2s;
+  --rt-cursor-rounding: 999;
+}
+#rt-website-concept .fund-card[data-ready] .fund-review { border-color: color-mix(in srgb, var(--rt-purple) 42%, transparent); background: var(--rt-bg); }
+#rt-website-concept .fund-card[data-ready] .fund-review:hover { border-color: var(--rt-purple); background: var(--rt-purple); color: var(--rt-bg); }
+#rt-website-concept .fund-review[aria-disabled="true"] { cursor: default; }
+#rt-website-concept .fund-review:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+/* Another card's Review stays the wallet's plain accent word. While the scene waits it
+   takes the pointer, and its hover outline is the waiting button's pill. */
+#rt-website-concept .fund-wallet .fund-card-foot b[data-cursor] { cursor: pointer; --rt-cursor-pad-x: 8; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 999; }
+
+/* The review sheet: the wallet's expanded proposal, laid over the screen under its top
+   bar. Header as on the card, then the payment facts, the checks, the signers and the
+   decision (PaymentDetail.kt, ProposalReviewLifecycle.kt). */
+#rt-website-concept .fund-sheet {
+  position: absolute;
+  z-index: 3;
+  inset: var(--fund-sheet-top, 52px) 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 15px 17px 16px;
+  border-radius: 16px;
+  background: var(--rt-lavender);
+  color: var(--rt-fg);
+  scrollbar-width: thin;
+  container: fund-sheet / inline-size;
+}
+#rt-website-concept .fund-sheet:focus { outline: none; }
+#rt-website-concept .fund-sheet-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+#rt-website-concept .fund-sheet-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+#rt-website-concept .fund-sheet .fund-amount { margin-top: 10px; }
+#rt-website-concept .fund-sheet .fund-bars { margin-top: 12px; }
+#rt-website-concept .fund-sheet-collapse { display: flex; justify-content: flex-end; margin-top: 7px; }
+#rt-website-concept .fund-collapse { margin-right: -6px; padding: 4px 6px; border: 0; border-radius: 999px; background: transparent; color: var(--rt-purple); font: 600 12px/1 Inter, Arial, sans-serif; --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 2; --rt-cursor-rounding: 999; }
+#rt-website-concept .fund-collapse:hover { color: var(--rt-fg); }
+#rt-website-concept .fund-sheet-body { margin-top: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--rt-fg) 20%, transparent); }
+#rt-website-concept .fund-proposer { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fund-ink-soft); }
+#rt-website-concept .fund-facts { margin: 2px 0 0; }
+#rt-website-concept .fund-fact { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 8px; border-bottom: 1px solid var(--fund-sheet-rule); }
+#rt-website-concept .fund-fact:last-child { border-bottom: 0; }
+#rt-website-concept .fund-fact dt { font-size: 13px; line-height: 1.4; color: var(--fund-ink-soft); }
+#rt-website-concept .fund-fact dd { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: end; white-space: nowrap; }
+#rt-website-concept .fund-fact-recipient { display: block; }
+#rt-website-concept .fund-fact-recipient dd { margin-top: 3px; font: 400 12px/1.5 'JetBrains Mono', monospace; color: var(--fund-ink-75); text-align: start; white-space: normal; text-wrap: balance; }
+#rt-website-concept .fund-address b { font-weight: 600; color: var(--rt-fg); }
+#rt-website-concept .fund-checks { display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; }
+#rt-website-concept .fund-checks li { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; line-height: 1.45; color: var(--fund-ink-75); }
+#rt-website-concept .fund-checks i { flex: none; width: 10px; color: var(--rt-green); font: 600 12px/1 Inter, Arial, sans-serif; font-style: normal; text-align: center; }
+#rt-website-concept .fund-signers { margin-top: 12px; }
+#rt-website-concept .fund-signers-kicker { margin: 0 0 6px; font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--fund-ink-faint); }
+#rt-website-concept .fund-signers ul { margin: 0; padding: 0; list-style: none; }
+#rt-website-concept .fund-signers li { display: grid; grid-template-columns: minmax(0, 1fr) auto 10px; align-items: center; gap: 10px; min-height: 29px; border-top: 1px solid var(--fund-rule); }
+#rt-website-concept .fund-signer-name { overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+#rt-website-concept .fund-signer-status { font: 400 11.5px/1 'JetBrains Mono', monospace; color: var(--fund-ink-faint); white-space: nowrap; }
+#rt-website-concept .fund-signers i { color: var(--fund-ink-faint); font: 600 13px/1 Inter, Arial, sans-serif; font-style: normal; text-align: center; }
+#rt-website-concept .fund-signers li[data-signed] :is(.fund-signer-status, i) { color: var(--rt-green); }
+#rt-website-concept .fund-sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+#rt-website-concept :is(.fund-approve, .fund-decline) { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 8px; border-radius: 999px; font: 600 13px/1.1 Inter, Arial, sans-serif; white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s; }
+#rt-website-concept .fund-approve { border: 0; background: var(--rt-fg); color: var(--rt-bg); }
+#rt-website-concept .fund-approve:hover { background: var(--rt-purple); }
+#rt-website-concept .fund-decline { border: 1px solid color-mix(in srgb, var(--rt-fg) 18%, transparent); background: transparent; color: var(--rt-fg); --rt-cursor-rounding: 999; }
+#rt-website-concept .fund-decline:hover { border-color: color-mix(in srgb, var(--rt-fg) 40%, transparent); }
+#rt-website-concept .fund-sheet button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+/* Wider, the signers move beside the payment, as in the wallet's two-column review. From
+   28rem the decision sits under the payment, as the wallet has it; just below that it
+   spans both columns, so the two buttons keep their room. */
+@container fund-sheet (min-width: 26rem) {
+  #rt-website-concept .fund-sheet-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "main side" "actions actions"; column-gap: 20px; align-content: start; }
+  #rt-website-concept .fund-sheet-main { grid-area: main; }
+  #rt-website-concept .fund-signers { grid-area: side; margin-top: 4px; }
+  #rt-website-concept .fund-sheet-actions { grid-area: actions; }
+}
+@container fund-sheet (min-width: 28rem) {
+  #rt-website-concept .fund-sheet-body { grid-template-columns: minmax(17.25rem, 1.65fr) minmax(0, 1fr); grid-template-areas: "main side" "actions side"; }
+}
+@container fund-sheet (max-width: 16.5rem) {
+  #rt-website-concept .fund-sheet-actions { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The note under the scene, and Replay once nothing waits. */
+#rt-website-concept .fund-wallet > .fund-note,
+#rt-website-concept .fund-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--edge); }
+#rt-website-concept .fund-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 41px; }
+#rt-website-concept .fund-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
+#rt-website-concept .fund-foot .fund-note { margin: 0; padding: 0; border: 0; }
+#rt-website-concept .fund-replay { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 10px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--ink-soft); font: 500 12px/1 Inter, Arial, sans-serif; transition: color .2s, border-color .2s; --rt-cursor-rounding: 999; }
+#rt-website-concept .fund-replay:hover { border-color: color-mix(in srgb, var(--rt-fg) 30%, var(--edge)); color: var(--rt-fg); }
+#rt-website-concept .fund-replay[aria-disabled="true"] { opacity: .5; cursor: default; }
+#rt-website-concept .fund-replay svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#rt-website-concept .fund-replay:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #rt-website-concept .fund-wallet :is(.fund-card, .fund-needs, .fund-attention, .fund-dots i, .fund-balance, .fund-proposals, .fund-rows, .fund-kicker, .fund-review, .fund-replay) { transition: none; }
+  #rt-website-concept .fund-wallet .fund-bars i::after { transition: none; }
+}

@@ -11,7 +11,7 @@ html[data-screen-deck] #rt-website-concept .rt-screen-deck[data-instant]>section
 #rt-website-concept [hidden] { display:none!important; }
 /* The flowing page. Its reading sections clear the fixed header with their own top padding,
    so a link to one lands its heading where the paged page would put it. */
-html:not([data-screen-deck]) #rt-website-concept :is(#rt-protocol,#rt-use-cases,#rt-developers) { scroll-margin-top:0; }
+html:not([data-screen-deck]) #rt-website-concept :is(#rt-protocol,#rt-use-cases,:is(#rt-developers,#docs,#implementation)) { scroll-margin-top:0; }
 @media (prefers-reduced-motion:no-preference) {
  html:not([data-screen-deck]) { scroll-behavior:smooth; }
 }

@@ -1,12 +1,12 @@
-:is(#rt-protocol, #rt-use-cases, #rt-developers) {
-  --surface: light-dark(#fffefa, #141317);
+:is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) {
+  --surface: light-dark(#ffffff, #080808);
   --signal: light-dark(#5e43a8, #c3a8ff);
   --reading-top: clamp(108px, 14vh, 156px);
   padding-block: var(--reading-top) var(--rt-footer-bottom);
 }
 [data-section-scroll] { padding-inline: var(--rt-shell-inset); }
 /* Keep the footer in its own row so it stays in view at any reading length. */
-html[data-screen-deck] #rt-website-concept :is(#rt-protocol, #rt-use-cases, #rt-developers) {
+html[data-screen-deck] #rt-website-concept :is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   padding-block: 0 var(--rt-footer-bottom);
@@ -19,7 +19,7 @@ html[data-screen-deck] [data-section-scroll] {
 }
 #rt-website-concept:is([data-active-screen="rt-protocol"], [data-active-screen="rt-use-cases"], [data-active-screen="rt-developers"]) .rt-header { background: var(--rt-bg); }
 :is(#rt-protocol, #rt-use-cases) [hidden] { display: none; }
-:is(#rt-protocol, #rt-use-cases, #rt-developers) .rt-kicker { color: var(--rt-purple); }
+:is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) .rt-kicker { color: var(--rt-purple); }
 /* The illustration is sized from the heading, so the two always scale together:
    about 1.3 times the height of the two-line heading, at most 144px, and narrower
    on the smallest phones so the heading keeps room to wrap.
@@ -36,7 +36,7 @@ html[data-screen-deck] [data-section-scroll] {
   gap: calc(var(--heading-size) * .63);
   margin: 8px 0 clamp(20px, 3vh, 38px);
 }
-:is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { margin: 0; min-width: 0; min-block-size: 2lh; font-size: var(--heading-size); line-height: 1.1; letter-spacing: -.045em; }
+:is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) .protocol-heading h2 { margin: 0; min-width: 0; min-block-size: 2lh; font-size: var(--heading-size); line-height: 1.1; letter-spacing: -.045em; }
 .protocol-heading img { display: block; width: var(--art-size); height: auto; flex: none; margin-top: calc(-1 * var(--art-size)); translate: 0 calc(var(--art-size) * var(--art-foot, 0)); }
 /* Each drawing has empty space under it inside its own file. --art-foot is that space as a
    share of the image's height, so it is the drawing, not the file's edge, that meets the baseline. */
@@ -158,7 +158,7 @@ html[data-screen-deck] [data-section-scroll] {
 .message-arrow.local::after { left: 0; right: auto; top: auto; bottom: -4px; width: 6px; height: 6px; transform: rotate(-135deg); }
 .protocol-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
 .protocol-footer a:last-child:hover { color: var(--rt-purple); }
-:is(#rt-protocol, #rt-use-cases, #rt-developers) :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+:is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 :is(#rt-protocol, #rt-use-cases) .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 800px) {
@@ -168,9 +168,9 @@ html[data-screen-deck] [data-section-scroll] {
 }
 @media (max-width: 680px) {
   #rt-protocol [role="tabpanel"] > figure { min-block-size: 24rem; }
-  :is(#rt-protocol, #rt-use-cases, #rt-developers) { --reading-top: 94px; }
+  :is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) { --reading-top: 94px; }
   .protocol-heading { --heading-size: 28px; gap: 10px; margin: 6px 0 20px; }
-  :is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { max-width: 25ch; }
+  :is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) .protocol-heading h2 { max-width: 25ch; }
   .protocol-tabs { gap: 23px; }
   .protocol-panel { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 17px 0 13px; }
   .flow-reading h3 { font-size: 25px; margin-bottom: 7px; }
@@ -192,7 +192,7 @@ html[data-screen-deck] [data-section-scroll] {
 }
 @media (max-width: 365px) {
   #developers-title br { display: none; }
-  :is(#rt-protocol, #rt-use-cases, #rt-developers) { --reading-top: 85px; }
+  :is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) { --reading-top: 85px; }
 }
 
 .table-feed-drawing {
@@ -215,7 +215,7 @@ html[data-screen-deck] [data-section-scroll] {
   :is(#rt-protocol, #rt-use-cases) [role="tab"] { text-align: left; font-size: 13px; min-height: 44px; padding-block: 2px; }
 }
 @media (max-width: 480px) {
-  :is(#rt-protocol, #rt-use-cases, #rt-developers) .protocol-heading h2 { min-block-size: 3lh; }
+  :is(#rt-protocol, #rt-use-cases, :is(#rt-developers,#docs,#implementation)) .protocol-heading h2 { min-block-size: 3lh; }
 }
 @media (max-width: 490px) {
   /* "and verify the conversation." no longer fits beside the illustration. */
@@ -233,7 +233,7 @@ html[data-screen-deck] [data-section-scroll] {
   border-top: 1px solid var(--rt-rule);
 }
 .developer-resources .flow-reading p + p { margin-top: 12px; }
-#rt-developers .developer-repo {
+:is(#rt-developers,#docs,#implementation) .developer-repo {
   display: inline-flex;
   align-items: center;
   gap: 14px;
@@ -246,14 +246,14 @@ html[data-screen-deck] [data-section-scroll] {
   font-size: 14px;
   font-weight: 550;
 }
-#rt-developers .developer-repo:hover { background: var(--signal); color: var(--surface); }
+:is(#rt-developers,#docs,#implementation) .developer-repo:hover { background: var(--signal); color: var(--surface); }
 .protocol-status-note { display: flex; align-items: center; gap: 12px; margin: 24px 0 0; }
 .protocol-status-note svg { flex: none; }
 .protocol-status-note figcaption { display: grid; gap: 2px; }
 .protocol-status-note strong { font-size: 14px; font-weight: 600; }
 .protocol-status-note small { font-size: 13px; line-height: 1.45; color: var(--rt-muted); }
 .developer-guides h3 { margin: 0 0 5px; font-size: 19px; font-weight: 580; letter-spacing: -.03em; }
-#rt-developers .developer-guides a {
+:is(#rt-developers,#docs,#implementation) .developer-guides a {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: baseline;
@@ -264,9 +264,9 @@ html[data-screen-deck] [data-section-scroll] {
 .developer-guides a strong { font-size: 16px; font-weight: 580; }
 .developer-guides a span { grid-column: 1; color: var(--rt-muted); font-size: 14px; line-height: 1.5; }
 .developer-guides a::after { content: '→' / ''; grid-area: 1 / 2; color: var(--rt-purple); }
-#rt-developers .developer-guides a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+:is(#rt-developers,#docs,#implementation) .developer-guides a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 /* The cursor outlines the whole row, the link's real target, inside the dividing rules. */
-#rt-developers .developer-guides a[data-cursor] { --rt-cursor-pad-x: 10; --rt-cursor-pad-y: -3; --rt-cursor-rounding: 10; }
+:is(#rt-developers,#docs,#implementation) .developer-guides a[data-cursor] { --rt-cursor-pad-x: 10; --rt-cursor-pad-y: -3; --rt-cursor-rounding: 10; }
 @media (max-width: 680px) {
   .developer-resources { grid-template-columns: 1fr; }
 }

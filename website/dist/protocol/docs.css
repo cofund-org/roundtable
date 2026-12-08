@@ -1,12 +1,18 @@
 /* The frame shared by the developer documentation pages and the technical profile. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap');
-:root { --pb-bg:light-dark(#FBFAF7,#080808);--pb-ink:light-dark(#24231f,#f3f0e9);--pb-muted:light-dark(#737169,#a7a29c);--pb-purple:light-dark(#7255ce,#b39cff);--pb-rule:light-dark(#e1ded7,#302e33);--pb-tint:light-dark(#f0ecf8,#17121f);--pb-panel:light-dark(#fffefa,#131214);--pb-success:light-dark(#367452,#95c7a6);--pb-warn:light-dark(#a46531,#e3ad7b);color-scheme:light dark; }
+/* The site's own font files, as in site.css, so the docs make no request to another host. */
+@font-face { font-family:Inter; src:url('/wallet/fonts/inter_variable.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_regular.ttf') format('truetype'); font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_bold.ttf') format('truetype'); font-weight:600 700; font-display:swap; }
+:root { --pb-bg:light-dark(#FFFFFF,#080808);--pb-ink:light-dark(#24231f,#f3f0e9);--pb-muted:light-dark(#737169,#a7a29c);--pb-purple:light-dark(#7255ce,#b39cff);--pb-rule:light-dark(#e1ded7,#302e33);--pb-tint:light-dark(#f0ecf8,#17121f);--pb-panel:light-dark(#ffffff,#080808);--pb-success:light-dark(#367452,#95c7a6);--pb-warn:light-dark(#a46531,#e3ad7b);color-scheme:light dark; }
 .pb-document { margin:0;background:var(--pb-bg);color:var(--pb-ink);font:16px/1.65 Inter,Arial,sans-serif; }
 .pb-site-header,.pb-site-footer,.pb-reading { font:16px/1.65 Inter,Arial,sans-serif;color:var(--pb-ink);box-sizing:border-box; }
 .pb-document a { color:inherit;text-decoration:none; }
 .pb-document a:focus-visible { outline:2px solid var(--pb-purple);outline-offset:5px; }
 .pb-site-header { height:96px;max-width:1456px;margin:auto;padding:0 56px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--pb-rule);gap:20px; }
 .pb-brand { font-size:25px;font-weight:600;letter-spacing:-1px;display:flex;align-items:center;gap:24px; }
+/* The site logo's dot. The negative margin turns the 24px gap into the logo's 9px. */
+.pb-brand::before { content:"";width:.88em;aspect-ratio:1;flex:none;margin-right:-15px;border-radius:50%;background:currentColor; }
 .pb-brand span { border-left:1px solid var(--pb-rule);padding-left:24px;font:13px/1.3 'JetBrains Mono',monospace;letter-spacing:0;color:var(--pb-muted); }
 .pb-site-header nav { display:flex;gap:26px;align-items:center;font-size:14px; }
 .pb-site-header nav a[aria-current] { color:var(--pb-purple); }

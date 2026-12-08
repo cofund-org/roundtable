@@ -17,9 +17,21 @@ const grid = (head, items) =>
   '</tbody></table>';
 const list = (tag, items) => `<${tag}>${items.map((i) => `<li>${i}</li>`).join('')}</${tag}>`;
 
+// The abstract is the first thing a reviewer reads, so every sentence in it must rest on a line in
+// docs/. The links after it are kept whole, and a line breaks only after a separator.
+const abstractLinks = [
+  doc('protocol', '', 'Protocol reference'),
+  doc('tally', '', 'Tally'),
+  doc('preview-limits', '', 'Research preview limits'),
+  '<a href="https://github.com/cofund-org/roundtable">Source</a>',
+].join('<span class="tp-sep" aria-hidden="true">&nbsp;·</span> ');
+
 const body = `
 <p class="pb-eyebrow">Technical profile · Research preview</p>
 <h1>How RoundTable works</h1>
+<section id="abstract" class="tp-abstract"><h2>Abstract</h2>
+<p>RoundTable is an open protocol for coordinating a Bitcoin multisig without a coordinator server. The members’ wallets form a table on Nostr relays they choose and exchange proposals, signatures and nonces there as kind&nbsp;9389 events, each sealed twice with NIP-44, so relays store ciphertext and see the table’s posting keys, timing, one of three size classes and which posts are Tally checkpoints, not content. Each wallet runs the coordinator itself, checks every post and payment, and adds its Bitcoin signature only when its owner approves. Three profiles are supported: script multisig, MuSig2 and FROST. Tally lets MuSig2 and FROST co-signers sign in one visit, using nonces published in advance and checkpoints kept on every relay. Relays are trusted for availability. For MuSig2 and FROST, at least one relay is also trusted to keep and return each member’s newest Tally checkpoint, which nonce safety depends on when a wallet is restored from an older copy. The Electrum server is trusted for truthful, current chain data, without proof-of-work checks. Status: research preview on test networks, not independently audited. MIT licence.</p>
+<p class="tp-abstract-links">${abstractLinks}</p></section>
 <p class="tp-lead">RoundTable lets the co-signers of a multisig wallet send each other proposals and signatures without a coordinating server. Each wallet posts encrypted messages to a set of Nostr relays the group agreed on, and reads the other wallets’ posts from the same relays. It trusts nothing it receives until it has checked it against its own keys and its own view of the chain.</p>
 <p class="tp-dated">This is the short version for wallet developers. It assumes you know PSBTs, descriptors and Schnorr multisignatures, and not much about Nostr. The detail is in ${doc('protocol', '', 'the protocol')}, ${doc('tally', '', 'Tally')} and ${doc('architecture', '', 'the architecture')}. RoundTable is a research preview for test funds and its formats will change. Checked against the code on 7 December 2026.</p>
 <nav class="tp-contents" aria-label="On this page"><a href="#overview">What it does</a><a href="#profiles">Wallet types</a><a href="#keys">Keys</a><a href="#messages">Messages</a><a href="#formation">Setup</a><a href="#spending">Spending</a><a href="#tally">One-visit signing</a><a href="#recovery">Recovery</a><a href="#privacy">Privacy</a><a href="#status">Limits</a><a href="#code">Code</a><a href="#values">Numbers</a></nav>
