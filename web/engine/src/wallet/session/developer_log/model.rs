@@ -22,6 +22,11 @@ pub struct BrowserTableDeveloperLogExport {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub(super) struct EventContext {
+    /// The host of the relay or Electrum server this record is about, taken before its address
+    /// became an opaque reference. Not part of the stored context: the projection moves it into
+    /// the record's fields as `server`.
+    #[serde(skip)]
+    pub server: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub table_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

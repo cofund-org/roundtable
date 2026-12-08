@@ -63,6 +63,9 @@ pub fn build_wrap(
         mint(publisher, crate::ROUNDTABLE_KIND, "[]", &sealed, created_at).map_err(map_mint)?;
     #[cfg(any(test, feature = "test-support"))]
     super::publication_observer::record(stream, wallet_id, &event, None);
+    // Every message the table sends is built here, so this is where the developer log learns
+    // what one is. It changes nothing about the message.
+    crate::socket::observation::emit_built(&event.id, &seal, payload);
     Ok(event)
 }
 
@@ -91,9 +94,11 @@ pub(crate) fn build_frame_seal(
 ) -> Result<Vec<u8>, BuildError> {
     let rumor = render_rumor(wallet_id, created_at, &STANDARD.encode(padded));
     let encrypted = encrypt(stream.conversation(), rumor.as_bytes(), entropy)?;
-    Ok(mint(member, SEAL_KIND, "[]", &encrypted, created_at)
-        .map_err(map_mint)?
-        .event)
+    let seal = mint(member, SEAL_KIND, "[]", &encrypted, created_at).map_err(map_mint)?;
+    // Every message this device writes is signed here. The developer log notes which ones
+    // are its own, so that one coming back from another member is not read as news.
+    crate::socket::observation::note_authored(&seal.id);
+    Ok(seal.event)
 }
 
 /// Exact encoded size of a retained seal's outer event. This only sizes
@@ -132,13 +137,16 @@ pub fn wrap_retained_seal(
     created_at: u64,
     entropy: &mut impl Entropy,
 ) -> Result<Minted, BuildError> {
-    crate::envelope::open::open_seal(stream, wallet_id, seal_json)
+    let retained = crate::envelope::open::open_seal(stream, wallet_id, seal_json)
         .map_err(|_| BuildError::InvalidRetainedSeal)?;
     let sealed = encrypt(stream.conversation(), seal_json, entropy)?;
     let event =
         mint(publisher, crate::ROUNDTABLE_KIND, "[]", &sealed, created_at).map_err(map_mint)?;
     #[cfg(any(test, feature = "test-support"))]
     super::publication_observer::record(stream, wallet_id, &event, None);
+    // A member's original message sent on again in a new envelope: the log names it as it
+    // names one built here.
+    crate::socket::observation::emit_prepared(&event.id, Some(&retained.logical_id), &retained.payload);
     Ok(event)
 }
 

@@ -17,7 +17,7 @@ object RoundtablePreviewFixtures {
     val musig2Names = listOf("musig2_review", "musig2_preparing", "musig2_signatures", "musig2_unlock", "musig2_resources", "musig2_completion_recovery", "musig2_complete")
 
     /** Every fixture name [snapshot] handles explicitly ("welcome" is the plain default). */
-    val names: List<String> = listOf(
+    val names: List<String> = RoundtableDeveloperLogFixtures.names + listOf(
         "saved_opening", "saved_opening_paused", "saved_opening_backup_unavailable",
         "musig2_wallet", "musig2_wallet_preparing", "musig2_browse",
         "musig2_invitation", "musig2_members",
@@ -111,6 +111,9 @@ object RoundtablePreviewFixtures {
     ) + musig2Names + recoverySetupNames + RoundtableTallyFixtures.names
 
     /** The command-error row shown with the fixture, if any. */
+    /** The developer log over everything else, for the two `dev_log` fixtures. */
+    fun developerLogUiState(name: String): RoundtableDeveloperLogUiState = RoundtableDeveloperLogFixtures.uiState(name)
+
     fun message(name: String): String? = when (name) {
         // Exactly what `RoundtableViewModel.invitationReadFailed()` sets, so the fixture frames
         // the real failure the join screen has to show.

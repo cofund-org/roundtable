@@ -235,10 +235,14 @@ impl Journal {
         registry.insert(directory, Arc::downgrade(&journal));
         Ok(journal)
     }
+    /// What the journal keeps. Verbose (DEBUG) lines are kept without being asked for, so that
+    /// switching them on shows what just happened. Socket traffic (TRACE) is kept only while a
+    /// person is recording it.
     pub(super) fn enabled(&self, level: Level, category: Category, table: Option<&str>) -> bool {
-        if level.important() {
-            return true;
-        }
+        level.important() || level == Level::Debug || self.capturing(level, category, table)
+    }
+    /// Whether a recording that a person started covers this line.
+    pub(super) fn capturing(&self, level: Level, category: Category, table: Option<&str>) -> bool {
         self.shared.capture.lock().is_ok_and(|mut c| {
             c.1.as_mut().is_some_and(CaptureWindow::active)
                 && level >= c.0.level
@@ -340,11 +344,17 @@ impl Journal {
     pub(super) fn enqueue(&self, event: Event) {
         let event = event.private_projection();
         let category = event.category;
-        let persist = self.enabled(
-            event.level,
-            event.category,
-            event.context.table_id.as_deref(),
+        // The host marks every turn of its workers with three lines that say nothing else.
+        // They would be most of the journal, so they are kept only while recording.
+        let turn = matches!(
+            event.event.as_str(),
+            "worker.queued" | "worker.started" | "worker.completed"
         );
+        let persist = if turn {
+            self.capturing(event.level, event.category, event.context.table_id.as_deref())
+        } else {
+            self.enabled(event.level, event.category, event.context.table_id.as_deref())
+        };
         if !persist && !self.wants_recovery(event.category, event.outcome.as_deref().unwrap_or(""))
         {
             return;

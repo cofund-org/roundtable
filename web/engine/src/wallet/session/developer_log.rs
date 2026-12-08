@@ -120,11 +120,26 @@ impl BrowserTableDeveloperLog {
         build: Option<String>,
     ) {
         let level = match event.as_str() {
-            "app.started" | "app.shutdown" => Level::Info,
+            "app.started" | "app.shutdown" | "faucet.requested" => Level::Info,
             "app.foreground" | "app.background" | "worker.queued" | "worker.started"
             | "worker.completed" | "worker.deferred" => Level::Debug,
-            "worker.failed" => Level::Warn,
+            "worker.failed" | "faucet.unsent" => Level::Warn,
             _ => return,
+        };
+        // A faucet request says what it asked for and how many relays took it, as
+        // `name=number` words. Nothing else of its message is read.
+        let count = |name: &str| {
+            event.starts_with("faucet.").then(|| {
+                message
+                    .split_whitespace()
+                    .find_map(|word| word.strip_prefix(name)?.strip_prefix('=')?.parse::<u64>().ok())
+            })?
+        };
+        // Which of the host's workers a turn belongs to, where its message names one.
+        let turn = match message.split_once(" work ") {
+            Some(("Relay", _)) => Some("relay-work"),
+            Some(("Bitcoin", _)) => Some("bitcoin-work"),
+            _ => None,
         };
         self.journal.set_metadata(network.clone(), build.clone());
         let passive = match trigger.as_deref() {
@@ -146,8 +161,9 @@ impl BrowserTableDeveloperLog {
                 ..Default::default()
             },
             json!({"network":network,"build":build,
+                "amount_sat": count("amount"), "relays_accepted": count("accepted"), "relays_total": count("total"),
                 "failure_code": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_failure(&message) } else { None },
-                "worker_loop": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_loop(&message) } else { None }}),
+                "worker_loop": if matches!(event.as_str(), "worker.failed" | "worker.deferred") { roundtable::app::diagnostic::privacy::worker_loop(&message) } else { turn }}),
         );
         if let Some(worker) = passive {
             e.fields["worker_loop"] = json!(worker);
@@ -196,6 +212,7 @@ impl DeveloperLogContext {
         self
     }
     pub(super) fn with_endpoint(mut self, endpoint: &str) -> Self {
+        self.context.server = roundtable::app::diagnostic::privacy::server_name(endpoint);
         self.context.endpoint = Some(clean_endpoint(endpoint));
         self
     }
@@ -310,6 +327,7 @@ impl DeveloperLogContext {
         }
         let mut context = self.context.clone();
         if let Some(v) = fields.get("endpoint").and_then(Value::as_str) {
+            context.server = roundtable::app::diagnostic::privacy::server_name(v);
             context.endpoint = Some(clean_endpoint(v));
             fields["endpoint"] = json!(context.endpoint);
         }
@@ -551,8 +569,10 @@ fn relay_class(action: RelayAction) -> (Category, Level) {
         RelayAction::MessageValidated | RelayAction::MessageRejected => {
             (Category::NostrSubscription, Level::Debug)
         }
+        // What the table sent and what it received, each named by its kind: the relay
+        // traffic a person reads the log for.
         RelayAction::EnvelopePrepared | RelayAction::EnvelopeAuthenticated => {
-            (Category::NostrDelivery, Level::Debug)
+            (Category::NostrDelivery, Level::Info)
         }
         RelayAction::DeliveryBatchCommitted => (Category::NostrDelivery, Level::Debug),
         RelayAction::PublicationAttempted | RelayAction::PublicationAckIgnored => {
@@ -576,6 +596,7 @@ impl RelayObserver for DeveloperLogContext {
         let Some(journal) = &self.journal else { return };
         let (category, mut level) = relay_class(observation.action);
         let mut context = self.context.clone();
+        context.server = observation.server.clone();
         context.endpoint =
             (!observation.relay.is_empty()).then(|| clean_endpoint(&observation.relay));
         context.connection_id = observation

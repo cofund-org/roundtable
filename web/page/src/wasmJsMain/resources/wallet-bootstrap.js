@@ -38,7 +38,9 @@ function settings(query) {
   return { network, relays: local ? query.get('relays') ?? '' : defaults ? 'wss://nos.lol/,wss://relay.primal.net/' : '',
     formationRelays: local ? query.get('formationRelays') ?? '' : '',
     electrum: query.get('electrum') ?? (defaults ? 'wss://mutinynet.com/electrum-websocket' : ''),
-    debug: query.has('debug') ? '1' : '', returningToProposal: !document.getElementById('wallet-return').hidden };
+    debug: query.has('debug') ? '1' : '', returningToProposal: !document.getElementById('wallet-return').hidden,
+    // Which bundle this is, for the developer log's first line (make-folder.sh writes it into the page).
+    build: document.querySelector('meta[name="roundtable-build"]')?.content ?? '' };
 }
 
 export function openPage() {

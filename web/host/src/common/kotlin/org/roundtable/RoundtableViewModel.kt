@@ -455,9 +455,26 @@ internal class RoundtableViewModel(
                 readDeveloperLog()
             }
             RoundtableDeveloperLogCommand.CopyVisible -> _effects.tryEmit(RoundtableEffect.CopyPlainText(
-                "Dev logs", developerLogCopyText(current.entries)))
+                "Dev logs", developerLogConsoleText(current.entries)))
             is RoundtableDeveloperLogCommand.CopyEntry -> current.entries.firstOrNull { it.key == command.key }?.let {
-                _effects.tryEmit(RoundtableEffect.CopyPlainText("Dev log entry", developerLogCopyText(listOf(it))))
+                _effects.tryEmit(RoundtableEffect.CopyPlainText("Dev log line", developerLogLineText(it)))
+            }
+            is RoundtableDeveloperLogCommand.CopyJson -> current.entries.firstOrNull { it.key == command.key }?.let {
+                _effects.tryEmit(RoundtableEffect.CopyPlainText("Dev log entry", developerLogEntryJson(it)))
+            }
+            is RoundtableDeveloperLogCommand.RawEvent -> {
+                val entry = command.key?.let { key -> current.entries.firstOrNull { it.key == key } }
+                val eventId = entry?.nostrEventId
+                if (entry == null || eventId == null) _developerLogUiState.value = current.copy(rawEvent = null)
+                else viewModelScope.launch {
+                    val held = runCatching { withContext(Dispatchers.IO) { repository.developerLogRawEvent(eventId) } }.getOrNull()
+                    val state = _developerLogUiState.value
+                    if (state.visible) _developerLogUiState.value = state.copy(
+                        rawEvent = RoundtableDeveloperLogRawEvent(entry.key, eventId, held?.let(::developerLogReadableJson)))
+                }
+            }
+            RoundtableDeveloperLogCommand.CopyRawEvent -> current.rawEvent?.json?.let {
+                _effects.tryEmit(RoundtableEffect.CopyPlainText("Message contents", it))
             }
             is RoundtableDeveloperLogCommand.Capture -> {
                 if (current.capturePending) return

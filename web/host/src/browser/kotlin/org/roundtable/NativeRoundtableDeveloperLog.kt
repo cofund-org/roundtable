@@ -32,6 +32,10 @@ internal class NativeRoundtableDeveloperLog(registryHome: File) {
 
     suspend fun flushRetained(timeoutMs: Int = 1_000): Boolean = required().flush(timeoutMs.coerceIn(0, 2_000).toUInt())
 
+    /** What a table message said, decrypted, while the engine still holds it in memory. Never from the journal. */
+    fun rawRelayEvent(eventId: String): String? =
+        runCatching { org.roundtable.engine.browserRecentRelayMessage(eventId) }.getOrNull()
+
     // Operation IDs are correlation labels, never authority.
     fun newOperation(trigger: String, parent: String? = null, root: String? = null) =
         RoundtableOperationContext(UUID.randomUUID().toString(), parent, trigger, root)

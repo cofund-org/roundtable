@@ -232,6 +232,7 @@ impl Bundle {
             },
         )
         .map_err(|_| invalid())?;
+        crate::socket::observation::note_event(&outer.id, &outer.content);
         let opened = open::open_wrap(stream, &wallet, &outer.content).map_err(|_| invalid())?;
         if outer.id != i.id
             || outer.created_at != i.at

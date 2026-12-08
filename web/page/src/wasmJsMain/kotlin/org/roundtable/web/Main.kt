@@ -150,7 +150,6 @@ private fun browserBackStep(action: RoundtableAction): String? = when (action) {
     else -> null
 }
 private fun resolvedLeave(leave: Boolean): Unit = js("globalThis.roundtableWalletViews?.resolveLeave(leave)")
-private fun navigationTrace(): String? = js("globalThis.roundtableRecentNavigation?.() ?? null")
 private fun followTablePayment(id: String): Unit = js("globalThis.roundtableWalletViews?.followPayment(id)")
 private fun rememberSelection(id: String): Unit = js("globalThis.roundtableWalletViews?.selecting(id)")
 
@@ -449,9 +448,6 @@ private fun Live(state: PageState, scanner: PageInvitationScanner, network: Stri
         // The window's own background: the native apps have one behind the screens; a page's
         // canvas is blank until something is drawn on it.
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (state.developerLogUiState.visible) navigationTrace()?.let { trace ->
-            Text("Browser navigation · $trace", color = roundtableColors.ink, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
-        }
         if (state.developerLogUiState.visible) lastPageFailure()?.let { record ->
             Text("Last browser failure · $record", color = roundtableColors.ink, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
         }
@@ -639,6 +635,7 @@ private fun Fixture(name: String, network: String) {
             invitationSource = RoundtablePreviewFixtures.invitationSource(name),
             invitationScannerUiState = RoundtablePreviewFixtures.invitationScannerUiState(name),
             invitationQrUiState = RoundtablePreviewFixtures.invitationQrUiState(name),
+            developerLogUiState = RoundtablePreviewFixtures.developerLogUiState(name),
         )
     }
 }

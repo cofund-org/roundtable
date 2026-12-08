@@ -343,11 +343,12 @@ pub fn engine_spool_invitation(source: i32, destination: i32) -> Result<f64, JsV
     copied.map(|bytes| bytes as f64).map_err(refusal)
 }
 
-/// What asks the Mutinynet faucet for a new table's first coins: the relay frame to send,
-/// then each relay the faucet listens on. Every call makes a new sender that is not kept.
+/// What asks the Mutinynet faucet for a new table's first coins: the relay frame to send, the
+/// amount it asks for in sats, then each relay the faucet listens on. Every call makes a new
+/// sender that is not kept.
 #[wasm_bindgen]
 pub fn engine_mutinynet_airdrop_request(address: String) -> Result<js_sys::Array, JsValue> {
-    use crate::faucet::{request, Entropy, FAUCET_KEY, FAUCET_RELAYS};
+    use crate::faucet::{request, Entropy, AIRDROP_SATS, FAUCET_KEY, FAUCET_RELAYS};
     use rand::RngCore;
     let mut entropy = Entropy {
         sender: [0; 32],
@@ -361,8 +362,17 @@ pub fn engine_mutinynet_airdrop_request(address: String) -> Result<js_sys::Array
     let frame = request(&address, FAUCET_KEY, &entropy, crate::now()).map_err(failure)?;
     let values = js_sys::Array::new();
     values.push(&JsValue::from_str(&frame));
+    values.push(&JsValue::from_f64(AIRDROP_SATS as f64));
     for relay in FAUCET_RELAYS {
         values.push(&JsValue::from_str(relay));
     }
     Ok(values)
+}
+
+
+/// The decrypted contents of the table message a relay event carried, as JSON, if the engine
+/// still holds them in memory. Nothing is read from the journal or from any table.
+#[wasm_bindgen]
+pub fn engine_recent_relay_message(event_id: String) -> Option<String> {
+    roundtable::socket::observation::recent_message(&event_id)
 }

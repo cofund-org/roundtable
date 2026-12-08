@@ -52,6 +52,8 @@ pub(crate) fn build_original(
     }
     #[cfg(any(test, feature = "test-support"))]
     super::publication_observer::record(stream, &policy.wallet, &event, Some(owner));
+    // The developer log learns what this message is, as it does for one built in build.rs.
+    crate::socket::observation::emit_built(&event.id, &seal, &payload);
     Ok(event)
 }
 
@@ -87,6 +89,8 @@ pub(crate) fn open_original(
     let slot = CheckpointSlot::new(policy, owner, local_publisher)?;
     let (admitted, wire) =
         event::admit_for_storage(event, &slot, window).map_err(|_| Error::Proof)?;
+    // The event is in hand here and not on its way through the socket, so name it for the log.
+    crate::socket::observation::note_event(&admitted.id, &admitted.content);
     let opened =
         open::open_wrap(stream, &policy.wallet, &admitted.content).map_err(|_| Error::Proof)?;
     let Payload::FixedSigning {
