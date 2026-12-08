@@ -20,6 +20,7 @@ RoundTable is a research preview intended for test funds. This page lists what t
 
 - Relay history is shared storage subject to the retention and availability of the chosen relays.
 - Electrum supplies the wallet's chain observations.
+- On Mutinynet, when a new wallet first opens with no history, the founder's device asks the Mutinynet faucet for 10,000 sats. The request is one encrypted Nostr direct message, signed with a key made for that message and then discarded, sent through `relay.primal.net` and `relay.damus.io`. It gives the faucet operator the table's first receive address. The faucet does not reply, so if it is unavailable or declines, nothing arrives and nothing reports why. No other network sends this request.
 - A MuSig2 or FROST member can sign only after every relay configured for the table has accepted that member's Tally checkpoint and returned it on a read. There is no quorum of relays. One unreachable relay blocks MuSig2 and FROST signing until it returns.
 
 ## MuSig2 and FROST signing
@@ -38,6 +39,7 @@ RoundTable is a research preview intended for test funds. This page lists what t
 
 ## Backup and restore
 
-- Save the recovery words and the table recovery file according to the wallet's instructions. Both are needed to restore.
-- FROST verifies a readback of the exported recovery file before the wallet activates.
+- The wallet opens as soon as setup is approved and never asks you to back up. To be able to restore a seat, show the recovery words and save the table recovery file from the wallet's Members page. Both are needed.
+- A seat that was never backed up is lost if the browser's storage is cleared. In a table where every member must sign, that locks the funds for everyone.
+- Before a FROST wallet activates, it checks its own stored copy of the recovery data. That check does not show that you have saved the file.
 - Restore starts from an empty local history for that table. It does not import an earlier approval or nonce history.

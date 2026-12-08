@@ -13,6 +13,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "aes"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
+dependencies = [
+ "cfg-if",
+ "cipher",
+ "cpufeatures 0.2.17",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1144,6 +1155,7 @@ version = "0.45.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "61e233a6b2d9fefae074aaf44b9affa77945047a58f0c56c003030015d2f5bf5"
 dependencies = [
+ "aes",
  "base64 0.22.1",
  "bech32 0.12.0",
  "bip39",
@@ -1379,6 +1391,7 @@ dependencies = [
  "k256",
  "minicbor",
  "musig2",
+ "nostr",
  "rand 0.8.7",
  "rand_core 0.6.4",
  "roundtable",

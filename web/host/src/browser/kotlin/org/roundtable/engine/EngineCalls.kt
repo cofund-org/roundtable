@@ -16,6 +16,7 @@ private fun jsTallyPreview(): Boolean = js("globalThis.roundtableEngine.tallyPre
 private fun jsMintCustodyWithWords(): JsAny = js("globalThis.roundtableEngine.mintCustodyWithWords()")
 private fun jsCustodyFromWords(words: JsAny): JsAny = js("globalThis.roundtableEngine.custodyFromWords(words)")
 private fun jsSpoolInvitation(source: Int, destination: Int): Double = js("globalThis.roundtableEngine.spoolInvitation(source, destination)")
+private fun jsMutinynetAirdropRequest(address: String): JsAny = js("globalThis.roundtableEngine.mutinynetAirdropRequest(address)")
 private fun jsDepositCustody(bytes: JsAny): Int = js("globalThis.roundtableEngine.depositCustody(bytes)")
 private fun jsDepositFile(bytes: JsAny): Int = js("globalThis.roundtableEngine.depositFile(bytes)")
 private fun jsCreateFile(): Int = js("globalThis.roundtableEngine.createFile()")
@@ -66,6 +67,15 @@ fun browserTableMintSoftwareCustody(): BrowserTableSoftwareCustodyMint {
 fun browserTableSoftwareCustodyFromWords(words: List<String>): ByteArray {
     val given = newArray().also { array -> words.forEach { push(array, jsString(it)) } }
     return engine { jsCustodyFromWords(given) }.toKotlinBytes()
+}
+
+/** A request to the Mutinynet faucet: the relay frame to send, and the relays the faucet listens on. */
+class BrowserMutinynetAirdropRequest internal constructor(val frame: String, val relays: List<String>)
+
+/** A new request for the faucet to pay [address]. Its sender is made here and never kept. */
+fun browserMutinynetAirdropRequest(address: String): BrowserMutinynetAirdropRequest {
+    val built = engine { jsMutinynetAirdropRequest(address) }
+    return BrowserMutinynetAirdropRequest(stringAt(built, 0), List(lengthOf(built) - 1) { stringAt(built, it + 1) })
 }
 
 /** Copy an invitation from one file handle into another, within the engine's bound. */

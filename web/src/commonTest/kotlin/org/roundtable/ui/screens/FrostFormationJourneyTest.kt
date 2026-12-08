@@ -46,14 +46,14 @@ class FrostFormationJourneyTest {
         assertNull(joining.copy(progress = ready.copy(frost = ready.frost!!.copy(recoveryAcknowledgments = 1))).frostRecoveryRequirement())
         val steps = formationJourney(RoundtableWalletType.FROST, ready)
         assertEquals(FormationStepState.COMPLETE, steps.first { it.id == "approve" }.state)
-        assertEquals(FormationStepState.CURRENT, steps.first { it.id == "kit" }.state)
+        assertEquals(FormationStepState.CURRENT, steps.first { it.id == "check" }.state)
         assertEquals(FormationStepState.UPCOMING, steps.first { it.id == "ready" }.state)
         val kit = RoundtableRecoveryKit(tableName = "Ice", fileName = "ice.table", threshold = 2, participantCount = 2,
-            wordsConfirmed = true, fileSaved = true, walletType = RoundtableWalletType.FROST)
+            walletType = RoundtableWalletType.FROST)
         assertTrue(kit.formedLine.contains("Both members must sign"))
         assertFalse(kit.canOpenWallet)
+        // The device's own check and activation open the wallet. A saved file is not part of it.
         assertTrue(kit.copy(frostBackupState = RoundtableFrostBackupState.VERIFIED, frostActivated = true).canOpenWallet)
-        assertFalse(kit.copy(fileSaved = false, frostBackupState = RoundtableFrostBackupState.VERIFIED, frostActivated = true).canOpenWallet)
     }
 
     @Test fun genericApprovalStageDoesNotInventFrostKeyOrSetup() {
@@ -77,11 +77,11 @@ class FrostFormationJourneyTest {
         val steps = formationJourney(RoundtableWalletType.FROST, p)
         assertEquals(FormationStepState.COMPLETE, steps.first { it.id == "key" }.state)
         assertEquals(FormationStepState.COMPLETE, steps.first { it.id == "finish" }.state)
-        assertEquals(FormationStepState.CURRENT, steps.first { it.id == "kit" }.state)
+        assertEquals(FormationStepState.CURRENT, steps.first { it.id == "check" }.state)
         assertEquals(FormationStepState.UPCOMING, steps.first { it.id == "ready" }.state)
     }
 
-    @Test fun savedFileAndConfirmedWordsCannotBypassReadback() {
+    @Test fun savedFileAndConfirmedWordsCannotBypassTheDeviceCheck() {
         val kit = RoundtableRecoveryKit(tableName = "Ice", fileName = "ice.table", threshold = 2,
             participantCount = 3,  wordsConfirmed = true, fileSaved = true,
             walletType = RoundtableWalletType.FROST)
@@ -112,7 +112,7 @@ class FrostFormationJourneyTest {
         val script = formationJourney(RoundtableWalletType.SCRIPT_MULTISIG, progress())
         val musig = formationJourney(RoundtableWalletType.MUSIG2, progress())
         assertEquals(script, musig)
-        assertEquals(listOf("join", "setup", "approve", "finish", "kit", "ready"), script.map { it.id })
+        assertEquals(listOf("join", "setup", "approve", "finish", "ready"), script.map { it.id })
         assertEquals(FormationStepState.CURRENT, script.first { it.id == "setup" }.state)
     }
 

@@ -10,16 +10,11 @@ import org.roundtable.recoveryArchiveFileName
 
 class RecoveryKitCopyTest {
     @Test fun theScreenSaysExactlyWhatWasAgreed() {
-        assertEquals("Formed", RecoveryKitCopy.Formed)
-        assertEquals("Recovery kit", RecoveryKitCopy.Kicker)
-        assertEquals("Two things bring this wallet back", RecoveryKitCopy.Title)
         assertEquals("Recovery phrase", RecoveryKitCopy.KeyTitle)
         assertEquals("Reveal", RecoveryKitCopy.Reveal)
-        assertEquals("I wrote them down", RecoveryKitCopy.WrittenDown)
         assertEquals("Table file (.table)", RecoveryKitCopy.FileTitle)
         assertEquals("Save file", RecoveryKitCopy.SaveFile)
         assertEquals("Copy descriptors", RecoveryKitCopy.CopyDescriptor)
-        assertEquals("Open wallet", RecoveryKitCopy.OpenWallet)
         assertEquals("Paper or metal. Never a photo.", RecoveryKitCopy.PaperNote)
     }
 
@@ -31,18 +26,17 @@ class RecoveryKitCopyTest {
         }
     }
 
-    @Test fun openWalletWaitsForThePhraseNotTheFile() {
+    @Test fun openWalletNeverWaitsForABackup() {
         val kit = RoundtableRecoveryKit(
             tableName = "Family fund",
             fileName = "family-fund.table",
             threshold = 2,
             participantCount = 3,
         )
-        assertFalse(kit.canOpenWallet)
-        assertFalse(kit.copy(fileSaved = true).canOpenWallet)
+        assertTrue(kit.canOpenWallet)
+        assertTrue(kit.copy(fileSaved = true).canOpenWallet)
         assertTrue(kit.copy(wordsConfirmed = true).canOpenWallet)
-        assertTrue(kit.copy(fileSaved = true, wordsConfirmed = true).canOpenWallet)
-        assertFalse(kit.copy(wordsConfirmed = true, saving = true).canOpenWallet)
+        assertFalse(kit.copy(saving = true).canOpenWallet)
     }
 
     @Test fun theArchiveNameIsTheTableSlug() {

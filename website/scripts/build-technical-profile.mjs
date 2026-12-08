@@ -88,7 +88,7 @@ ${list('ul', [
   'An invitation is a bearer secret. Whoever holds it can claim that seat, or reject the setup in its name. The founder created every invitation, so the founder can too.',
   'This is not BIP-129. The messages are canonical CBOR signed with BIP-340.',
 ])}
-<p>FROST keeps the claims and replaces the rest with a ChillDKG key generation, run over the same feed. Nobody plays coordinator: each wallet does the coordinator’s public computations itself. A FROST wallet won’t activate until its owner has exported the recovery file and given it back to be verified.</p>
+<p>FROST keeps the claims and replaces the rest with a ChillDKG key generation, run over the same feed. Nobody plays coordinator: each wallet does the coordinator’s public computations itself. Before a FROST wallet activates, it checks that its own stored recovery data restores its share. Nobody is asked to save a file first.</p>
 ${more(protocol(7), protocol(7.4, 'FROST setup'))}</section>
 
 <section id="spending"><h2>Spending</h2>
@@ -129,7 +129,7 @@ ${list('ul', [
 ${more(doc('tally', '', 'Tally'), doc('tally', 'assumptions', 'Assumptions'), doc('tally', 'safety-argument', 'Safety argument'))}</section>
 
 <section id="recovery"><h2>Recovery</h2>
-<p>A member keeps two things: 12 recovery words and a table recovery file. Restoring needs both. The words give back the keys. The file gives back what the group agreed on: the roster, the relays and the table root, none of which the words can reproduce.</p>
+<p>Restoring a seat takes two things: 12 recovery words and a table recovery file. The wallet never asks for a backup during setup. Both can be shown or saved at any time from the Members page, and restoring needs both. The words give back the keys. The file gives back what the group agreed on: the roster, the relays and the table root, none of which the words can reproduce.</p>
 <p>For script multisig and MuSig2 the file is the signed agreement, encrypted with a key derived from the words. For FROST it is the public key generation transcript, unencrypted, and the same file restores any seat with that seat’s own words.</p>
 <p>A restored wallet starts empty and catches up from the relays like any wallet that has been offline. It gets back whatever the relays or the other members still hold. Signatures it made before the restore show up as evidence that its key signed, and are not treated as approvals.</p>
 ${more(protocol(9), doc('preview-limits', 'backup-and-restore', 'Backup and restore limits'))}</section>
@@ -143,6 +143,7 @@ ${more(protocol(2, 'What a relay sees and can do'))}</section>
 <section id="status"><h2>Limits of the preview</h2>
 ${list('ul', [
   'The reference wallet runs in a browser and keeps recovery words and table secrets unencrypted in the site’s storage. There is no hardware wallet support.',
+  'Backing up is voluntary. A seat that was never backed up is lost if the browser’s storage is cleared.',
   'Members can’t be added, removed or replaced, and keys don’t rotate.',
   'What every relay and every member has lost is gone.',
   'MuSig2 and FROST are marked experimental in the code. Every build of the coordinator includes them.',

@@ -349,7 +349,6 @@ internal fun FormationSetupSteps(state: FormationSetupPresentation, type: Roundt
         FormationSetupStep.MEMBERS -> "Members"
         FormationSetupStep.KEY -> "Create shared key"
         FormationSetupStep.REVIEW -> "Review wallet"
-        FormationSetupStep.RECOVERY -> "Recovery kit"
     }
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("${prefix}_setup_steps")) {
         if (phone || maxWidth < (steps.size * 136).dp * fontScale) {

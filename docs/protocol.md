@@ -323,9 +323,9 @@ An Agreement contains the intent, the configuration, every seat's Claim and Appr
 
 ### 7.8 Activation
 
-A seat starts operating the wallet when it retains the certificate, has admitted the configuration locally, has approved it and, for FROST, has verified its recovery file. It then registers the wallet policy on the device, stores the configuration id as its proposal policy, installs the table root and the publisher roster from the configuration, switches to the wallet relay list and derives the table stream key. If the device already holds another wallet with the same scripts, registration fails, the seat records a conflict and does not activate. MuSig2 and FROST tables also enable Tally. Each seat switches on its own. There is no coordinated cut-over.
+A seat starts operating the wallet when it retains the certificate, has admitted the configuration locally, has approved it and, for FROST, has read its recovery data back. It then registers the wallet policy on the device, stores the configuration id as its proposal policy, installs the table root and the publisher roster from the configuration, switches to the wallet relay list and derives the table stream key. If the device already holds another wallet with the same scripts, registration fails, the seat records a conflict and does not activate. MuSig2 and FROST tables also enable Tally. Each seat switches on its own. There is no coordinated cut-over.
 
-The FROST gate is a readback. The user exports the recovery file and gives it back to the wallet. The wallet verifies the archive, checks the setup id and its own coordination key at its seat, recovers its share with its host key, opens its root box and compares the root with the stored one, and requires the bytes to equal the archive it retains. Until this succeeds the FROST wallet is not activated.
+The FROST gate is a readback. The coordinator is handed the recovery archive it exported. It verifies the archive, checks the setup id and its own coordination key at its seat, recovers its share with its host key, opens its root box and compares the root with the stored one, and requires the bytes to equal the archive it retains. Until this succeeds the FROST wallet is not activated. The reference client performs the readback itself as soon as every seat has approved: it exports the archive and hands the same bytes straight back. The readback therefore shows that the stored recovery data restores this seat's share. It does not show that the person has saved a copy.
 
 ## 8. Spending
 
@@ -446,7 +446,7 @@ Nothing a wallet receives counts as its own approval. An approval exists only as
 
 ## 9. Recovery
 
-A member keeps two things: recovery words and a table recovery file. The recovery words are a reference-client rule, not a protocol format, because the protocol crates take the coordination key as an input. The reference client keeps 12 English BIP-39 words per table. From them it derives the Bitcoin account key at `m/48'/1'/0'/2'`, with coin type `1'` on every network. The coordination key is not a BIP-32 child: the client signs a fixed message with the key at `m/48'/1'/0'/3'` and derives the coordination key from that signature with HMAC-SHA256. For FROST it also derives the ChillDKG host key.
+Restoring a seat takes two things: recovery words and a table recovery file. The reference client does not ask for either during setup. Backing up is voluntary, and both are available from the wallet's Members page: the words can be shown and the file saved at any time. The recovery words are a reference-client rule, not a protocol format, because the protocol crates take the coordination key as an input. The reference client keeps 12 English BIP-39 words per table. From them it derives the Bitcoin account key at `m/48'/1'/0'/2'`, with coin type `1'` on every network. The coordination key is not a BIP-32 child: the client signs a fixed message with the key at `m/48'/1'/0'/3'` and derives the coordination key from that signature with HMAC-SHA256. For FROST it also derives the ChillDKG host key.
 
 | Profile | Magic | Layout | Content | Encrypted |
 | --- | --- | --- | --- | --- |

@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -17,47 +16,36 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.roundtable.*
 import org.roundtable.ui.components.*
 import org.roundtable.ui.shell.*
 import org.roundtable.ui.theme.*
 
-/** The browser can reopen the saved-file picker separately from a download. */
-val LocalVerifyDownloadedRecovery = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
-
-/** Shared recovery wording also used by the settings and wallet screens. */
+/** Recovery wording shared by the Members page, the phrase sheet and restore. */
 object RecoveryKitCopy {
-    const val Formed: String = "Formed"
-    const val Kicker: String = "Recovery kit"
-    const val Title: String = "Two things bring this wallet back"
     const val KeyTitle: String = "Recovery phrase"
     const val Reveal: String = "Reveal"
-    const val WrittenDown: String = "I wrote them down"
-    const val WrittenDone: String = "✓ Written down"
     const val PaperNote: String = "Paper or metal. Never a photo."
     const val FileTitle: String = "Table file (.table)"
     const val SaveFile: String = "Save file"
-    const val Saved: String = "✓ Saved"
-    const val FileNote: String = "The wallet configuration and connection information. Save it along with your key backup so you can restore this table."
     const val FrostMissingFileNote: String = "If this device is lost and no valid recovery file remains, this setup cannot be restored. If enough members can still sign, move funds to a new wallet."
-    const val FrostFileNote: String = "Save this file. RoundTable checks the saved copy automatically. Keep it with your recovery phrase: the phrase alone cannot restore this table. Every member’s file works with your own phrase. Keep the file private."
     const val CopyDescriptor: String = "Copy descriptors"
-    const val DescriptorCopied: String = "Copied"
-    const val OpenWallet: String = "Open wallet"
     const val SettingsKicker: String = KeyTitle
     const val SettingsTitle: String = "Twelve words"
     const val SettingsClose: String = "Hide words"
 
     val All: List<String> = listOf(
-        Formed, Kicker, Title, KeyTitle, Reveal, WrittenDown, WrittenDone, PaperNote,
-        FileTitle, SaveFile, Saved, FileNote, CopyDescriptor, DescriptorCopied, OpenWallet,
+        KeyTitle, Reveal, PaperNote, FileTitle, SaveFile, FrostMissingFileNote, CopyDescriptor,
         SettingsKicker, SettingsTitle, SettingsClose,
     )
 }
 
-/** The final setup stage. Host-owned phrase, file verification and opening gates are preserved. */
+/**
+ * A FROST setup finishing on this device. It checks its own copy of the recovery information, then
+ * the wallet opens. Nobody is asked to back anything up here: the recovery phrase and the table
+ * file stay available on the wallet's Members page.
+ */
 @Composable
 fun RecoveryKitScreen(
     kit: RoundtableRecoveryKit,
@@ -70,8 +58,6 @@ fun RecoveryKitScreen(
     val workspace = LocalRoundtableWorkspace.current
     val state = recoverySetupPresentation(kit)
     val scroll = rememberScrollState()
-    var details by rememberSaveable(kit.tableId, kit.tableName) { mutableStateOf(false) }
-    LaunchedEffect(kit.tableId, kit.keyBackupDone, kit.fileBackupDone) { scroll.scrollTo(0) }
     val accent = when (kit.walletType) {
         RoundtableWalletType.MUSIG2 -> colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
@@ -106,117 +92,25 @@ fun RecoveryKitScreen(
                     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
                         Text(state.title, style = RoundtableType.displayTitle(if (wide) RoundtableType.title32 else RoundtableType.title26),
                             color = colors.ink, modifier = Modifier.testTag("recovery_kit_title").semantics { heading() })
-                        Spacer(Modifier.height(22.dp))
-                        RecoveryPhraseStep(kit, wide, onAction)
-                        Spacer(Modifier.height(20.dp))
-                        RecoveryFileStep(kit, onAction)
+                        Spacer(Modifier.height(10.dp))
+                        Text(state.detail, style = RoundtableType.bodySub13, color = colors.ink(65))
+                        Spacer(Modifier.height(16.dp))
+                        Text(state.instruction, style = RoundtableType.bodySub13, color = colors.ink(65),
+                            modifier = Modifier.testTag("recovery_kit_instruction"))
                         if (message != null) {
                             Spacer(Modifier.height(12.dp))
                             Text(message, style = RoundtableType.bodySub13, color = colors.dead, modifier = Modifier.testTag("command_error"))
                         }
-                        if (kit.keyBackupDone && kit.fileBackupDone) {
-                            Spacer(Modifier.height(24.dp))
-                            PrimaryPill("Open wallet", { onAction(RoundtableAction.OpenFormedWallet) },
-                                enabled = kit.canOpenWallet, testTag = "recovery_kit_open_wallet")
-                        } else if (kit.keyBackupDone && kit.walletType != RoundtableWalletType.FROST) {
-                            Spacer(Modifier.height(12.dp))
-                            TextPill("Open wallet · save file later", { onAction(RoundtableAction.OpenFormedWallet) },
-                                enabled = kit.canOpenWallet, testTag = "recovery_kit_open_wallet")
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        TextPill(if (details) "Hide recovery details" else "Recovery details", { details = !details }, testTag = "recovery_details_toggle")
-                        if (details) {
-                            Text(if (kit.walletType == RoundtableWalletType.FROST)
-                                "${RestoreCopy.FrostNote} Keep the file private."
-                            else "The file contains the wallet configuration and connection information. A descriptor can also be used to watch the wallet in compatible software.",
-                                style = RoundtableType.footnote12, color = colors.ink(65))
-                            if (kit.walletType == RoundtableWalletType.FROST && !kit.frostActivated) {
-                                Text("Descriptors will be available when the wallet activates after table file verification.",
-                                    style = RoundtableType.footnote12, color = colors.ink(65))
-                            } else {
-                                Text("Receive descriptor first, change descriptor second. Each is on its own line.",
-                                    style = RoundtableType.footnote12, color = colors.ink(65))
-                                TextPill(if (kit.descriptorCopied) RecoveryKitCopy.DescriptorCopied else RecoveryKitCopy.CopyDescriptor,
-                                    { onAction(RoundtableAction.CopyRecoveryDescriptor) }, testTag = "recovery_kit_copy_descriptor")
-                            }
+                        if (state.needsAction) {
+                            Spacer(Modifier.height(20.dp))
+                            PrimaryPill("Try again", { onAction(RoundtableAction.SaveRecoveryFile) },
+                                enabled = !kit.backupBusy, testTag = "recovery_kit_retry")
                         }
                     }
 
                     Spacer(Modifier.height(40.dp))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RecoveryPhraseStep(kit: RoundtableRecoveryKit, wide: Boolean, onAction: (RoundtableAction) -> Unit) {
-    val colors = roundtableColors
-    var reviewWords by remember(kit.tableId, kit.tableName) { mutableStateOf(false) }
-    val shown = kit.revealed && (!kit.keyBackupDone || reviewWords)
-    Column(Modifier.fillMaxWidth().testTag("recovery_phrase_step")) {
-        Text(when {
-
-            kit.wordsConfirmed -> "✓  Recovery phrase backed up"
-            else -> RecoveryKitCopy.KeyTitle
-        }, style = RoundtableType.rowName16, color = colors.ink)
-        Spacer(Modifier.height(8.dp))
-        if (kit.keyBackupDone && !shown) TextPill("View phrase again", { reviewWords = true; onAction(RoundtableAction.RevealRecoveryWords) },
-            testTag = "recovery_kit_reveal")
-        else {
-            Text("Write the words in order on paper or metal. Keep them private.",
-                style = RoundtableType.bodySub13, color = colors.ink(65))
-            Spacer(Modifier.height(14.dp))
-            if (!shown) PrimaryPill("Show recovery phrase", { onAction(RoundtableAction.RevealRecoveryWords) },
-                enabled = kit.words.size == 12 && !kit.backupBusy, testTag = "recovery_kit_reveal")
-            else {
-                Box(Modifier.fillMaxWidth().border(1.dp, colors.ink(14), RoundedCornerShape(16.dp)).padding(16.dp)) {
-                    SeedWordGrid(kit.words, revealed = true, wide = wide, inset = false)
-                }
-                Spacer(Modifier.height(16.dp))
-                if (!kit.wordsConfirmed) PrimaryPill("I wrote down my recovery phrase", {
-                    reviewWords = false
-                    onAction(RoundtableAction.ConfirmRecoveryWords)
-                }, enabled = kit.words.size == 12 && !kit.backupBusy, testTag = "recovery_kit_written")
-                else TextPill("Hide phrase", { reviewWords = false }, testTag = "recovery_kit_hide_words")
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecoveryFileStep(kit: RoundtableRecoveryKit, onAction: (RoundtableAction) -> Unit) {
-    val colors = roundtableColors
-    Column(Modifier.fillMaxWidth().testTag("recovery_file_step")) {
-        Text(when {
-            kit.fileBackupDone -> "✓  Table file saved and verified"
-            kit.keyBackupDone -> RecoveryKitCopy.FileTitle
-            else -> "Next · ${RecoveryKitCopy.FileTitle}"
-        }, style = RoundtableType.rowName16, color = if (kit.keyBackupDone) colors.ink else colors.ink(55))
-        if (!kit.keyBackupDone) return@Column
-        Spacer(Modifier.height(8.dp))
-        Text(kit.fileName, style = RoundtableType.monoValue13, color = colors.ink(65),
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("recovery_kit_file_name"))
-        if (!kit.fileBackupDone) {
-            Spacer(Modifier.height(10.dp))
-            val verifyExisting = LocalVerifyDownloadedRecovery.current
-            if (verifyExisting != null || kit.walletType == RoundtableWalletType.FROST) {
-                Text(
-                    if (verifyExisting != null) "Saved file needs verification."
-                    else "Verify the file to open the wallet. Keep it with your recovery phrase.",
-                    style = RoundtableType.bodySub13, color = colors.ink(65),
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            if (verifyExisting != null) {
-                PrimaryPill("Verify existing file", verifyExisting, enabled = !kit.backupBusy, testTag = "recovery_kit_verify_existing")
-                TextPill("Download again", { onAction(RoundtableAction.SaveRecoveryFile) }, enabled = !kit.backupBusy,
-                    testTag = "recovery_kit_download_again")
-            } else PrimaryPill(when {
-                kit.backupBusy -> if (kit.frostBackupState == RoundtableFrostBackupState.VERIFYING) "Checking saved file…" else "Saving file…"
-                else -> "Save & verify file"
-            }, { onAction(RoundtableAction.SaveRecoveryFile) }, enabled = !kit.backupBusy && !kit.fileSaved,
-                testTag = "recovery_kit_save")
         }
     }
 }

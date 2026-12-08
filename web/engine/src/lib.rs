@@ -4,6 +4,7 @@ mod app_calls;
 mod browser_net;
 mod changes;
 mod electrum;
+mod faucet;
 mod host_calls;
 mod marker;
 mod storage;

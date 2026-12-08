@@ -4,7 +4,7 @@ import org.roundtable.*
 
 /** Human stages group protocol rounds; only native evidence advances them. */
 enum class FormationSetupStep(val label: String) {
-    MEMBERS("Members"), KEY("Create wallet"), REVIEW("Review"), RECOVERY("Recovery"),
+    MEMBERS("Members"), KEY("Create wallet"), REVIEW("Review"),
 }
 
 data class FormationSetupPresentation(
@@ -43,8 +43,7 @@ fun frostSetupPresentation(p: RoundtableFormationProgress?, creator: Boolean = f
     val step = when {
         !joined -> FormationSetupStep.MEMBERS
         !keyReady -> FormationSetupStep.KEY
-        !agreed -> FormationSetupStep.REVIEW
-        else -> FormationSetupStep.RECOVERY
+        else -> FormationSetupStep.REVIEW
     }
     val keepOpen = if (n == 2) "Keep RoundTable open on both devices." else "Keep RoundTable open on all $n members’ devices."
     if (p?.setupStopped == true) {
@@ -72,25 +71,28 @@ fun frostSetupPresentation(p: RoundtableFormationProgress?, creator: Boolean = f
             }, "$keepOpen", "Creating wallet", working = true)
     }
     if (agreed) {
+        // Nothing here asks the person for a backup. The device checks its own copy of the
+        // recovery information, which is what a FROST wallet needs before it activates.
         val ready = f.backupState == RoundtableFrostBackupState.VERIFIED && f.activated
-        return FormationSetupPresentation(FormationSetupStep.RECOVERY,
-            if (ready) "Your wallet is ready" else "Save your recovery kit",
-            if (ready) "Setup and your recovery file have been verified on this device."
-            else "Everyone approved the wallet. Your phrase and the table recovery file are both needed to restore your share.",
-            when (f.backupState) {
-                RoundtableFrostBackupState.EXPORTING -> "Saving your recovery file."
-                RoundtableFrostBackupState.VERIFYING -> "Checking the file you saved."
-                RoundtableFrostBackupState.FAILED -> "Save the recovery file again. RoundTable will check the saved copy automatically."
-                RoundtableFrostBackupState.VERIFIED -> if (ready) "You can now open the wallet." else "Finishing setup on this device."
-                else -> "Next, save your recovery file. RoundTable will check the saved copy automatically."
-            }, if (ready) "Wallet ready" else "Recovery kit needed",
-            needsAction = f.backupState in setOf(RoundtableFrostBackupState.REQUIRED, RoundtableFrostBackupState.FAILED), ready = ready,
-            working = !ready && f.backupState in setOf(RoundtableFrostBackupState.EXPORTING, RoundtableFrostBackupState.VERIFYING, RoundtableFrostBackupState.VERIFIED))
+        val failed = f.backupState == RoundtableFrostBackupState.FAILED
+        return FormationSetupPresentation(FormationSetupStep.REVIEW,
+            if (failed) "Wallet setup could not finish" else "Finishing wallet setup",
+            when {
+                ready -> "Setup is verified on this device."
+                failed -> "This device could not check its recovery information. Your wallet setup is kept."
+                else -> "Everyone approved the wallet. This device is checking its recovery information."
+            },
+            when {
+                ready -> "Opening your wallet."
+                failed -> "Try again."
+                else -> "Keep RoundTable open."
+            }, if (failed) "Setup needs attention" else "Finishing setup",
+            needsAction = failed, working = !failed)
     }
     val mayApprove = p.canApprove && p.candidateId != null && !p.ownApprovalSaved
     if (mayApprove) return FormationSetupPresentation(FormationSetupStep.REVIEW, "Review your shared wallet",
         "The shared key is ready. Check the members and signing rule below before you approve.",
-        "Every member must approve this setup. You’ll save your recovery kit afterward.",
+        "Every member must approve this setup.",
         "Your approval needed", needsAction = true, showApproval = true)
     if (p.ownApprovalSaved && !approved) return FormationSetupPresentation(FormationSetupStep.REVIEW,
         "Waiting for wallet approvals", "Your approval is saved. ${p.approvals?.let { "$it of $n approvals have been received on this device." } ?: "Checking the other members’ approvals."}",
@@ -116,7 +118,7 @@ internal fun formationMemberName(member: RoundtableMemberSeat?, seat: Int, local
 /** MuSig2 aggregates public keys; P2WSH assembles a script. Neither runs FROST's DKG. */
 internal fun formationSetupSteps(type: RoundtableWalletType?): List<FormationSetupStep> =
     if (type == RoundtableWalletType.FROST) FormationSetupStep.entries
-    else listOf(FormationSetupStep.MEMBERS, FormationSetupStep.REVIEW, FormationSetupStep.RECOVERY)
+    else listOf(FormationSetupStep.MEMBERS, FormationSetupStep.REVIEW)
 
 internal fun formationProtocolLabel(type: RoundtableWalletType): String = when (type) {
     RoundtableWalletType.MUSIG2 -> "Taproot · MuSig2"
@@ -150,9 +152,9 @@ internal fun formationSetupPresentation(
             RoundtableFormationIncompatibility.SCRIPT_MISMATCH -> "The wallet script does not match the agreed configuration."
         }, "Check the setup details with the other members.",
         "Setup needs attention", needsAction = true, blocked = true)
-    if (p.stage == RoundtableFormationStage.READY) return FormationSetupPresentation(FormationSetupStep.RECOVERY,
-        "Your wallet setup is agreed", "Every member approved this wallet. Next, protect your key and save the table’s recovery information.",
-        "RoundTable will guide you through your recovery kit before you open the wallet.", "Recovery kit next")
+    if (p.stage == RoundtableFormationStage.READY) return FormationSetupPresentation(FormationSetupStep.REVIEW,
+        "Finishing wallet setup", "Every member approved this wallet.",
+        "Opening your wallet.", "Finishing setup", working = true)
     if (p.stage == RoundtableFormationStage.CERTIFIED_HANDOFF) return FormationSetupPresentation(FormationSetupStep.REVIEW,
         "Finishing wallet setup", "The wallet agreement is verified.",
         "Keep RoundTable open.", "Finishing setup", working = true)
@@ -165,7 +167,7 @@ internal fun formationSetupPresentation(
     if (p.canApprove && p.candidateId != null && !p.ownApprovalSaved)
         return FormationSetupPresentation(FormationSetupStep.REVIEW, "Review your shared wallet",
             "All $n members have joined. Check the members and signing rule below before you approve.",
-            "Every member must approve this setup. You’ll save your recovery kit afterward.",
+            "Every member must approve this setup.",
             "Your approval needed", needsAction = true, showApproval = true)
     if (p.ownApprovalSaved && p.approvals != n) return FormationSetupPresentation(FormationSetupStep.REVIEW,
         "Waiting for wallet approvals",

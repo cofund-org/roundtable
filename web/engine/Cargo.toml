@@ -22,6 +22,7 @@ bdk_wallet = { version = "=3.1.0", default-features = false, features = ["std", 
 bdk_chain = { version = "=0.23.4", default-features = false, features = ["std"] }
 bdk_core = { version = "=0.6.4", default-features = false, features = ["std"] }
 bitcoin = { version = "=0.32.102", features = ["serde"] }
+nostr = { version = "=0.45.10", default-features = false, features = ["nip04", "std"] }
 electrum-client = { version = "=0.25.2", default-features = false }
 electrum_streaming_client = { version = "=0.4.0", default-features = false }
 rusqlite = { version = "=0.40.2", features = ["bundled", "fallible_uint"] }

@@ -64,18 +64,16 @@ fun formationJourney(type: RoundtableWalletType, progress: RoundtableFormationPr
         step("finish", "Finish the agreement", f?.recoveryAcknowledgments?.let {
             "$it of $n recovery confirmations verified. These confirm saved recovery information on members’ devices."
         } ?: "Collecting final approvals and recovery confirmations.", agreed)
-        step("kit", "Save your recovery kit", when (f?.backupState) {
-            RoundtableFrostBackupState.EXPORTING -> "Saving the common table recovery file."
-            RoundtableFrostBackupState.VERIFYING -> "Reading back and verifying your saved file."
-            RoundtableFrostBackupState.VERIFIED -> "Saved recovery file verified. Keep it with your recovery phrase."
-            RoundtableFrostBackupState.FAILED -> "The recovery file could not be verified. Save and verify it again."
-            else -> "Keep your phrase and the table’s recovery file. Your phrase alone is not enough; another member’s file also works."
+        step("check", "Check recovery information", when (f?.backupState) {
+            RoundtableFrostBackupState.EXPORTING, RoundtableFrostBackupState.VERIFYING -> "Checking the recovery information saved on this device."
+            RoundtableFrostBackupState.VERIFIED -> "Recovery information verified on this device."
+            RoundtableFrostBackupState.FAILED -> "The check could not finish. Try again."
+            else -> "This device checks its saved recovery information before the wallet opens."
         }, f?.backupState == RoundtableFrostBackupState.VERIFIED)
-        step("ready", "Wallet ready", "This device can open the wallet after its own verified backup and activation.", f?.activated == true)
+        step("ready", "Wallet ready", "The wallet opens once this device has checked and activated it.", f?.activated == true)
     } else {
         step("finish", "Finish setup", "Finishing the approved wallet on this device.", p?.stage == RoundtableFormationStage.READY)
-        step("kit", "Review your recovery kit", "Confirm your phrase backup. Saving the public recovery file is optional.", false)
-        step("ready", "Wallet ready", "Open the wallet once your local recovery prompts are satisfied.", false)
+        step("ready", "Wallet ready", "The wallet opens when setup finishes on this device.", false)
     }
     val firstPending = done.indexOfFirst { !it }
     return descriptions.mapIndexed { index, (id, title, detail) -> FormationJourneyStep(id, title, detail, when {

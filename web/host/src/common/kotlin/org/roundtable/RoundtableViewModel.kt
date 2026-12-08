@@ -103,10 +103,6 @@ internal class RoundtableViewModel(
     val settingsSeed: StateFlow<RoundtableSettingsSeed?> = _settingsSeed.asStateFlow()
     private val expectKitTables = mutableSetOf<String>()
     private var heldFormation: Pair<String, RoundtableSnapshot>? = null
-    private var cachedKitTable: String? = null
-    private var cachedKitEngine: RoundtableRepository? = null
-    private var cachedKitWords: List<String>? = null
-    private var cachedKitWordsReady = false
     private var externalRequestSequence = java.security.SecureRandom().nextLong().ushr(1)
     private fun nextExternalRequestId(): Long {
         externalRequestSequence = Math.addExact(externalRequestSequence, 1L)
@@ -120,6 +116,8 @@ internal class RoundtableViewModel(
         val kit: Boolean,
         val previousBackupState: RoundtableFrostBackupState?,
         val unloadTarget: RoundtableTableMenu.Unload?,
+        // The host reads the archive back itself; nothing is saved or chosen by the person.
+        val selfCheck: Boolean = false,
     ) {
         // Set on the main dispatcher once the engine has checked this request's exact bytes.
         var verified = false
@@ -2154,7 +2152,8 @@ internal class RoundtableViewModel(
             _recoveryKit.value = finishedRecoveryExportKit(kit, ok, request.previousBackupState, request.verified)
         }
         pendingRecoveryExport = null
-        exportNotice(request, notice ?: recoveryExportMessage(ok, fileWritten))
+        exportNotice(request, notice ?: if (request.selfCheck) FROST_CHECK_FAILED.takeUnless { ok } else recoveryExportMessage(ok, fileWritten))
+        if (request.selfCheck) settleFrostRecovery(request.engine)
     }
 
     private fun startRecoveryExport(
@@ -2164,15 +2163,16 @@ internal class RoundtableViewModel(
         kit: RoundtableRecoveryKit?,
         emitEffect: Boolean = true,
         unloadTarget: RoundtableTableMenu.Unload? = null,
+        selfCheck: Boolean = false,
     ) {
         if (pendingRecoveryExport != null) return
         val request = RecoveryExportRequest(nextExternalRequestId(), engine, tableId, routeGeneration,
-            kit != null, kit?.frostBackupState, unloadTarget)
+            kit != null, kit?.frostBackupState, unloadTarget, selfCheck)
         pendingRecoveryExport = request
         _message.value = null
         if (kit != null) _recoveryKit.value = kit.copy(saving = true,
             frostBackupState = if (kit.walletType == RoundtableWalletType.FROST) RoundtableFrostBackupState.EXPORTING else kit.frostBackupState)
-        if (emitEffect && !_effects.tryEmit(RoundtableEffect.SaveRecoveryArchive(tableId, fileName, request.id))) {
+        if (emitEffect && !_effects.tryEmit(RoundtableEffect.SaveRecoveryArchive(tableId, fileName, request.id, selfCheck))) {
             recoveryExportCanceled(tableId, request.id)
         }
     }
@@ -2185,15 +2185,6 @@ internal class RoundtableViewModel(
         pendingRestorePicker = request
         _message.value = null
         return request.id
-    }
-
-    /** Desktop command-bridge hook for disposable real-UI qualification. */
-    internal fun beginRecoveryExportForBridge(fileName: String): Long? {
-        val kit = _recoveryKit.value ?: return null
-        if (kit.saving || kit.fileSaved) return null
-        val engine = selectedEngine()
-        startRecoveryExport(engine, kit.tableId, fileName, kit, emitEffect = false)
-        return pendingRecoveryExport?.id
     }
 
     private fun recoveryExportMessage(ok: Boolean, fileWritten: Boolean): String? = when {
@@ -2563,110 +2554,35 @@ internal class RoundtableViewModel(
                 if (ticket != recoveryGateGeneration || !ownsRecoveryView(id, engine, route) || snapshot.value != current) return
                 val frostRecovery = current.frostRecoveryRequirement()
                 if (frostRecovery != null) beginFrostFormationRecoveryKit(id, current, frostRecovery, engine)
-                else viewModelScope.launch { loadKitWords(engine, id) }
             }
             is RoundtableSnapshot.Wallet -> {
-                // Not over a route the person chose; selecting the wallet again restores its gate.
+                // Not over a route the person chose; selecting the wallet again shows it.
                 if (_workspaceUiState.value.showTables || _createVisible.value) return
-                // An unreadable marker cannot be interpreted as legacy consent to skip setup.
                 val owner = RecoveryGateOwner(id, engine, current.identity.walletId)
-                val loading = owner to route
-                // A completed checklist belongs to this opened wallet. Balance, relay and
-                // proposal updates need no further disk read until the route or owner changes.
-                if (confirmedRecoveryGate == loading && id !in expectKitTables && _recoveryKit.value == null) return
-                if (recoveryGateLoading == loading || (unreadableRecoveryGate == loading && !retryUnreadable)) return
+                val opened = owner to route
+                if (confirmedRecoveryGate == opened && id !in expectKitTables && _recoveryKit.value == null) return
                 // A cold workspace can publish the wallet while its foreground owner is still
-                // being admitted. Read the backup record once that owner can serve the read.
+                // being admitted. Show the wallet once that owner can serve it.
                 if (workspace != null && id !in workspace.readyTableIds.value) {
-                    recoveryGateWaiting = loading
+                    recoveryGateWaiting = opened
                     publishPresented()
                     return
                 }
+                // Backup is voluntary, so a formed wallet opens without waiting for one. A FROST
+                // wallet only reaches this state after its recovery data was checked on this device.
+                val first = confirmedRecoveryGate != opened
+                confirmedRecoveryGate = opened
+                unreadableRecoveryGate = null
                 recoveryGateWaiting = null
-                val ticket = ++recoveryGateGeneration
-                recoveryGateLoading = loading
+                if (_message.value == RECOVERY_UNREADABLE) _message.value = null
+                expectKitTables.remove(id)
+                if (heldFormation?.first == id) heldFormation = null
+                if (_recoveryKit.value?.let { it.tableId == id.takeUnless { workspace == null } } == true) dismissRecoveryOverlays()
                 publishPresented()
-                // The mark is the wallet's, not one reading of the wallet's state. That state
-                // changes while the mark is read: on a busy table, more often than a reading
-                // takes. An answer thrown away because the state had moved would be thrown away
-                // every time, and the screen would stay on what is held in front of the wallet
-                // (its setup, or an opening notice) for as long as the table was busy. So the
-                // answer stands while this is still the wallet it was asked about.
-                fun walletNow() = (snapshot.value as? RoundtableSnapshot.Wallet)?.takeIf {
-                    ticket == recoveryGateGeneration && ownsRecoveryView(id, engine, route) &&
-                        it.identity.walletId == current.identity.walletId
-                }
-                try {
-                    var read = recoveryKitAttempt { engine.recoveryKitRecord() }
-                    val failure = read.exceptionOrNull()
-                    if (failure != null && (failure is CancellationException || isTemporaryRoundtableReadFailure(failure))) {
-                        // Starting the verified member's execution can retire the read that
-                        // was queued during opening. Re-read the marker for that same wallet.
-                        yield()
-                        if (walletNow() == null) return
-                        read = recoveryKitAttempt { engine.recoveryKitRecord() }
-                    }
-                    val wallet = walletNow() ?: return
-                    // A transient read failure does not revoke a DONE read from this
-                    // wallet owner. Otherwise keep the gate closed until a read succeeds.
-                    val record = read.getOrElse {
-                        if (confirmedRecoveryGate?.first == owner) {
-                            confirmedRecoveryGate = loading
-                            return
-                        }
-                        unreadableRecoveryGate = loading
-                        _message.value = RECOVERY_UNREADABLE
-                        return
-                    }
-                    unreadableRecoveryGate = null
-                    if (_message.value == RECOVERY_UNREADABLE) _message.value = null
-                    when (record) {
-                        RecoveryKitRecord.DONE -> {
-                            confirmedRecoveryGate = loading
-                            expectKitTables.remove(id)
-                            if (heldFormation?.first == id) heldFormation = null
-                            // A failed earlier read may have installed a conservative gate.
-                            // Only the current owner's successful DONE read can clear it;
-                            // dismissRecoveryOverlays retains an in-flight recovery export.
-                            if (_recoveryKit.value?.let { it.tableId == id.takeUnless { workspace == null } } == true) {
-                                dismissRecoveryOverlays()
-                            }
-                        }
-                        RecoveryKitRecord.PENDING -> {
-                            confirmedRecoveryGate = null
-                            beginRecoveryKit(id, wallet, engine)
-                        }
-                        RecoveryKitRecord.NONE -> if (id in expectKitTables || wallet.walletType == RoundtableWalletType.FROST) {
-                            recoveryKitAttempt { engine.markRecoveryKit(RecoveryKitRecord.PENDING) }
-                            beginRecoveryKit(id, walletNow() ?: return, engine)
-                        } else {
-                            val saved = recoveryKitAttempt { engine.markRecoveryKit(RecoveryKitRecord.DONE) }
-                            if (saved.isSuccess && walletNow() != null) confirmedRecoveryGate = loading
-                        }
-                    }
-                } finally {
-                    if (recoveryGateLoading === loading) recoveryGateLoading = null
-                    publishPresented()
-                }
+                // The record no longer holds a wallet back. Keep it true for this table.
+                if (first) recoveryKitAttempt { engine.markRecoveryKit(RecoveryKitRecord.DONE) }
             }
             else -> Unit
-        }
-    }
-
-    private suspend fun loadKitWords(engine: RoundtableRepository, id: String) {
-        if (cachedKitTable != id || cachedKitEngine !== engine) {
-            cachedKitTable = id
-            cachedKitEngine = engine
-            cachedKitWords = null
-            cachedKitWordsReady = false
-        }
-        if (cachedKitWordsReady) return
-        val words = try { engine.softwareCustodyWords() }
-        catch (canceled: CancellationException) { throw canceled }
-        catch (_: Exception) { null }
-        if (cachedKitTable == id && cachedKitEngine === engine) {
-            cachedKitWords = words
-            cachedKitWordsReady = true
         }
     }
 
@@ -2674,77 +2590,34 @@ internal class RoundtableViewModel(
         id: String, formation: RoundtableSnapshot, requirement: RoundtableFrostRecoveryRequirement, engine: RoundtableRepository,
     ) {
         if (_workspaceUiState.value.showTables || (workspace != null && workspace.selectedTableId.value != id)) return
-        val routeBefore = chosenRouteVisible()
-        val route = routeGeneration
-        loadKitWords(engine, id)
-        if (!ownsRecoveryView(id, engine, route)) return
-        // Not over a route the person chose while the words were read.
-        if (workspace != null && (workspace.selectedTableId.value != id || (!routeBefore && chosenRouteVisible()))) return
         val tableId = id.takeUnless { workspace == null }
         val previous = _recoveryKit.value?.takeIf { it.tableId == tableId }
         val backupState = previous.frostBackupProgress(requirement.progress.backupState)
+        // No recovery words are read here: nothing in setup shows them any more.
         _recoveryKit.value = RoundtableRecoveryKit(
             tableId = tableId, tableName = requirement.tableName,
             fileName = recoveryArchiveFileName(requirement.tableName, walletType = RoundtableWalletType.FROST),
             threshold = requirement.threshold, participantCount = requirement.participantCount,
-            words = cachedKitWords.takeIf { cachedKitTable == id && cachedKitEngine === engine && cachedKitWordsReady }.orEmpty(),
-            revealed = previous?.revealed == true, wordsConfirmed = previous?.wordsConfirmed == true,
             fileSaved = previous?.fileSaved == true && backupState == RoundtableFrostBackupState.VERIFIED,
-            saving = previous?.saving == true, descriptorCopied = previous?.descriptorCopied == true,
+            saving = previous?.saving == true,
             walletType = RoundtableWalletType.FROST, frostBackupState = backupState,
             frostActivated = requirement.progress.activated || previous?.frostActivated == true,
         )
         publishPresented(formation)
+        settleFrostRecovery(engine)
     }
 
-    /** A route the person chose is on screen; a table's recovery gate waits until they return to it. */
-    private fun chosenRouteVisible() = _workspaceUiState.value.showTables || _createVisible.value || _joinVisible.value ||
-        _restoreDraft.value != null || _welcomeVisible.value
-
-    private suspend fun beginRecoveryKit(id: String, wallet: RoundtableSnapshot.Wallet, engine: RoundtableRepository) {
-        if (_recoveryKit.value != null) return
-        if (workspace != null && workspace.selectedTableId.value != id) return
-        val route = routeGeneration
-        if (!(cachedKitWordsReady && cachedKitTable == id && cachedKitEngine === engine)) {
-            val provisional = heldFormation?.first != id
-            if (provisional) assignRecoveryKit(id, wallet, words = emptyList())
-            loadKitWords(engine, id)
-            if (!ownsRecoveryView(id, engine, route)) return
-            // A route the person chose while the words were read took the provisional kit down.
-            // Do not put it back over that route; selecting the wallet again restores the gate.
-            if (workspace != null && (if (provisional) _recoveryKit.value == null else chosenRouteVisible())) return
-        }
-        val words = cachedKitWords.takeIf { cachedKitTable == id && cachedKitEngine === engine && cachedKitWordsReady }
-        assignRecoveryKit(id, wallet, words)
-    }
-
-    private fun assignRecoveryKit(
-        id: String,
-        wallet: RoundtableSnapshot.Wallet,
-        words: List<String>?,
-
-    ) {
-        val tableId = id.takeUnless { workspace == null }
-        val previous = _recoveryKit.value?.takeIf { it.tableId == tableId && it.walletType == wallet.walletType }
-        _recoveryKit.value = RoundtableRecoveryKit(
-            tableId = tableId,
-            tableName = wallet.tableName,
-            fileName = recoveryArchiveFileName(wallet.tableName, wallet.mySeatNumber, wallet.walletType),
-            threshold = wallet.threshold,
-            participantCount = wallet.participantCount,
-
-            words = words.orEmpty(),
-            revealed = previous?.revealed == true,
-            wordsConfirmed = previous?.wordsConfirmed == true,
-            fileSaved = previous?.fileSaved == true,
-            saving = previous?.saving == true,
-            descriptorCopied = previous?.descriptorCopied == true,
-            walletType = wallet.walletType,
-            frostBackupState = previous.frostBackupProgress(wallet.formationProgress?.frost?.backupState ?: RoundtableFrostBackupState.REQUIRED),
-            frostActivated = wallet.formationProgress?.frost?.activated == true || previous?.frostActivated == true,
-        )
-        if (heldFormation?.first == id) heldFormation = null
-        publishPresented(wallet)
+    /**
+     * A FROST wallet activates only once its recovery data reads back correctly. The engine already
+     * holds that data, so the host reads it back itself instead of asking the person to save a file.
+     * Runs once per setup. After a failure the person retries from the screen.
+     */
+    private fun settleFrostRecovery(engine: RoundtableRepository) {
+        val kit = _recoveryKit.value ?: return
+        if (kit.walletType != RoundtableWalletType.FROST || kit.saving || pendingRecoveryExport != null) return
+        if (kit.canOpenWallet) openFormedWallet(engine)
+        else if (kit.frostBackupState == RoundtableFrostBackupState.REQUIRED)
+            startRecoveryExport(engine, kit.tableId, kit.fileName, kit, selfCheck = true)
     }
 
     private fun handleRecoveryKit(action: RoundtableAction, engine: RoundtableRepository, targetTableId: String?): Boolean {
@@ -2766,8 +2639,9 @@ internal class RoundtableViewModel(
                 }
             }
             RoundtableAction.SaveRecoveryFile -> {
+                // The only kit left is a FROST setup finishing, so this retries its check.
                 if (kit != null && !kit.saving && !kit.fileSaved) {
-                    startRecoveryExport(engine, kit.tableId, kit.fileName, kit)
+                    startRecoveryExport(engine, kit.tableId, kit.fileName, kit, selfCheck = true)
                 }
             }
             RoundtableAction.CopyRecoveryDescriptor -> copyDescriptor(engine, kit)
@@ -3241,3 +3115,4 @@ private fun Throwable.names(refusal: String): Boolean =
 
 /** Said when the wallet's recovery mark cannot be read; a later reading that answers takes it back. */
 private const val RECOVERY_UNREADABLE = "Recovery setup could not be read. Reopen this wallet and try again."
+private const val FROST_CHECK_FAILED = "Wallet setup could not finish on this device. Try again."

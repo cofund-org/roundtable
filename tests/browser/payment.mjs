@@ -94,7 +94,7 @@ const act = (p, type, fields = {}) =>
 const marker = (p) =>
   p.eval("document.getElementById('root')?.dataset.screen || ''");
 const wait = (p, re) => until(async () => re.test(await marker(p)));
-const watch = `const W=window.Worker; window.Worker=function(...a){const w=new W(...a);if(a[1]?.name==='roundtable-host'){window.host=w;w.addEventListener('message',e=>{if(typeof e.data!=='string')return;const m=JSON.parse(e.data);if(m.type.endsWith('.Tables'))window.tables=m;if(m.type.endsWith('.WalletState'))window.ui=m.value;if(m.type.endsWith('.SaveFile'))window.file=m;if(m.type.endsWith('.RecoveryKit'))window.kit=m.value;})}return w};window.Worker.prototype=W.prototype;`;
+const watch = `const W=window.Worker; window.Worker=function(...a){const w=new W(...a);if(a[1]?.name==='roundtable-host'){window.host=w;w.addEventListener('message',e=>{if(typeof e.data!=='string')return;const m=JSON.parse(e.data);if(m.type.endsWith('.Tables'))window.tables=m;if(m.type.endsWith('.WalletState'))window.ui=m.value;if(m.type.endsWith('.SaveFile'))window.file=m;if(m.type.endsWith('.RecoveryKit'))window.kit=m.value;if(m.type.endsWith('.SettingsSeed'))window.seed=m.value;})}return w};window.Worker.prototype=W.prototype;`;
 const chrome =
   process.env.CHROME ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -192,6 +192,11 @@ async function runScenario() {
       downloadPath: p.downloads,
     });
     await p.cmd("Page.addScriptToEvaluateOnNewDocument", { source: watch });
+    // The click-driven payment finds controls by their light-theme colours, so the page must
+    // not follow a computer that is set to dark.
+    await p.cmd("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: "light" }],
+    });
     await p.cmd("Page.navigate", { url });
     await wait(p, /^Welcome/);
     return p;
@@ -272,11 +277,6 @@ async function runScenario() {
     ));
     await setRelay("restart");
   }
-  async function openFormedWallet(p) {
-    await act(p, "OpenFormedWallet");
-    await wait(p, /^Wallet page=/);
-  }
-  let recovery;
   mark("approve formation and open the wallets");
   await Promise.all(
     seats.map(async (p, index) => {
@@ -286,48 +286,10 @@ async function runScenario() {
       await act(p, "ApproveFormation", {
         candidateId: await p.eval("tables.snapshot.progress.candidateId"),
       });
-      p.formationStep = "recovery kit";
-      await wait(p, / kit /);
-      await act(p, "RevealRecoveryWords");
-      await wait(p, /revealed=true/);
-      const words =
-        p === founder
-          ? await until(() =>
-              p.eval(
-                "window.kit?.words?.length===12 && window.kit.words.join(' ')",
-              ),
-            )
-          : null;
-      await act(p, "ConfirmRecoveryWords");
-      p.formationStep = "word confirmation";
-      await wait(p, /confirmed=true/);
-      if (kind === "FROST" || p === founder) {
-        await p.eval("window.file=null");
-        await act(p, "SaveRecoveryFile");
-        p.formationStep = "backup export";
-        await until(() => p.eval("window.file?.recoveryRequest != null"));
-        const exported = await p.eval("({name:file.name,bytes:file.bytes})");
-        const filename = path.join(p.downloads, path.basename(exported.name));
-        p.formationStep = "matching downloaded file";
-        const bytes = await until(() => {
-          const data = fs.readFileSync(filename);
-          return data.toString("base64") === exported.bytes && data;
-        });
-        p.formationStep = "file verification dialog";
-        await wait(p, /layer=verify-download/);
-        p.formationStep = "file chooser";
-        await verifySavedFile(p, p.downloads, filename);
-        p.formationStep = "host file verification";
-        await wait(p, /fileSaved=true/);
-        if (p === founder)
-          recovery = {
-            words,
-            file: { name: exported.name, bytes: bytes.toString("base64") },
-          };
-      }
-      p.formationStep = "wallet activation";
-      await wait(p, /canOpen=true/);
-      if (!splitRelays) await openFormedWallet(p);
+      // Nothing asks for a backup. The wallet opens by itself once every seat has approved;
+      // a FROST seat first checks its own recovery information.
+      p.formationStep = "wallet opening";
+      if (!splitRelays) await wait(p, /^Wallet page=/);
       p.formationStep = undefined;
     }),
   );
@@ -335,7 +297,49 @@ async function runScenario() {
     mark("switch to the wallet relay for spending and offline archive restore");
     await setRelay("restart");
     await setRelay("stop", "formationRelay");
-    await Promise.all(seats.map(openFormedWallet));
+    await Promise.all(seats.map((p) => wait(p, /^Wallet page=/)));
+  }
+  // Backup is voluntary and lives on the Members page. Take the founder's phrase and table
+  // file from there, the way a person would, so the restore below has both.
+  mark("save the founder's recovery phrase and table file from Members");
+  let recovery;
+  {
+    const p = founder;
+    p.formationStep = "Members page";
+    await act(p, "SelectTab", { tab: "TABLE" });
+    await wait(p, / tab=TABLE/);
+    await p.eval("window.seed=null");
+    p.formationStep = "recovery phrase from Members";
+    await act(p, "RevealSettingsSeed");
+    const words = await until(() =>
+      p.eval("window.seed?.words?.length===12 && window.seed.words.join(' ')"),
+    );
+    await act(p, "CloseSettingsSeed");
+    await until(() => p.eval("window.seed==null"));
+    await p.eval("window.file=null");
+    p.formationStep = "table file export from Members";
+    await act(p, "ReexportRecoveryKit");
+    await until(() => p.eval("window.file?.recoveryRequest != null"));
+    const exported = await p.eval("({name:file.name,bytes:file.bytes})");
+    const filename = path.join(p.downloads, path.basename(exported.name));
+    p.formationStep = "matching downloaded file";
+    const bytes = await until(() => {
+      const data = fs.readFileSync(filename);
+      return data.toString("base64") === exported.bytes && data;
+    });
+    p.formationStep = "file verification dialog";
+    await wait(p, /layer=verify-download/);
+    p.formationStep = "file chooser";
+    await verifySavedFile(p, p.downloads, filename);
+    p.formationStep = "host file verification";
+    await until(async () => !/layer=verify-download/.test(await marker(p)));
+    await act(p, "SelectTab", { tab: "WALLET" });
+    await wait(p, /^Wallet page=.* tab=WALLET/);
+    p.formationStep = undefined;
+    recovery = {
+      words,
+      file: { name: exported.name, bytes: bytes.toString("base64") },
+    };
   }
   const orderedSeats = [...seats.slice(proposerSeat - 1), ...seats.slice(0, proposerSeat - 1)];
   const a = orderedSeats[0];
@@ -774,6 +778,8 @@ try {
     try {
       if (p.formationStep) console.error("seat", p.seatNumber, "waiting for", p.formationStep);
       console.error((await marker(p)).slice(0, 250));
+      const kit = await p.eval("window.kit ? JSON.stringify({...window.kit, words: undefined}) : null");
+      if (kit) console.error("kit", kit.slice(0, 400));
       const sendError = await p.eval("window.ui?.sendError || null");
       if (sendError) console.error(String(sendError).slice(0, 250));
       if (manyInputs) {
