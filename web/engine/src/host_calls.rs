@@ -342,3 +342,27 @@ pub fn engine_spool_invitation(source: i32, destination: i32) -> Result<f64, JsV
     tick();
     copied.map(|bytes| bytes as f64).map_err(refusal)
 }
+
+/// What asks the Mutinynet faucet for a new table's first coins: the relay frame to send,
+/// then each relay the faucet listens on. Every call makes a new sender that is not kept.
+#[wasm_bindgen]
+pub fn engine_mutinynet_airdrop_request(address: String) -> Result<js_sys::Array, JsValue> {
+    use crate::faucet::{request, Entropy, FAUCET_KEY, FAUCET_RELAYS};
+    use rand::RngCore;
+    let mut entropy = Entropy {
+        sender: [0; 32],
+        iv: [0; 16],
+        aux: [0; 32],
+    };
+    let mut random = rand::rngs::OsRng;
+    random.fill_bytes(&mut entropy.sender);
+    random.fill_bytes(&mut entropy.iv);
+    random.fill_bytes(&mut entropy.aux);
+    let frame = request(&address, FAUCET_KEY, &entropy, crate::now()).map_err(failure)?;
+    let values = js_sys::Array::new();
+    values.push(&JsValue::from_str(&frame));
+    for relay in FAUCET_RELAYS {
+        values.push(&JsValue::from_str(relay));
+    }
+    Ok(values)
+}

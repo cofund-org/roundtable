@@ -10,6 +10,7 @@ export function installEngineCalls(engine) {
     recoveryWalletId: engine.engine_recovery_wallet_id,
     bindWalletRegistry: engine.engine_bind_wallet_registry,
     networkChanged: engine.engine_network_changed,
+    mutinynetAirdropRequest: engine.engine_mutinynet_airdrop_request,
     startLifecycle: engine.app_start_lifecycle, startRestore: engine.app_start_restore, restoreOutcome: engine.app_restore_outcome, start: engine.app_start, startArchive: engine.app_start_archive,
     startInvitationOpen: engine.app_start_invitation_open, startDecisionsOpen: engine.app_start_decisions_open,
     startInvitation: engine.app_start_invitation, invitationNow: engine.app_invitation_now,

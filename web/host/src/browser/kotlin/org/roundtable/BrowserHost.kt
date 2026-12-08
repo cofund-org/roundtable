@@ -109,6 +109,11 @@ internal class BrowserHost(
     val viewModel = RoundtableViewModel(repository, coordinator, ::nativeSoftwareCustodyMint,
         ::nativeSoftwareCustodyFromWords, canEditWalletRelays = false)
 
+    /** Asks the Mutinynet faucet for a new table's first coins. Does nothing on any other network. */
+    val airdrop = MutinynetAirdrop(
+        if (network == RoundtableBitcoinNetwork.Mutinynet) MutinynetAirdropStore(privateDirectory(File(root, "mutinynet-airdrop"))) else null,
+        scope)
+
     private companion object {
         private val PRIVATE = PosixFilePermissions.fromString("rwx------")
 

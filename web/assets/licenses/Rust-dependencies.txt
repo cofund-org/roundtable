@@ -1,5 +1,6 @@
 Browser engine and QR reader dependency notices
 
+aes 0.8.4  33e996382660b2ba, e8541ea93f027a6c
 allocator-api2 0.2.21  30fefc3a7d6a0041, 85ad950cce8752f7
 arrayvec 0.7.8  92c666480f818e05, 954f335b8baf5e1a
 base16ct 0.2.0  0fa917c28568f1dc, e8541ea93f027a6c
@@ -26,6 +27,7 @@ block-padding 0.3.3  5ff5253f2cb9347c, e8541ea93f027a6c
 bumpalo 3.20.3  5662394bebb1a815, 954f335b8baf5e1a
 byteorder 1.5.0  154c1af2b38e25e5, 65314a6c96683f76, ca2abdf695884c77
 bytes 1.12.1  51f778ffff2c0705
+cbc 0.1.2  e8541ea93f027a6c, f3bd9e2e7745e49d
 cfg-if 1.0.4  84e1bbfebd74e419, 954f335b8baf5e1a
 chacha20 0.10.2  1038b7737a0a04bd, e8541ea93f027a6c
 chacha20 0.9.1  282b5e566e851a7c, e8541ea93f027a6c
@@ -1317,6 +1319,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 30fefc3a7d6a0041  allocator-api2 0.2.21, group 0.13.0, itoa 1.0.18, once_cell 1.21.4, pin-project-lite 0.2.17, proc-macro2 1.0.106, proc-macro2 1.0.107, quote 1.0.46, quote 1.0.47, serde 1.0.228, serde_core 1.0.228, serde_json 1.0.150, syn 2.0.119, syn 3.0.6, thiserror 2.0.18, unicode-ident 1.0.24, zmij 1.0.23
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+33e996382660b2ba  aes 0.8.4
+
+Copyright (c) 2018 Artyom Pavlov
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -5194,7 +5224,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-e8541ea93f027a6c  base16ct 0.2.0, block-buffer 0.10.4, block-buffer 0.12.1, block-padding 0.3.3, chacha20 0.10.2, chacha20 0.9.1, cipher 0.4.4, const-oid 0.9.6, crypto-bigint 0.5.5, crypto-common 0.1.7, crypto-common 0.2.2, der 0.7.10, digest 0.10.7, digest 0.11.3, elliptic-curve 0.13.8, hmac 0.12.1, hybrid-array 0.4.13, inout 0.1.4, k256 0.13.4, sec1 0.7.3, sha2 0.10.9, sha2 0.11.0, signature 2.2.0, spki 0.7.3
+e8541ea93f027a6c  aes 0.8.4, base16ct 0.2.0, block-buffer 0.10.4, block-buffer 0.12.1, block-padding 0.3.3, cbc 0.1.2, chacha20 0.10.2, chacha20 0.9.1, cipher 0.4.4, const-oid 0.9.6, crypto-bigint 0.5.5, crypto-common 0.1.7, crypto-common 0.2.2, der 0.7.10, digest 0.10.7, digest 0.11.3, elliptic-curve 0.13.8, hmac 0.12.1, hybrid-array 0.4.13, inout 0.1.4, k256 0.13.4, sec1 0.7.3, sha2 0.10.9, sha2 0.11.0, signature 2.2.0, spki 0.7.3
 
 Apache License
                         Version 2.0, January 2004
@@ -5906,6 +5936,35 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+f3bd9e2e7745e49d  cbc 0.1.2
+
+Copyright (c) 2018-2022 RustCrypto Developers
+Copyright (c) 2018 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 fdd1c2117bcf8157  either 1.18.0, itertools 0.15.0
 

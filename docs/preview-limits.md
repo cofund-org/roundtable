@@ -20,6 +20,7 @@ RoundTable is a research preview intended for test funds. This page lists what t
 
 - Relay history is shared storage subject to the retention and availability of the chosen relays.
 - Electrum supplies the wallet's chain observations.
+- On Mutinynet, when a new wallet first opens with no history, the founder's device asks the Mutinynet faucet for 10,000 sats. The request is one encrypted Nostr direct message, signed with a key made for that message and then discarded, sent through `relay.primal.net` and `relay.damus.io`. It gives the faucet operator the table's first receive address. The faucet does not reply, so if it is unavailable or declines, nothing arrives and nothing reports why. No other network sends this request.
 - A MuSig2 or FROST member can sign only after every relay configured for the table has accepted that member's Tally checkpoint and returned it on a read. There is no quorum of relays. One unreachable relay blocks MuSig2 and FROST signing until it returns.
 
 ## MuSig2 and FROST signing
