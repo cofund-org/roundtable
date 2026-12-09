@@ -24,6 +24,13 @@ export const PAGES = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS
 
 const THEME = `<script>try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>`;
 
+/** The link preview image the home page uses, so a shared docs link shows the same card. */
+const SHARE_IMAGE =
+  '<meta property="og:image" content="https://roundtable.getcofund.com/og.png"><meta property="og:image:type" content="image/png">' +
+  '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' +
+  '<meta property="og:image:alt" content="RoundTable, research preview: An open protocol for Bitcoin multisig wallets. By Cofund Research.">' +
+  '<meta name="twitter:card" content="summary_large_image">';
+
 /** The site's favicon: the logo's solid circle, ink on light tab bars and off-white on dark ones.
  * Safari doesn't show SVG favicons, so pages also link /favicon.ico and /apple-touch-icon.png. */
 const FAVICON =
@@ -270,6 +277,7 @@ export function page({ title, eyebrow, current, body, note, stylesheets = [], ma
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)} — RoundTable</title>` +
+    `<meta property="og:type" content="article"><meta property="og:site_name" content="RoundTable"><meta property="og:title" content="${escapeHtml(title)} — RoundTable">${SHARE_IMAGE}` +
     `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="${FAVICON}"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${css}${THEME}</head><body class="pb-document">` +
     `<header class="pb-site-header"><a class="pb-brand" href="../">RoundTable<span>${escapeHtml(eyebrow)}</span></a>` +
     `<nav aria-label="Site"><a href="../#docs">Back to the docs</a></nav></header>` +
