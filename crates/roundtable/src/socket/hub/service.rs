@@ -2006,7 +2006,16 @@ async fn serve(
                         page.retire();
                     }
                     route.ready = Some(now);
-                    if expired {
+                    // A finite read that runs out may have lost part of its
+                    // history, so its owner is told its input is incomplete.
+                    // An interactive request that the relay has not answered
+                    // has lost nothing: it is retired, as a preempted one is,
+                    // and its owner may ask again under its own deadline.
+                    // Reporting it as lost input made its owner's observation
+                    // stale, which ended a signing attempt that cannot be
+                    // resumed whenever a relay was quiet for fifteen seconds.
+                    // Frames that arrive later for this id are dropped either way.
+                    if expired && route.purpose.finite() {
                         route.owner.gap();
                     } else {
                         route.owner.retire_subscription(*id);

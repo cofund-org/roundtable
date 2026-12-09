@@ -285,6 +285,65 @@ fn finite_page_overrun_retires_without_waiting_for_consumer() {
     );
 }
 
+/// A relay that does not answer an interactive request within fifteen seconds
+/// has not lost anything the owner received. The request is retired and closed
+/// at the relay, and the owner's observation stays current, so a signing
+/// exchange can ask again under its own deadline instead of failing.
+#[test]
+fn unanswered_interactive_request_is_retired_without_reporting_lost_input() {
+    // The relay holds its answer to the first request for longer than the test.
+    let server = Server::profile(false, false, Duration::from_secs(90));
+    let hub = SharedRelayHub::isolated().unwrap();
+    let port = hub.attach(&server.url, Authority::adopted()).unwrap();
+    let id = SubscriptionId::from_random([7; 16]);
+    let _ticket = port
+        .control_request(
+            &grammar::build_req(id, "{\"limit\":1}"),
+            deadline(),
+            RequestPurpose::Interactive,
+        )
+        .unwrap();
+    let until = crate::elapsed::Deadline::after(Duration::from_secs(5)).unwrap();
+    while server.seen.lock().unwrap().requests == 0 {
+        assert!(
+            until.remaining().is_ok(),
+            "the request never reached the relay"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let observation = loop {
+        if let Some(observation) = port.observation_authority() {
+            break observation;
+        }
+        assert!(until.remaining().is_ok(), "no observation authority");
+        std::thread::sleep(Duration::from_millis(2));
+    };
+    let until = crate::elapsed::Deadline::after(Duration::from_secs(25)).unwrap();
+    let retired = loop {
+        if let Some(retired) = port.retired_subscription() {
+            break retired;
+        }
+        assert!(
+            until.remaining().is_ok(),
+            "the unanswered request was never retired"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert_eq!(retired, id);
+    assert!(
+        observation.is_current(),
+        "an unanswered request reported lost input"
+    );
+    let until = crate::elapsed::Deadline::after(Duration::from_secs(5)).unwrap();
+    while server.seen.lock().unwrap().active.contains(id.as_str()) {
+        assert!(
+            until.remaining().is_ok(),
+            "the relay was never told to close it"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 #[test]
 fn interactive_request_precedes_older_background_queue_without_starvation() {
     prioritized_cohort(RequestPurpose::Interactive);
