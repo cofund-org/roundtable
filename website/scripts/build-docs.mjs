@@ -24,12 +24,12 @@ export const PAGES = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS
 
 const THEME = `<script>try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>`;
 
-/** The site's favicon, the same "R" tile as the other pages of the site. */
+/** The site's favicon: the logo's solid circle, ink on light tab bars and off-white on dark ones. */
 const FAVICON =
   'data:image/svg+xml,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#171717"/>' +
-      '<text x="16" y="24" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#faf9f6">R</text></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>circle{fill:#171717}@media (prefers-color-scheme:dark){circle{fill:#f4f3ef}}</style>' +
+      '<circle cx="16" cy="16" r="14"/></svg>',
   );
 
 export const escapeHtml = (text) =>
