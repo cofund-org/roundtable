@@ -385,8 +385,6 @@
 #rt-website-concept .hiw .hiw-embed li::before { content: ""; position: absolute; top: calc(7px + .78em - 3px); left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rt-fg); opacity: 1; }
 #rt-website-concept .hiw .hiw-embed li { padding-left: 25px; }
 #rt-website-concept .hiw .hiw-embed li::before { left: 5px; }
-/* Layers opens with one lead paragraph beside the drawing; Embed it below carries the detail. */
-#rt-website-concept .hiw .flow-reading .layers-lead { max-width: 34ch; color: var(--rt-fg); font-size: clamp(17px, 1.35vw, 19.5px); line-height: 1.5; text-wrap: pretty; }
 /* Recover: three open columns like Embed it, a rule above each instead of a box, the step
    number, its heading and ink text. */
 #rt-website-concept .hiw .hiw-steps { gap: clamp(28px, 4.2vw, 64px); }
@@ -396,9 +394,8 @@
 #rt-website-concept .hiw .hiw-steps p { color: var(--rt-fg); }
 @media (max-width: 680px) { #rt-website-concept .hiw .hiw-steps { gap: 26px; } }
 /* Where How it works goes to one column, Embed it's two lists stack instead of sharing rows
-   (shared rows left gaps under short items), and the Layers lead takes the column's measure. */
+   (shared rows left gaps under short items). */
 @media (max-width: 899px) {
   #rt-website-concept .hiw .hiw-embed-columns { grid-template-columns: minmax(0, 1fr); }
   #rt-website-concept .hiw .hiw-embed-column + .hiw-embed-column { margin-top: 26px; }
-  #rt-website-concept .hiw .flow-reading .layers-lead { max-width: 60ch; }
 }
