@@ -380,3 +380,41 @@
   .policy-scene .scene-foot { margin-top: 12px; }
   .policy-log { min-height: 0; margin-top: 8px; padding-top: 8px; }
 }
+
+/* Multi-institutional custody, drawn like the How it works diagrams: the agreed relays as a solid
+   Nostr-purple card, thin purple lines down to each institution, each institution a seat with an
+   ink Online or Offline tag. The proposal card keeps its colour. */
+.custody-scene { --custody-nostr: light-dark(#5e43a8, #6a4bdc); --custody-line: color-mix(in srgb, var(--signal) 70%, transparent); }
+.custody-scene .custody-relays { gap: 11px; padding: 10px 14px; border-color: transparent; border-radius: 14px; background: var(--custody-nostr); color: #fff; font-size: 14px; }
+.custody-scene .custody-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: rgb(255 255 255 / .16); }
+.custody-scene .custody-relays .nostr-glyph { width: 16px; height: 16px; }
+.custody-scene .custody-relays[data-ping] { border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--custody-nostr) 30%, transparent); }
+.custody-scene .custody-links i { border-left: 1px solid var(--custody-line); }
+.custody-scene .custody-links b { left: -3.5px; width: 7px; height: 7px; background: var(--signal); }
+.custody-scene .custody-wallet { border-color: color-mix(in srgb, var(--rt-fg) 18%, var(--rt-rule)); background: var(--surface, var(--rt-bg)); }
+.custody-scene .custody-wallet[data-ping] { border-color: var(--signal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rt-purple) 14%, transparent); }
+.custody-scene .custody-wallet header { align-items: center; }
+.custody-scene .custody-wallet header b { display: inline-flex; align-items: center; gap: 8px; }
+.custody-scene .custody-wallet header b::before { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--rt-fg); color: var(--rt-bg); font: 650 11px/1 Inter, Arial, sans-serif; }
+.custody-scene [data-org=foundation] header b::before { content: 'F'; }
+.custody-scene [data-org=a] header b::before { content: 'A'; }
+.custody-scene [data-org=b] header b::before { content: 'B'; }
+.custody-scene .custody-status { gap: 6px; color: var(--rt-muted); letter-spacing: .12em; text-transform: uppercase; }
+.custody-scene .custody-status::before { box-shadow: inset 0 0 0 1px var(--rt-fg); background: var(--rt-fg); }
+.custody-scene .custody-wallet[data-offline] .custody-status::before { background: transparent; }
+.custody-scene .custody-wallet[data-catching-up] .custody-status::before { background: var(--signal); box-shadow: none; }
+
+/* Co-signing policies, drawn like the custody scene: the relay as a Nostr-purple tile on a thin
+   purple line, ink key tags, the two panes on the page's surface, and the automatic outcome in
+   ink like "Signed" in the signing day. Review keeps its amber. */
+.policy-scene { --policy-nostr: light-dark(#5e43a8, #6a4bdc); --policy-line: color-mix(in srgb, var(--signal) 70%, transparent); }
+.policy-scene .policy-relay::before { border-top: 1px solid var(--policy-line); }
+.policy-scene .policy-relay > span { border: 0; border-radius: 9px; background: var(--policy-nostr); color: #fff; }
+.policy-scene .policy-relay[data-ping] > span { box-shadow: 0 0 0 4px color-mix(in srgb, var(--policy-nostr) 30%, transparent); }
+.policy-scene :is(.custody-wallet, .policy-signer) { border-color: color-mix(in srgb, var(--rt-fg) 18%, var(--rt-rule)); background: var(--surface, var(--rt-bg)); }
+.policy-scene :is(.custody-wallet, .policy-signer) header { align-items: center; }
+.policy-scene .custody-status { gap: 6px; color: var(--rt-muted); letter-spacing: .12em; text-transform: uppercase; }
+.policy-scene .custody-status::before { background: var(--rt-fg); }
+.policy-scene .policy-rule[data-rule=auto][data-active] { border-color: var(--rt-fg); background: var(--surface, var(--rt-bg)); color: var(--rt-fg); }
+.policy-scene .policy-badge[data-tone=good] { border-color: var(--rt-fg); background: var(--rt-fg); color: var(--rt-bg); }
+@container (max-width: 30rem) { .policy-scene .policy-relay::before { border-top: 0; border-left: 1px solid var(--policy-line); } }
