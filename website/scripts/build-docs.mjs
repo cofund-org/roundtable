@@ -272,7 +272,7 @@ export function page({ title, eyebrow, current, body, note, stylesheets = [], ma
     `<link rel="icon" type="image/svg+xml" href="${FAVICON}">${css}${THEME}</head><body class="pb-document">` +
     `<header class="pb-site-header"><a class="pb-brand" href="../">RoundTable<span>${escapeHtml(eyebrow)}</span></a>` +
     `<nav aria-label="Site"><a href="../#docs">Back to the docs</a></nav></header>` +
-    `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Developer documentation">${nav}</nav>${body}${pager(current)}</main>` +
+    `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Technical documentation">${nav}</nav>${body}${pager(current)}</main>` +
     `<footer class="pb-site-footer"><a href="../">← Back to RoundTable</a><span>${escapeHtml(note)}</span></footer></body></html>\n`
   );
 }
@@ -293,7 +293,7 @@ export function renderDocs() {
   for (const { slug } of DOCS) {
     const { html, title, sections } = renderMarkdown(readFileSync(new URL(`docs/${slug}.md`, repository), 'utf8'), slug);
     const body = html.replace('</h1>', '</h1>' + (sections.length ? contents(sections, slug) : ''));
-    pages.set(`${slug}.html`, page({ title, eyebrow: 'Developer documentation', current: slug, body, note: `Built from docs/${slug}.md in the RoundTable repository` }));
+    pages.set(`${slug}.html`, page({ title, eyebrow: 'Technical documentation', current: slug, body, note: `Built from docs/${slug}.md in the RoundTable repository` }));
   }
   return pages;
 }
