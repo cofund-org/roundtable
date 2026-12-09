@@ -418,3 +418,38 @@
 .policy-scene .policy-rule[data-rule=auto][data-active] { border-color: var(--rt-fg); background: var(--surface, var(--rt-bg)); color: var(--rt-fg); }
 .policy-scene .policy-badge[data-tone=good] { border-color: var(--rt-fg); background: var(--rt-fg); color: var(--rt-bg); }
 @container (max-width: 30rem) { .policy-scene .policy-relay::before { border-top: 0; border-left: 1px solid var(--policy-line); } }
+
+/* The cards inside each institution's pane scale with the pane: the slot is a size container,
+   so the amounts, which never wrap, shrink before they can push the card past the pane's border. */
+:is(.custody-scene, .policy-scene) .custody-slot { container-type: inline-size; min-width: 0; }
+:is(.custody-scene, .policy-scene) .custody-slot > * { min-width: 0; }
+:is(.custody-scene, .policy-scene) .custody-amount { font-size: clamp(11px, 9.6cqi, 17px); }
+:is(.custody-scene, .policy-scene) .custody-sent strong { font-size: clamp(11px, 9cqi, 15px); }
+:is(.custody-scene, .policy-scene) .custody-card-foot { gap: 6px; }
+
+/* On the narrowest screens the FROST/MuSig2 switch's options lose some side padding, so
+   "MuSig2 3 of 3" fits inside its half. */
+@container (max-width: 22rem) {
+  .sign-profiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sign-profiles label > span { gap: 5px; padding: 0 8px; }
+}
+/* "Signing day" stays on one line; on narrow screens the legend moves below it instead. */
+.sign-day-head { flex-wrap: wrap; row-gap: 8px; }
+.sign-day-head > span:first-child { white-space: nowrap; }
+/* In the narrowest scenes each institution's pane stacks its name, balance and card. */
+@container (max-width: 18.5rem) {
+  .custody-wallet { grid-template-columns: minmax(0, 1fr); }
+  .custody-wallet > * { grid-column: 1; grid-row: auto; }
+  .custody-slot { margin-top: 10px; }
+}
+/* In the narrowest wallet mockups the header wraps, so "Needs you" drops under the wallet's name. */
+@container (max-width: 18.5rem) {
+  .fund-top { flex-wrap: wrap; row-gap: 6px; }
+  .fund-top .fund-needs { margin-left: 0; }
+}
+/* Where the panes stack their header into a column, its name and status line up on the left. */
+@container (max-width: 30rem) {
+  :is(.custody-scene, .policy-scene) :is(.custody-wallet, .policy-signer) header { align-items: flex-start; }
+}
+/* In the narrowest wallet mockups a card's kicker and its signature count can wrap. */
+@container (max-width: 18.5rem) { .fund-card-top { flex-wrap: wrap; row-gap: 4px; } }

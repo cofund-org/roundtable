@@ -82,3 +82,15 @@
 #rt-website-concept .rt-site-footer nav a[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:13; --rt-cursor-rounding:10; }
 /* The footer's Cofund Research credit is ink, logo and words, as it is in the hero. */
 #rt-website-concept .rt-site-footer .rt-maker-credit { color: var(--rt-fg); }
+/* Folded-phone cover screens (280px): the logo, links and theme button still fit. */
+@media (max-width: 320px) {
+  #rt-website-concept .rt-header .rt-logo { font-size: 18px; }
+  #rt-website-concept .rt-header .rt-links { gap: 5px; font-size: 11px; }
+  #rt-website-concept .rt-header .rt-nav { column-gap: 6px; }
+  #rt-website-concept .rt-header .rt-theme { width: 28px; }
+}
+@media (max-width: 320px) {
+  /* The theme button moves up beside the logo, leaving the second row to the four links. */
+  #rt-website-concept .rt-header .rt-nav { position: relative; }
+  #rt-website-concept .rt-header .rt-theme { position: absolute; top: 4px; right: var(--rt-shell-inset); }
+}

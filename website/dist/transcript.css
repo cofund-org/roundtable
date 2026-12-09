@@ -113,3 +113,8 @@
 @media (prefers-reduced-motion:reduce) {
   #rt-website-concept .ts :is([data-layer],.ts-post,.ts-legend-wrap,.ts-track,.ts-track i) { transition:none !important; }
 }
+/* In the narrowest conversation the post's kind moves under the name, so a long name has room. */
+@container (max-width: 17rem) {
+  #rt-website-concept .ts-line { grid-template-columns: 2.9rem minmax(0,1fr); grid-template-areas: "time who" ". kind" ". body" ". aside"; }
+  #rt-website-concept .ts-kind { justify-self: start; }
+}
