@@ -762,20 +762,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <h2 id="implementation-title">The reference<br> implementation</h2>
           <div class="elsewhere-cat" aria-hidden="true"><span class="elsewhere-cat-art"></span></div>
         </div>
-        <div class="wl-grid">
-          <div class="wl-info flow-reading">
-            <p class="wl-lead">The reference implementation is on GitHub: two Rust crates, <code>roundtable</code> and <code>roundtable-core</code>, that carry the protocol, and a browser wallet built on them. MIT licensed.</p>
-            <p class="wl-lead">The wallet also runs here as a web app, so you can try a table with test funds on Mutinynet. It forms script multisig, MuSig2 and FROST tables, and signs only when you approve.</p>
-            <div class="wl-actions">
-              <a class="hiw-primary" href="https://github.com/cofund-org/roundtable" data-cursor="fill">View on GitHub <span aria-hidden="true">↗</span></a>
-              <a class="wl-secondary" href="/wallet/" data-cursor="outline">Open the web app <span aria-hidden="true">↗</span></a>
-            </div>
-            <dl class="hiw-facts hiw-facts--stack wl-facts">
-              <div><dt>Test funds</dt><dd>When you create a table, your wallet asks the Mutinynet faucet for 10,000 sats, sent to the table’s first address. The faucet doesn’t reply, so if nothing arrives, it may be down.</dd></div>
-              <div><dt>Back up yourself</dt><dd>The wallet never asks. Save the recovery words and the table recovery file from the Members page: a seat needs both.</dd></div>
-              <div><dt>One browser per member</dt><dd>Each member is a wallet in its own browser or browser profile, with its keys in that browser’s storage. Test funds only.</dd></div>
-            </dl>
-          </div>
+        <div class="wl-stage">
           <figure class="wl-preview">
             <figcaption class="assistive">The reference wallet, the web app, on its home screen for a 2-of-3 team wallet: the balance, Send and Receive, three proposals, two of them waiting for your review and one of yours waiting for signatures, and recent activity.</figcaption>
             <span class="rt-label-chip wl-chip">Illustration</span>
@@ -828,6 +815,15 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               </div>
             </div>
           </figure>
+          <div class="wl-actions">
+              <a class="hiw-primary" href="https://github.com/cofund-org/roundtable" data-cursor="fill">View on GitHub <span aria-hidden="true">↗</span></a>
+              <a class="wl-secondary" href="/wallet/" data-cursor="outline">Open the web app <span aria-hidden="true">↗</span></a>
+            </div>
+          <dl class="wl-facts">
+            <div><dt>The code</dt><dd>Two Rust crates, <code>roundtable</code> and <code>roundtable-core</code>, carry the protocol, and the browser wallet is built on them. MIT licensed.</dd></div>
+            <div><dt>Mutinynet Airdrop</dt><dd>When you create a table, your wallet asks the Mutinynet faucet for 10,000 sats, sent to the table’s first address. The faucet doesn’t reply, so if nothing arrives, it may be down.</dd></div>
+            <div><dt>One browser per member</dt><dd>To test a table on one computer, give each member their own browser profile. One tab holds the wallet at a time.</dd></div>
+            </dl>
         </div>
       </div>
     </section>
