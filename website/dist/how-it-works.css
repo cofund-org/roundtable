@@ -388,3 +388,11 @@
 #rt-website-concept .hiw .hiw-embed li::before { left: 5px; }
 /* Layers opens with one lead paragraph beside the drawing; Embed it below carries the detail. */
 #rt-website-concept .hiw .flow-reading .layers-lead { max-width: 34ch; color: var(--rt-fg); font-size: clamp(17px, 1.35vw, 19.5px); line-height: 1.5; text-wrap: pretty; }
+/* Recover: three open columns like Embed it, a rule above each instead of a box, the step
+   number, its heading and ink text. */
+#rt-website-concept .hiw .hiw-steps { gap: clamp(28px, 4.2vw, 64px); }
+#rt-website-concept .hiw .hiw-steps li { padding: 16px 0 0; border: 0; border-top: 1px solid var(--rt-rule); border-radius: 0; background: none; }
+#rt-website-concept .hiw .hiw-steps li::before { margin-bottom: 14px; }
+#rt-website-concept .hiw .hiw-steps h3 { font-size: 17px; }
+#rt-website-concept .hiw .hiw-steps p { color: var(--rt-fg); }
+@media (max-width: 680px) { #rt-website-concept .hiw .hiw-steps { gap: 26px; } }
