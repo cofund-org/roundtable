@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The link preview image, og.png (1200×630). To re-render it, copy this file into dist/, serve dist
+     (the card loads /fonts and /mark-fallback.svg from it), open /share-card.html at 1200×630 in dark
+     mode, wait for html[data-ready], screenshot the page to dist/og.png, then delete the copy. --><meta charset="utf-8"><meta name="color-scheme" content="dark">
+<style>
+@font-face{font-family:Inter;src:url('/fonts/inter_variable.woff2') format('woff2');font-weight:100 900}
+@font-face{font-family:'JetBrains Mono';src:url('/fonts/jetbrains_mono_regular.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';src:url('/fonts/jetbrains_mono_medium.woff2') format('woff2');font-weight:500}
+html,body{margin:0}
+.card{position:relative;width:1200px;height:630px;overflow:hidden;background:#080808;color:#f4f3ef;font-family:Inter,Arial,sans-serif}
+.mark{position:absolute;top:22px;right:28px;height:590px;width:auto;-webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.15) 22%,#000 48%),linear-gradient(to bottom,#000 55%,rgba(0,0,0,.25) 78%,transparent 92%),radial-gradient(circle at 41% 59%,transparent 0,transparent 46px,rgba(0,0,0,.35) 90px,#000 140px);mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.15) 22%,#000 48%),linear-gradient(to bottom,#000 55%,rgba(0,0,0,.25) 78%,transparent 92%),radial-gradient(circle at 41% 59%,transparent 0,transparent 46px,rgba(0,0,0,.35) 90px,#000 140px);-webkit-mask-composite:source-in,source-in;mask-composite:intersect}
+.top{position:absolute;top:58px;left:72px;display:flex;align-items:center;gap:18px}
+.logo{display:inline-flex;align-items:center;gap:13px;font-size:40px;font-weight:600;letter-spacing:-1.4px}
+.logo::before{content:"";width:.88em;aspect-ratio:1;border-radius:50%;background:currentColor}
+.chip{padding:6px 13px 5px;border:1.5px solid #f4f3ef;border-radius:999px;font:500 14px/1.2 'JetBrains Mono',monospace;letter-spacing:1.6px;text-transform:uppercase}
+.copy{position:absolute;left:72px;bottom:132px;width:1000px}
+
+.kicker{font:20px/1.5 'JetBrains Mono',monospace;letter-spacing:1.7px;text-transform:uppercase;color:#b39cff}
+h1{margin:20px 0 0;font-size:90px;font-weight:550;line-height:1.04;letter-spacing:-.055em;}
+.credit{position:absolute;left:72px;bottom:56px;display:inline-flex;align-items:center;gap:11px;font-size:22px;font-weight:550;letter-spacing:-.2px}
+.credit::before{content:'';width:18px;height:22px;background:currentColor;-webkit-mask:url('/assets/cofund-glyph.svg') center/contain no-repeat;mask:url('/assets/cofund-glyph.svg') center/contain no-repeat}
+</style>
+<div class="card">
+  <div id="mark-slot"></div>
+
+  <div class="top"><span class="logo">RoundTable</span><span class="chip">Research preview</span></div>
+  <div class="credit">Cofund Research</div>
+  <div class="copy"><div class="kicker">Protocol + Reference Wallet</div><h1>An open protocol for Bitcoin multisig wallets.</h1></div>
+</div>
+<script>
+// The mark is the site's own fallback image, drawn sharp: its blur and grain filter is removed,
+// and it is placed inline so the letters use the site's JetBrains Mono.
+fetch('/mark-fallback.svg').then(r => r.text()).then(svg => {
+  svg = svg.replace(/<defs>[\s\S]*?<\/defs>/, '').replace('<g filter="url(#rt-mark-texture)">', '<g>').replace('<svg ', '<svg class="mark" ');
+  document.getElementById('mark-slot').outerHTML = svg;
+  document.documentElement.dataset.ready = '';
+});
+</script>
