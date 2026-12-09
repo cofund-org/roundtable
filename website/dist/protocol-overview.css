@@ -94,11 +94,7 @@ html[data-screen-deck] [data-section-scroll] {
    the table; the wallet takes a proposal in and hands a signature back. */
 .anatomy { justify-items: center; padding-block: 16px; --trace: color-mix(in srgb, var(--rt-purple) 58%, var(--rt-rule)); }
 .anatomy-table { gap: 9px; padding-right: 8px; }
-.anatomy-members { display: flex; margin-left: 4px; }
-.anatomy-members i { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -6px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--rt-lavender), inset 0 0 0 1px color-mix(in srgb, var(--signal) 30%, transparent); color: var(--signal); font: 600 10px/1 Inter, Arial, sans-serif; font-style: normal; }
-.anatomy-members i:first-child { margin-left: 0; }
 /* The member whose device is drawn below, among the three at the table. */
-.anatomy-members .anatomy-me { position: relative; z-index: 1; background: var(--signal); color: var(--surface); box-shadow: 0 0 0 2px var(--rt-lavender); }
 /* The line from the table carries on through the edge of the device and ends at the RoundTable
    layer, with a head at each end: RoundTable posts to the table and reads from it, and nothing
    else on the device touches it. The device's top padding is the 28px the line crosses. */
@@ -110,7 +106,6 @@ html[data-screen-deck] [data-section-scroll] {
 .anatomy-device::after { left: calc(50% - 3.5px); top: 18.5px; transform: rotate(225deg); }
 .anatomy-link span { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: var(--signal); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .anatomy-device { position: relative; width: min(100%, 460px); padding: 28px 12px 12px; border: 1px solid var(--rt-rule); border-radius: 18px; background: var(--rt-bg); }
-.anatomy-device-name { position: absolute; top: 11px; left: 16px; color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }
 /* Title on the left, the layer's three jobs on the right. */
 .anatomy-layer { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: start; column-gap: 10px; padding: 12px 14px; border-radius: 12px; }
 .anatomy-layer strong { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 620; letter-spacing: -.03em; }

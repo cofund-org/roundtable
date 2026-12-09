@@ -77,11 +77,9 @@
 /* Each scene says what kind of drawing it is with a label chip on its top border, at the
    right, as the home page's second screen labels its figure. */
 #rt-website-concept .uc-case .use-diagram { position: relative; }
-#rt-website-concept .uc-figure-chip { position: absolute; z-index: 1; top: -10px; right: 18px; }
 
 /* The example-integration line under the policies lead: a black chip and one plain sentence. */
 #rt-website-concept .uc-case .uc-example { margin-top: 16px; color: var(--rt-fg); font-size: 15px; line-height: 1.55; }
-#rt-website-concept .uc-example .rt-label-chip { margin-right: 6px; vertical-align: 1px; }
 
 /* The receipt: one link out, and where this section sits among the four. */
 #rt-website-concept .uc-case-foot { align-items: center; gap: 24px; margin-top: clamp(36px, 4.4vw, 56px); }
