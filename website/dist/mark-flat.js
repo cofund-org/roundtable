@@ -289,8 +289,11 @@ export function createFlatMark(host) {
   }
   function themeChanged() {
     if (!loaded || disposed) return;
-    const scheme = win.getComputedStyle(host).colorScheme;
-    dark = scheme === 'dark' || (scheme !== 'light' && win.matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = darkNow();
+    // The ink images come per theme. Switch once the new theme's have arrived; until then the
+    // mark keeps the theme it has.
+    if (!inkFor(next)) { loadInk(next).then(themeChanged, () => {}); return; }
+    dark = next;
     atlases.ink = dark ? images.dark : images.light;
     if (host.hasAttribute('data-glass-ready')) glass.image = images[dark ? 'glass-dark' : 'glass-light'];
     if (mosaicLoaded) {
@@ -330,28 +333,48 @@ export function createFlatMark(host) {
     try { useCanvasFallback(); }
     catch (error) { dispose(); throw error; }
   }
-  const ready = Promise.all(['purple', 'light', 'dark'].map(name => load(name))).then(() => {
+  // Ink images for one theme: the base, its two mosaic grains, the sharp lens set and the glass.
+  // Only the theme in use is fetched; the other follows when someone switches theme.
+  function darkNow() {
+    const scheme = win.getComputedStyle(host).colorScheme;
+    return scheme === 'dark' || (scheme !== 'light' && win.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  const inkLoads = {};
+  const inkLoaded = {};
+  const inkFor = isDark => inkLoaded[isDark ? 'dark' : 'light'];
+  function loadInk(isDark) {
+    const theme = isDark ? 'dark' : 'light';
+    inkLoads[theme] ??= Promise.all([
+      load(theme),
+      ...(gpu || mosaicPaths ? ['soft-' + theme, 'mild-' + theme].map(name => load(name)) : []),
+      load('sharp-' + theme),
+      ...(gpu || mosaicPaths ? [load('glass-' + theme, './mark-glass-' + theme + '.png')] : []),
+    ]).then(() => { inkLoaded[theme] = true; });
+    return inkLoads[theme];
+  }
+  const firstInk = loadInk(darkNow());
+  const ready = Promise.all([load('purple'), firstInk]).then(() => {
     if (disposed) return;
     atlases.purple = images.purple;
     loaded = true;
     themeChanged();
   });
   // Texture layers enhance the ready mark without blocking it or the sharp lens.
-  if (gpu || mosaicPaths) Promise.all(['soft-purple', 'soft-light', 'soft-dark', 'mild-purple', 'mild-light', 'mild-dark'].map(name => load(name))).then(() => {
+  if (gpu || mosaicPaths) Promise.all([...['soft-purple', 'mild-purple'].map(name => load(name)), firstInk]).then(() => {
     if (disposed) return;
     for (const kind of ['soft', 'mild']) mosaicAtlases[kind].purple = images[kind + '-purple'];
     mosaicLoaded = true;
     host.setAttribute('data-mosaic-ready', '');
     themeChanged();
   }).catch(() => { host.removeAttribute('data-mosaic-ready'); });
-  if (gpu || mosaicPaths) Promise.all(['light', 'dark'].map(theme => load('glass-' + theme, './mark-glass-' + theme + '.png'))).then(() => {
+  if (gpu || mosaicPaths) firstInk.then(() => {
     if (disposed) return;
     host.setAttribute('data-glass-ready', '');
     themeChanged();
   }).catch(() => { host.removeAttribute('data-glass-ready'); });
   // Sharp textures serve both clear panes and the lens. Activate them together
   // only after the complete set has loaded, without blocking the base mark.
-  Promise.all(['sharp-purple', 'sharp-light', 'sharp-dark'].map(name => load(name))).then(() => {
+  Promise.all([load('sharp-purple'), firstInk]).then(() => {
     if (disposed) return;
     sharpAtlases.purple = images['sharp-purple'];
     sharpLoaded = true;

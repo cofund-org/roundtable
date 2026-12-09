@@ -196,7 +196,7 @@
   #rt-website-concept .hiw-section-head h2 { font-size:26px; }
   #rt-website-concept .hiw-caveat, #rt-website-concept .hiw-primary { margin-left:0; }
 }
-@media (max-width:640px) {
+@media (max-width:820px) {
   /* The shared header (chrome.css) takes two rows here, about 79px; land jumps below it. */
   #rt-website-concept .hiw { --hiw-header:80px; }
 }

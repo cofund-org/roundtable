@@ -36,8 +36,9 @@
   #rt-website-concept .rt-header .rt-nav { gap:10px; }
   #rt-website-concept .rt-header .rt-links { gap:11px; }
 }
-/* Two rows: the logo and chip, then the links with the theme button at the end. */
-@media (max-width:640px) {
+/* Two rows: the logo and chip, then the links with the theme button at the end. One row of all
+   four links and the chip needs about 820px. */
+@media (max-width:820px) {
   #rt-website-concept .rt-header .rt-nav { display:grid; grid-template-columns:1fr auto; align-content:center; row-gap:0; min-height:78px; }
   #rt-website-concept .rt-header .rt-links { grid-column:1 / -1; gap:clamp(6px,2vw,12px); }
   #rt-website-concept .rt-header .rt-links > a { padding-block:5px; }
@@ -85,3 +86,5 @@
 @media (max-width: 360px) {
   #rt-website-concept .rt-header .rt-links { gap: 7px; font-size: 11.5px; }
 }
+/* On screens wider than the content, the header lines up with the 1280px column below it. */
+#rt-website-concept .rt-header .rt-nav { padding-inline: var(--rt-shell-inset); }

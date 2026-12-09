@@ -707,3 +707,23 @@ html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-s
   #rt-website-concept #rt-home .rt-secondary { border: 1px solid color-mix(in srgb, var(--rt-fg) 28%, transparent); border-radius: 999px; }
   #rt-website-concept .step-stack > [inert] { display: none; }
 }
+/* Phones, continued. The table's drawing takes the height of the step on screen, not of its
+   tallest step. Implementation's two links stack like the hero's: one width, lined up. */
+@media (max-width: 760px) {
+  #rt-website-concept .table-views { flex: none; }
+  #rt-website-concept .table-view[inert] { display: none; }
+  #rt-website-concept .hiw .table-flow > figure.flow-board { min-block-size: 0; }
+  #rt-website-concept #implementation .wl-actions { flex-direction: column; align-items: stretch; gap: 12px; max-width: 320px; }
+  #rt-website-concept #implementation .wl-actions > a { justify-content: space-between; padding: 14px 24px; margin: 0; }
+}
+
+/* Wherever the walkthrough is one column (below 900px), a step's text and the table's drawing
+   take the height of the step on screen, so no empty band sits above the controls. */
+@media (max-width: 899px) {
+  #rt-website-concept .step-stack > [inert] { display: none; }
+  #rt-website-concept .table-views { flex: none; }
+  #rt-website-concept .table-view[inert] { display: none; }
+}
+
+/* The signing-day switch's "2 of 3" and "3 of 3" are full ink: at 10px, faded, they fell under 4.5:1. */
+#rt-website-concept .sign-profiles small { opacity: 1; }
