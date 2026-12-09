@@ -101,3 +101,8 @@
   #rt-website-concept .rt-status-chip { position: relative; }
   #rt-website-concept .rt-status-chip::after { content: ""; position: absolute; inset: -8px -4px; }
 }
+/* Where the links take their own row, they may wrap rather than push the theme button off
+   screen, as wider text spacing does. At normal spacing they fit on one line. */
+@media (max-width:820px) {
+  #rt-website-concept .rt-header .rt-links { flex-wrap: wrap; }
+}

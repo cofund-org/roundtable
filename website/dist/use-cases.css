@@ -453,3 +453,6 @@
 }
 /* In the narrowest wallet mockups a card's kicker and its signature count can wrap. */
 @container (max-width: 18.5rem) { .fund-card-top { flex-wrap: wrap; row-gap: 4px; } }
+/* Custody cards: the status always sits under the name. Beside it, on wide screens, the longer
+   "Catching up" wrapped under the name mid-scene and the whole drawing jumped. */
+.custody-scene .custody-wallet header { flex-direction: column; align-items: flex-start; }
