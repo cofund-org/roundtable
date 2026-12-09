@@ -115,62 +115,43 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
           <div class="protocol-panel">
             <div class="flow-reading">
-              <p>Each member runs two pieces.</p>
-              <dl class="hiw-facts">
-                <div><dt>RoundTable</dt><dd>Handles the conversation. Posts encrypted messages to the group’s shared Nostr table and listens for new ones.</dd></div>
-                <div><dt>Bitcoin wallet</dt><dd>Keeps the keys, checks each payment and signs only when its owner approves.</dd></div>
-              </dl>
+              <p class="layers-lead">Each member runs two pieces: their Bitcoin wallet, and RoundTable embedded in it. RoundTable talks to the group’s shared Nostr table; the wallet keeps the keys and signs only when its owner approves.</p>
             </div>
             <figure class="layers-board anatomy-board">
-              <div class="layers-drawing anatomy">
-                <div class="layers-relay anatomy-table"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>Encrypted feed on the group’s relays</small></span><span class="anatomy-members" aria-label="Alice, Bob and Carol. This is Bob’s device."><i>A</i><i class="anatomy-me">B</i><i>C</i></span></div>
+              <div class="layers-drawing anatomy" aria-hidden="true">
+                <div class="layers-relay anatomy-table"><span class="tv-mark"><span class="nostr-glyph"></span></span><strong>Shared Nostr table</strong></div>
                 <div class="anatomy-link"><span>Encrypted posts</span></div>
                 <div class="anatomy-device">
-                  <span class="anatomy-device-name">Bob’s device</span>
-                  <div class="anatomy-layer anatomy-rt">
-                    <strong>RoundTable</strong>
-                    <ul><li>Posts to the table and subscribes to it</li><li>Verifies who wrote each message</li><li>Signs messages with its own Nostr keys</li></ul>
-                  </div>
-                  <div class="anatomy-handoff"><span><i aria-hidden="true">↓</i>Proposal to check</span><span><i aria-hidden="true">↑</i>Signature, if Bob approves</span></div>
-                  <div class="anatomy-layer anatomy-wallet">
-                    <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h6a3 3 0 0 1 0 6H8V5Zm0 6h7a3.25 3.25 0 0 1 0 6.5H8V11Z"/><path d="M10 3v2m3.5-2v2M10 17.5v2.5m3.5-2.5v2.5M6 5h2m-2 12.5h2"/></svg>Bitcoin wallet</strong>
-                    <ul><li>Holds the Bitcoin keys</li><li>Checks inputs, change and fee</li><li>Shows Bob the payment to review</li></ul>
-                  </div>
+                  <div class="anatomy-layer anatomy-rt"><strong>RoundTable</strong></div>
+                  <div class="anatomy-handoff"><span><i>↓</i>Proposal</span><span><i>↑</i>Signature</span></div>
+                  <div class="anatomy-layer anatomy-wallet"><strong><span class="anatomy-coin">₿</span>Bitcoin wallet</strong></div>
                 </div>
               </div>
-              <figcaption>Only RoundTable talks to the relays. The wallet sees a proposal to check and returns a signature only if Bob approves.</figcaption>
+              <figcaption class="assistive">Bob’s device runs two layers under the group’s shared Nostr table, which carries encrypted posts from Alice, Bob and Carol. Only RoundTable talks to the relays: it posts to the table, subscribes to it, verifies who wrote each message and signs messages with its own Nostr keys. It hands the Bitcoin wallet a proposal to check. The wallet holds the Bitcoin keys, checks inputs, change and fee, shows Bob the payment, and returns a signature only if Bob approves.</figcaption>
             </figure>
           </div>
 
           <div class="hiw-embed">
             <h3 id="embed-title">Embed it</h3>
             <div class="hiw-embed-columns">
-              <div class="hiw-embed-column">
-                <h4><span class="hiw-embed-mark hiw-embed-mark--wallet" aria-hidden="true"></span>Your wallet keeps</h4>
+              <div class="hiw-embed-column hiw-embed-column--wallet">
+                <h4><span class="hiw-embed-mark hiw-embed-mark--wallet" aria-hidden="true">₿</span>Your Bitcoin wallet handles</h4>
                 <ul>
                   <li>Bitcoin keys and signing</li>
                   <li>Its view of the chain</li>
-                  <li>Storage and the clock</li>
+                  <li>Storage and the current time, which RoundTable relies on</li>
+                  <li>PSBT review: shows its owner each payment to check and approve</li>
                   <li>The nonce-use marker, for MuSig2 and FROST</li>
-                  <li>The review screen, where its owner approves</li>
                 </ul>
               </div>
-              <div class="hiw-embed-column">
+              <div class="hiw-embed-column hiw-embed-column--rt">
                 <h4><span class="hiw-embed-mark hiw-embed-mark--rt" aria-hidden="true"></span>RoundTable handles</h4>
                 <ul>
                   <li>Formation: invitations, setup and the roster</li>
                   <li>Sealed posts on the relays, checked on arrival</li>
-                  <li>Proposals, signatures and declines</li>
-                  <li>Tally, for MuSig2 and FROST</li>
-                </ul>
-              </div>
-              <div class="hiw-embed-column hiw-embed-column--today">
-                <h4>Today</h4>
-                <ul>
-                  <li>Two Rust crates, MIT: <code>roundtable</code> and <code>roundtable-core</code></li>
-                  <li>The coordinator never holds Bitcoin keys</li>
-                  <li>No stable API yet: formats may change</li>
-                  <li>A reference browser wallet built on the same crates</li>
+                  <li>Transport of PSBT proposals, signatures and declines</li>
+                  <li>Relay connections, and catching up after time away</li>
+                  <li>Tally nonce management engine, for MuSig2 and FROST</li>
                 </ul>
               </div>
             </div>
