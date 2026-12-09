@@ -82,18 +82,6 @@ function fundWallet(figure) {
   }
   const prompt = note.textContent.trim();
 
-  // The figure says what kind of drawing it is, as the home page's second screen does. A
-  // page may carry the chip in its own markup already.
-  if (!figure.querySelector(':scope > .rt-label-chip')) {
-    const chip = document.createElement('span');
-    chip.className = 'rt-label-chip scene-chip';
-    chip.textContent = 'Illustration';
-    // A figcaption has to stay the figure's first or last child.
-    const caption = figure.querySelector(':scope > figcaption');
-    if (caption && caption === figure.firstElementChild) caption.after(chip);
-    else figure.prepend(chip);
-  }
-
   // The pages hide the drawn wallet from assistive technology and describe it in the
   // figcaption. The parts a visitor can use come out from under that: the proposals
   // block stops being hidden, and each card hides its own drawn parts instead.

@@ -10,18 +10,6 @@ import { loopScene } from './scene-loop.js';
 
 const figure = document.querySelector('[data-sign-scene]');
 
-// The figure says what kind of drawing it is, as the home page's second screen does. A page
-// may carry the chip in its own markup already.
-if (!figure.querySelector(':scope > .rt-label-chip')) {
-  const chip = document.createElement('span');
-  chip.className = 'rt-label-chip scene-chip';
-  chip.textContent = 'Illustration';
-  // A figcaption has to stay the figure's first or last child.
-  const caption = figure.querySelector(':scope > figcaption');
-  if (caption && caption === figure.firstElementChild) caption.after(chip);
-  else figure.prepend(chip);
-}
-
 const scene = loopScene(figure, figure.querySelector('[data-scene-toggle]'));
 const controls = figure.querySelector('[data-profile-controls]');
 const stage = figure.querySelector('[data-sign-stage]');
