@@ -734,3 +734,18 @@ html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-s
 /* Implementation now ends on its notes, so it carries its own bottom space: the gap to Docs
    matches the gaps between the other sections. */
 #rt-website-concept #implementation { padding-bottom: clamp(48px, 7vh, 72px); }
+
+/* Very narrow screens (a folded phone's cover screen is 280px): there is no room for a section
+   heading and its art side by side, so the art sits above the heading, and the heading never
+   shrinks below its longest word. */
+@media (max-width: 340px) {
+  #rt-website-concept .protocol-heading { --art-size: 64px; flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
+  #rt-website-concept .protocol-heading h2 { min-width: min-content; min-block-size: 0; }
+  #rt-website-concept .protocol-heading :is(img, .elsewhere-cat) { margin-top: 0; translate: none; }
+}
+/* Where the hero's buttons stack, "Try the reference wallet" is an outlined pill: its hover ring
+   hugs it like the other pills', and its outline turns purple with its text. */
+@media (max-width: 760px) {
+  #rt-website-concept #rt-home .rt-secondary[data-cursor] { --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 999; }
+  #rt-website-concept #rt-home .rt-secondary:hover { border-color: var(--rt-purple); }
+}

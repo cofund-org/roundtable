@@ -42,7 +42,7 @@ html[data-screen-deck] [data-section-scroll] {
    share of the image's height, so it is the drawing, not the file's edge, that meets the baseline. */
 .protocol-heading img[src$="nostrich.svg"] { --art-foot: .038; }
 .protocol-heading img[src$="astrology.png"] { --art-foot: .054; }
-.protocol-heading img[src$="vitruvian.svg"] { --art-foot: .18; }
+.protocol-heading img[src$="vitruvian.webp"] { --art-foot: .18; }
 .protocol-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--rt-rule); }
 :is(#rt-protocol, #rt-use-cases) button { border: 0; color: inherit; background: transparent; }
 :is(#rt-protocol, #rt-use-cases) [role="tab"] { position: relative; padding: 8px 0 11px; min-height: 42px; color: var(--rt-muted); font-weight: 550; }
@@ -66,7 +66,7 @@ html[data-screen-deck] [data-section-scroll] {
 .flow-reading details { margin: 16px 0; }
 .flow-reading summary { display: flex; align-items: center; gap: 7px; width: max-content; padding: 7px 0; font-size: 13px; color: var(--rt-muted); cursor: pointer; }
 .flow-reading summary::-webkit-details-marker { display: none; }
-.flow-reading summary::before { content: "+"; font: 16px monospace; color: var(--rt-purple); }
+.flow-reading summary::before { content: "+"; font: 16px monospace; color: var(--rt-fg); }
 .flow-reading details[open] summary::before { content: "−"; }
 .flow-reading details p { border-left: 2px solid var(--rt-rule); padding-left: 12px; font-size: 14px; }
 :is(#rt-protocol, #rt-use-cases) .protocol-action { padding: 9px 17px; min-height: 40px; border: 1px solid var(--rt-fg); border-radius: 999px; color: var(--rt-bg); background: var(--rt-fg); font-size: 14px; font-weight: 550; }

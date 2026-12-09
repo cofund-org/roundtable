@@ -80,6 +80,7 @@
 .doc-reading h3 { scroll-margin-top:30px; }
 .pb-reading .doc-anchor { margin-left:10px; color:var(--pb-muted); text-decoration:none; font-weight:400; opacity:0; }
 .pb-reading h2:hover .doc-anchor,.pb-reading h3:hover .doc-anchor,.pb-reading .doc-anchor:focus-visible { opacity:1; }
+.pb-reading .doc-anchor:hover { color:var(--pb-purple); }
 .doc-pager { display:flex; justify-content:space-between; gap:20px; margin-top:72px; padding-top:24px; border-top:1px solid var(--pb-rule); }
 .pb-reading .doc-pager a { text-decoration:none; font-weight:600; }
 .doc-pager a[rel=next] { text-align:right; }
@@ -127,4 +128,21 @@
   .doc-nav,.doc-contents,.doc-pager,.doc-anchor { display:none; }
   .doc-table { overflow:visible; }
   .pb-reading pre { white-space:pre-wrap; }
+}
+/* Folded-phone cover screens (280px): the brand and "Back to the docs" share one line. */
+@media (max-width: 340px) {
+  .pb-site-header { padding-inline: 20px; gap: 10px; }
+  .pb-brand { font-size: 19px; }
+  .pb-site-header nav { font-size: 11.5px; white-space: nowrap; }
+}
+/* On touch screens the contents' sub-items sit 27px apart, so each link has room for a finger. */
+@media (pointer: coarse) { .doc-contents ol ol li { line-height: 2.1; } }
+/* Windows high-contrast mode drops background fills and colours transparent borders. The
+   logo's dot and the sequence diagrams' lifelines and arrowheads draw in the system's colours. */
+@media (forced-colors:active) {
+  .pb-brand::before { forced-color-adjust:none; background:LinkText; }
+  .doc-seq-body i { forced-color-adjust:none; background:GrayText; }
+  .doc-seq-msg::after { forced-color-adjust:none; border-color:transparent; }
+  .doc-seq-msg[data-dir=right]::after { border-left-color:CanvasText; }
+  .doc-seq-msg[data-dir=left]::after { border-right-color:CanvasText; }
 }

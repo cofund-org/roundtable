@@ -91,11 +91,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     </section>
 
     <!-- How it works: the walkthrough, in full. -->
-    <div class="hiw" id="how-it-works" role="region" aria-labelledby="hiw-title">
+    <div class="hiw" id="how-it-works" role="region" aria-labelledby="hiw-name">
     <div class="hiw-head rt-shell">
       <p class="rt-kicker">How it works</p>
       <div class="protocol-heading">
-        <h2 class="hiw-title" id="hiw-title">See how wallets share<br> and verify the conversation.</h2>
+        <h2 class="hiw-title" id="hiw-title"><span id="hiw-name">See how wallets share<br> and verify the conversation.</span><a class="hiw-step-link rt-heading-link" href="#how-it-works" data-cursor="fill" aria-label="Link to How it works">#</a></h2>
         <img src="./assets/nostrich.svg" width="144" height="144" alt="A Bitcoin character riding the purple Nostrich.">
       </div>
     </div>
@@ -114,10 +114,10 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
 
       <div class="hiw-sections">
         <!-- 1. Layers -->
-        <section class="hiw-section" id="layers" aria-labelledby="layers-title">
+        <section class="hiw-section" id="layers" aria-labelledby="layers-name">
           <div class="hiw-section-head">
             <p class="rt-kicker">Layers</p>
-            <h2 id="layers-title" tabindex="-1">RoundTable sits above your wallet.</h2>
+            <h2 id="layers-title" tabindex="-1"><span id="layers-name">RoundTable sits above your wallet.</span><a class="hiw-step-link rt-heading-link" href="#layers" data-cursor="fill" aria-label="Link to Layers">#</a></h2>
           </div>
           <div class="protocol-panel">
             <div class="flow-reading">
@@ -139,7 +139,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
 
           <div class="hiw-embed">
-            <h3 id="embed-title">Embed it</h3>
+            <h3 id="embed-title">Embed it<a class="hiw-step-link rt-heading-link" href="#embed-title" data-cursor="fill" aria-label="Link to Embed it">#</a></h3>
             <div class="hiw-embed-columns">
               <div class="hiw-embed-column hiw-embed-column--wallet">
                 <h4><span class="hiw-embed-mark hiw-embed-mark--wallet" aria-hidden="true">₿</span>Your Bitcoin wallet handles</h4>
@@ -166,19 +166,19 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </section>
 
         <!-- 2. Formation -->
-        <section class="hiw-section" id="formation" aria-labelledby="formation-title">
+        <section class="hiw-section" id="formation" aria-labelledby="formation-name">
           <div class="hiw-section-head">
             <p class="rt-kicker">Formation</p>
-            <h2 id="formation-title" tabindex="-1">How a table forms.</h2>
+            <h2 id="formation-title" tabindex="-1"><span id="formation-name">How a table forms.</span><a class="hiw-step-link rt-heading-link" href="#formation" data-cursor="fill" aria-label="Link to Formation">#</a></h2>
           </div>
           <div class="protocol-panel message-flow" data-flow data-next-section="table" data-next-label="Explore the table →">
             <div class="flow-reading">
               <div class="message-descriptions">
-                <div class="message-copy" id="formation-step-1"><h3>Alice gives Bob his seat.<a class="hiw-step-link" href="#formation-step-1" data-cursor="outline" aria-label="Link to Formation, step 1">#</a></h3><p>Alice chooses a rule that lets any two of three members sign, then sends Bob his seat invitation privately, as a file or QR code. Whoever holds an invitation can claim the seat. Carol receives a separate one.</p></div>
-                <div class="message-copy" id="formation-step-2"><h3>Bob joins with his own keys.<a class="hiw-step-link" href="#formation-step-2" data-cursor="outline" aria-label="Link to Formation, step 2">#</a></h3><p>His wallet checks the invitation, then posts his public keys and a signed claim to the seat through the setup relays named in the invitation.</p></div>
-                <div class="message-copy" id="formation-step-3"><h3>Bob checks the group’s setup.<a class="hiw-step-link" href="#formation-step-3" data-cursor="outline" aria-label="Link to Formation, step 3">#</a></h3><p>Bob checks who the members are, how many signatures a payment needs and which relays the table will use. All three members approve the same setup.</p></div>
-                <div class="message-copy" id="formation-step-4"><h3>Each device derives the Bitcoin wallet.<a class="hiw-step-link" href="#formation-step-4" data-cursor="outline" aria-label="Link to Formation, step 4">#</a></h3><p>Once Bob’s wallet has all three approvals, it derives the same multisig wallet as Alice’s and Carol’s.</p><p class="hiw-key">Nobody hand-carries xpubs or descriptor files.</p><p>The wallets exchange public keys in signed, encrypted setup messages, and descriptors are never sent. Each member keeps their own private key.</p></div>
-                <div class="message-copy" id="formation-step-5"><h3>Formation also establishes the shared Nostr table.<a class="hiw-step-link" href="#formation-step-5" data-cursor="outline" aria-label="Link to Formation, step 5">#</a></h3><p>The same agreement tells Bob’s wallet where the table lives, which keys may post to it and the key to read it. From here on, the members talk through the shared table.</p></div>
+                <div class="message-copy" id="formation-step-1"><h3>Alice gives Bob his seat.<a class="hiw-step-link" href="#formation-step-1" data-cursor="fill" aria-label="Link to Formation, step 1">#</a></h3><p>Alice chooses a rule that lets any two of three members sign, then sends Bob his seat invitation privately, as a file or QR code. Whoever holds an invitation can claim the seat. Carol receives a separate one.</p></div>
+                <div class="message-copy" id="formation-step-2"><h3>Bob joins with his own keys.<a class="hiw-step-link" href="#formation-step-2" data-cursor="fill" aria-label="Link to Formation, step 2">#</a></h3><p>His wallet checks the invitation, then posts his public keys and a signed claim to the seat through the setup relays named in the invitation.</p></div>
+                <div class="message-copy" id="formation-step-3"><h3>Bob checks the group’s setup.<a class="hiw-step-link" href="#formation-step-3" data-cursor="fill" aria-label="Link to Formation, step 3">#</a></h3><p>Bob checks who the members are, how many signatures a payment needs and which relays the table will use. All three members approve the same setup.</p></div>
+                <div class="message-copy" id="formation-step-4"><h3>Each device derives the Bitcoin wallet.<a class="hiw-step-link" href="#formation-step-4" data-cursor="fill" aria-label="Link to Formation, step 4">#</a></h3><p>Once Bob’s wallet has all three approvals, it derives the same multisig wallet as Alice’s and Carol’s.</p><p class="hiw-key">Nobody hand-carries xpubs or descriptor files.</p><p>The wallets exchange public keys in signed, encrypted setup messages, and descriptors are never sent. Each member keeps their own private key.</p></div>
+                <div class="message-copy" id="formation-step-5"><h3>Formation also establishes the shared Nostr table.<a class="hiw-step-link" href="#formation-step-5" data-cursor="fill" aria-label="Link to Formation, step 5">#</a></h3><p>The same agreement tells Bob’s wallet where the table lives, which keys may post to it and the key to read it. From here on, the members talk through the shared table.</p></div>
               </div>
               <div class="flow-controls" hidden>
                 <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
@@ -217,19 +217,19 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </section>
 
         <!-- 3. Table -->
-        <section class="hiw-section" id="table" aria-labelledby="table-title">
+        <section class="hiw-section" id="table" aria-labelledby="table-name">
           <div class="hiw-section-head">
             <p class="rt-kicker">Table</p>
-            <h2 id="table-title" tabindex="-1">How the table works.</h2>
+            <h2 id="table-title" tabindex="-1"><span id="table-name">How the table works.</span><a class="hiw-step-link rt-heading-link" href="#table" data-cursor="fill" aria-label="Link to Table">#</a></h2>
           </div>
           <div class="protocol-panel message-flow table-flow" data-flow data-next-section="spending" data-next-label="Follow a payment →">
             <div class="flow-reading">
               <div class="message-descriptions">
-                <div class="message-copy" id="table-step-1"><h3>A table is a private feed on public relays.<a class="hiw-step-link" href="#table-step-1" data-cursor="outline" aria-label="Link to Table, step 1">#</a></h3><p>The table lives on the Nostr relays the group agreed on during formation. They store the posts, and wallets only accept posts from the members’ keys.</p></div>
-                <div class="message-copy" id="table-step-2"><h3>Every post is sealed twice.<a class="hiw-step-link" href="#table-step-2" data-cursor="outline" aria-label="Link to Table, step 2">#</a></h3><p>Outside, the sender’s posting key signs an event a relay can store but not read. Inside is a seal signed by the author, and inside that the message, padded to one of three sizes, so its length shows only which size it is.</p></div>
-                <div class="message-copy" id="table-step-3"><h3>A post goes to every relay.<a class="hiw-step-link" href="#table-step-3" data-cursor="outline" aria-label="Link to Table, step 3">#</a></h3><p>The sender publishes the same event to every relay on the list. It only counts as sent once all of them have accepted it. The wallet retries a relay that hasn’t answered, or that turned it away for a temporary reason such as a rate limit.</p></div>
-                <div class="message-copy" id="table-step-4"><h3>Each wallet checks what it receives.<a class="hiw-step-link" href="#table-step-4" data-cursor="outline" aria-label="Link to Table, step 4">#</a></h3><p>Before a post reaches the review screen, Bob’s wallet checks which key carried it, that it’s new, that it decrypts, which table it’s for, and who sealed it. Anything that fails is dropped quietly.</p></div>
-                <div class="message-copy" id="table-step-5"><h3>Catching up is built in.<a class="hiw-step-link" href="#table-step-5" data-cursor="outline" aria-label="Link to Table, step 5">#</a></h3><p>A wallet that was away asks each relay what each member posted since it last looked, then follows new posts live. Members also re-post the open proposals they hold, so one forgetful relay doesn’t lose them.</p></div>
+                <div class="message-copy" id="table-step-1"><h3>A table is a private feed on public relays.<a class="hiw-step-link" href="#table-step-1" data-cursor="fill" aria-label="Link to Table, step 1">#</a></h3><p>The table lives on the Nostr relays the group agreed on during formation. They store the posts, and wallets only accept posts from the members’ keys.</p></div>
+                <div class="message-copy" id="table-step-2"><h3>Every post is sealed twice.<a class="hiw-step-link" href="#table-step-2" data-cursor="fill" aria-label="Link to Table, step 2">#</a></h3><p>Outside, the sender’s posting key signs an event a relay can store but not read. Inside is a seal signed by the author, and inside that the message, padded to one of three sizes, so its length shows only which size it is.</p></div>
+                <div class="message-copy" id="table-step-3"><h3>A post goes to every relay.<a class="hiw-step-link" href="#table-step-3" data-cursor="fill" aria-label="Link to Table, step 3">#</a></h3><p>The sender publishes the same event to every relay on the list. It only counts as sent once all of them have accepted it. The wallet retries a relay that hasn’t answered, or that turned it away for a temporary reason such as a rate limit.</p></div>
+                <div class="message-copy" id="table-step-4"><h3>Each wallet checks what it receives.<a class="hiw-step-link" href="#table-step-4" data-cursor="fill" aria-label="Link to Table, step 4">#</a></h3><p>Before a post reaches the review screen, Bob’s wallet checks which key carried it, that it’s new, that it decrypts, which table it’s for, and who sealed it. Anything that fails is dropped quietly.</p></div>
+                <div class="message-copy" id="table-step-5"><h3>Catching up is built in.<a class="hiw-step-link" href="#table-step-5" data-cursor="fill" aria-label="Link to Table, step 5">#</a></h3><p>A wallet that was away asks each relay what each member posted since it last looked, then follows new posts live. Members also re-post the open proposals they hold, so one forgetful relay doesn’t lose them.</p></div>
               </div>
               <div class="flow-controls" hidden>
                 <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
@@ -373,18 +373,18 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </section>
 
         <!-- 4. Spending -->
-        <section class="hiw-section" id="spending" aria-labelledby="spending-title">
+        <section class="hiw-section" id="spending" aria-labelledby="spending-name">
           <div class="hiw-section-head">
             <p class="rt-kicker">Spending</p>
-            <h2 id="spending-title" tabindex="-1">Spending, step by step.</h2>
+            <h2 id="spending-title" tabindex="-1"><span id="spending-name">Spending, step by step.</span><a class="hiw-step-link rt-heading-link" href="#spending" data-cursor="fill" aria-label="Link to Spending">#</a></h2>
           </div>
           <div class="protocol-panel message-flow" data-flow data-next-section="one-visit" data-next-label="One visit →">
             <div class="flow-reading">
               <div class="message-descriptions">
-                <div class="message-copy" id="spending-step-1"><h3>Alice signs a proposal.<a class="hiw-step-link" href="#spending-step-1" data-cursor="outline" aria-label="Link to Spending, step 1">#</a></h3><p>Alice reviews a 40,000 sat payment to a printer. With her approval, her Bitcoin wallet signs and RoundTable posts the encrypted proposal to the shared table.</p></div>
-                <div class="message-copy" id="spending-step-2"><h3>Bob receives it through his table subscription.<a class="hiw-step-link" href="#spending-step-2" data-cursor="outline" aria-label="Link to Spending, step 2">#</a></h3><p>Bob’s RoundTable layer receives and verifies the table post. His Bitcoin wallet checks the inputs against its own records, identifies the recipient and change, and calculates the fee.</p></div>
-                <div class="message-copy" id="spending-step-3"><h3>Bob adds his signature.<a class="hiw-step-link" href="#spending-step-3" data-cursor="outline" aria-label="Link to Spending, step 3">#</a></h3><p>After his local review, Bob approves, and RoundTable posts the proposal with both signatures back to the table. He could also decline: two declines mean a 2-of-3 payment can no longer pass, and every wallet closes it.</p></div>
-                <div class="message-copy" id="spending-step-4"><h3>A wallet sends the transaction.<a class="hiw-step-link" href="#spending-step-4" data-cursor="outline" aria-label="Link to Spending, step 4">#</a></h3><p>Bob now has enough signatures on every input, so his wallet finalizes the transaction and broadcasts it through its Bitcoin server. Carol never has to sign. Confirmation comes later, in a block.</p></div>
+                <div class="message-copy" id="spending-step-1"><h3>Alice signs a proposal.<a class="hiw-step-link" href="#spending-step-1" data-cursor="fill" aria-label="Link to Spending, step 1">#</a></h3><p>Alice reviews a 40,000 sat payment to a printer. With her approval, her Bitcoin wallet signs and RoundTable posts the encrypted proposal to the shared table.</p></div>
+                <div class="message-copy" id="spending-step-2"><h3>Bob receives it through his table subscription.<a class="hiw-step-link" href="#spending-step-2" data-cursor="fill" aria-label="Link to Spending, step 2">#</a></h3><p>Bob’s RoundTable layer receives and verifies the table post. His Bitcoin wallet checks the inputs against its own records, identifies the recipient and change, and calculates the fee.</p></div>
+                <div class="message-copy" id="spending-step-3"><h3>Bob adds his signature.<a class="hiw-step-link" href="#spending-step-3" data-cursor="fill" aria-label="Link to Spending, step 3">#</a></h3><p>After his local review, Bob approves, and RoundTable posts the proposal with both signatures back to the table. He could also decline: two declines mean a 2-of-3 payment can no longer pass, and every wallet closes it.</p></div>
+                <div class="message-copy" id="spending-step-4"><h3>A wallet sends the transaction.<a class="hiw-step-link" href="#spending-step-4" data-cursor="fill" aria-label="Link to Spending, step 4">#</a></h3><p>Bob now has enough signatures on every input, so his wallet finalizes the transaction and broadcasts it through its Bitcoin server. Carol never has to sign. Confirmation comes later, in a block.</p></div>
               </div>
               <div class="flow-controls" hidden>
                 <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
@@ -421,10 +421,10 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </section>
 
         <!-- 5. One visit -->
-        <section class="hiw-section" id="one-visit" aria-labelledby="one-visit-title">
+        <section class="hiw-section" id="one-visit" aria-labelledby="one-visit-name">
           <div class="hiw-section-head">
             <p class="rt-kicker">One visit</p>
-            <h2 id="one-visit-title" tabindex="-1">Sign FROST and MuSig2 payments in one visit.</h2>
+            <h2 id="one-visit-title" tabindex="-1"><span id="one-visit-name">Sign FROST and MuSig2 payments in one visit.</span><a class="hiw-step-link rt-heading-link" href="#one-visit" data-cursor="fill" aria-label="Link to One visit">#</a></h2>
           </div>
           <div class="hiw-prose hiw-prose--solo">
             <div class="hiw-prose-main">
@@ -442,10 +442,10 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </section>
 
         <!-- 6. Recover -->
-        <section class="hiw-section" id="recover" aria-labelledby="recover-title">
+        <section class="hiw-section" id="recover" aria-labelledby="recover-name">
           <div class="hiw-section-head">
             <p class="rt-kicker">Recover</p>
-            <h2 id="recover-title" tabindex="-1">Recover a seat.</h2>
+            <h2 id="recover-title" tabindex="-1"><span id="recover-name">Recover a seat.</span><a class="hiw-step-link rt-heading-link" href="#recover" data-cursor="fill" aria-label="Link to Recover">#</a></h2>
           </div>
           <ol class="hiw-steps">
             <li><h3>Back up both</h3><p>Show the recovery words and save the table recovery file from the wallet’s Members page. Both are needed, and the wallet never asks you to.</p></li>
@@ -462,7 +462,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     </div>
 
     <!-- Use cases: the four cases, in full. -->
-    <div class="uc-page" id="use-cases" role="region" aria-labelledby="uc-title">
+    <div class="uc-page" id="use-cases" role="region" aria-labelledby="uc-name">
     <svg class="use-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="use-point-arrive" viewBox="0 0 24 24"><path d="M12 3.5v8m-3.2-3.2 3.2 3.2 3.2-3.2M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5.5Z"/></symbol>
       <symbol id="use-point-check" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-2.5Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
@@ -490,7 +490,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     <div class="uc-head rt-shell">
       <div class="rt-kicker">Use cases</div>
       <div class="protocol-heading">
-        <h2 class="uc-title" id="uc-title">Multisig wallet<br> coordination</h2>
+        <h2 class="uc-title" id="uc-title"><span id="uc-name">Multisig wallet<br> coordination</span><a class="hiw-step-link rt-heading-link" href="#use-cases" data-cursor="fill" aria-label="Link to Use cases">#</a></h2>
         <img src="./assets/astrology.png" width="144" height="144" decoding="async" alt="A fortune teller gazes into a Bitcoin crystal ball.">
       </div>
       <p class="uc-intro">Four groups, one kind of table: an open-source fund paying grants, co-signers in different time zones, a business with a custody provider and independent institutions sharing reserves.</p>
@@ -504,11 +504,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       </nav>
     </div>
 
-    <section class="uc-case rt-shell" id="psbt" aria-labelledby="psbt-title">
+    <section class="uc-case rt-shell" id="psbt" aria-labelledby="psbt-name">
       <div class="uc-case-grid">
         <div class="uc-case-head flow-reading">
           <div class="rt-kicker">PSBT transport</div>
-          <h2 id="psbt-title">Automatic PSBT delivery between wallets.</h2>
+          <h2 id="psbt-title"><span id="psbt-name">Automatic PSBT delivery between wallets.</span><a class="hiw-step-link rt-heading-link" href="#psbt" data-cursor="fill" aria-label="Link to PSBT transport">#</a></h2>
           <p>When one signer posts a PSBT, every other wallet receives it on its own through the table’s Nostr relays.</p>
         </div>
         <div class="uc-case-body flow-reading">
@@ -573,11 +573,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <footer class="uc-case-foot protocol-footer"><a href="#spending" data-cursor="outline" data-arrow="on">Spending, step by step&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">01 / 04</span></footer>
     </section>
 
-    <section class="uc-case rt-shell" id="one-visit-case" aria-labelledby="one-visit-case-title">
+    <section class="uc-case rt-shell" id="one-visit-case" aria-labelledby="one-visit-case-name">
       <div class="uc-case-grid">
         <div class="uc-case-head flow-reading">
           <div class="rt-kicker">FROST &amp; MuSig2</div>
-          <h2 id="one-visit-case-title">Co-sign from different time zones.</h2>
+          <h2 id="one-visit-case-title"><span id="one-visit-case-name">Co-sign from different time zones.</span><a class="hiw-step-link rt-heading-link" href="#one-visit-case" data-cursor="fill" aria-label="Link to FROST and MuSig2">#</a></h2>
           <p>Each co-signer reviews and signs a FROST or MuSig2 payment in a single visit, whenever they next come online.</p>
         </div>
         <div class="uc-case-body flow-reading">
@@ -635,11 +635,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <footer class="uc-case-foot protocol-footer"><a href="./protocol/tally.html" data-cursor="outline" data-arrow="out">How Tally works&nbsp;<span aria-hidden="true">↗</span></a><span class="uc-count" aria-hidden="true">02 / 04</span></footer>
     </section>
 
-    <section class="uc-case rt-shell" id="policies" aria-labelledby="policies-title">
+    <section class="uc-case rt-shell" id="policies" aria-labelledby="policies-name">
       <div class="uc-case-grid">
         <div class="uc-case-head flow-reading">
           <div class="rt-kicker">Co-signing policies</div>
-          <h2 id="policies-title">Let a custody provider co-sign by your rules.</h2>
+          <h2 id="policies-title"><span id="policies-name">Let a custody provider co-sign by your rules.</span><a class="hiw-step-link rt-heading-link" href="#policies" data-cursor="fill" aria-label="Link to Co-signing policies">#</a></h2>
           <p>A custody provider holds one of the three keys. Its signer listens on the Nostr table and checks each proposal against the policy the business set before it signs.</p>
           <p class="uc-example">This provider and its policy are an example. They are not part of the reference wallet.</p>
         </div>
@@ -694,11 +694,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <footer class="uc-case-foot protocol-footer"><a href="#layers" data-cursor="outline" data-arrow="on">What a wallet keeps, and what RoundTable handles&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">03 / 04</span></footer>
     </section>
 
-    <section class="uc-case rt-shell" id="custody" aria-labelledby="custody-title">
+    <section class="uc-case rt-shell" id="custody" aria-labelledby="custody-name">
       <div class="uc-case-grid">
         <div class="uc-case-head flow-reading">
           <div class="rt-kicker">Multi-institutional custody</div>
-          <h2 id="custody-title">Share one wallet across independent institutions.</h2>
+          <h2 id="custody-title"><span id="custody-name">Share one wallet across independent institutions.</span><a class="hiw-step-link rt-heading-link" href="#custody" data-cursor="fill" aria-label="Link to Multi-institutional custody">#</a></h2>
           <p>A foundation and two independent custodians share a 2-of-3 wallet. Each runs its own copy and connects out to relays they all agreed on. A larger group works the same way, for example five institutions at 3 of 5.</p>
         </div>
         <div class="uc-case-body flow-reading">
@@ -711,7 +711,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <figure class="use-diagram custody-scene" data-custody-scene>
           <figcaption><span>Foundation reserves</span><strong>2-of-3 script multisig</strong><span class="assistive">Three institutions each run their own copy of the wallet. The foundation posts a payment proposal with its own signature, and both custodians receive it through the agreed relays. The foundation goes offline, Custodian A adds the second signature and the payment is sent. When the foundation reconnects, its wallet catches up.</span></figcaption>
           <div class="custody-net" aria-hidden="true">
-            <div class="custody-relays" data-custody-relays><span class="nostr-glyph"></span><b>Agreed Nostr relays</b></div>
+            <div class="custody-relays" data-custody-relays><span class="custody-mark"><span class="nostr-glyph"></span></span><b>Agreed Nostr relays</b></div>
             <div class="custody-links"><i data-link="foundation"><b></b></i><i data-link="a"><b></b></i><i data-link="b"><b></b></i></div>
             <div class="custody-wallets">
               <section class="custody-wallet" data-org="foundation" data-offline>
@@ -757,11 +757,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     </div>
 
     <!-- Implementation: the reference implementation on GitHub, and the web app to try, beside the wallet itself. -->
-    <section id="implementation" class="wallet-section" aria-labelledby="implementation-title">
+    <section id="implementation" class="wallet-section" aria-labelledby="implementation-name">
       <div data-section-scroll>
         <div class="rt-kicker">Implementation</div>
         <div class="protocol-heading">
-          <h2 id="implementation-title">The reference<br> implementation</h2>
+          <h2 id="implementation-title"><span id="implementation-name">The reference<br> implementation</span><a class="hiw-step-link rt-heading-link" href="#implementation" data-cursor="fill" aria-label="Link to Implementation">#</a></h2>
           <div class="elsewhere-cat" aria-hidden="true"><span class="elsewhere-cat-art"></span></div>
         </div>
         <div class="wl-stage">
@@ -830,12 +830,12 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     </section>
 
     <!-- Docs: the technical documentation. -->
-    <section id="docs" class="docs-section" aria-labelledby="developers-title">
+    <section id="docs" class="docs-section" aria-labelledby="developers-name">
       <div data-section-scroll>
         <div class="rt-kicker">Docs</div>
         <div class="protocol-heading">
-          <h2 id="developers-title">Technical<br> documentation</h2>
-          <img src="./assets/vitruvian.svg" width="144" height="144" loading="lazy" decoding="async" alt="A Vitruvian Bitcoin figure inside a circle and square.">
+          <h2 id="developers-title"><span id="developers-name">Technical<br> documentation</span><a class="hiw-step-link rt-heading-link" href="#docs" data-cursor="fill" aria-label="Link to Technical documentation">#</a></h2>
+          <img src="./assets/vitruvian.webp" width="144" height="144" loading="lazy" decoding="async" alt="A Vitruvian Bitcoin figure inside a circle and square.">
         </div>
         <div class="developer-resources docs-list">
           <figure class="protocol-status-note">

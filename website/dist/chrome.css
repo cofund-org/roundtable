@@ -82,3 +82,27 @@
 #rt-website-concept .rt-site-footer nav a[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:13; --rt-cursor-rounding:10; }
 /* The footer's Cofund Research credit is ink, logo and words, as it is in the hero. */
 #rt-website-concept .rt-site-footer .rt-maker-credit { color: var(--rt-fg); }
+/* Folded-phone cover screens (280px): the logo, links and theme button still fit. */
+@media (max-width: 320px) {
+  #rt-website-concept .rt-header .rt-logo { font-size: 18px; }
+  #rt-website-concept .rt-header .rt-links { gap: 5px; font-size: 11px; }
+  #rt-website-concept .rt-header .rt-nav { column-gap: 6px; }
+  #rt-website-concept .rt-header .rt-theme { width: 28px; }
+}
+@media (max-width: 320px) {
+  /* The theme button moves up beside the logo, leaving the second row to the four links. */
+  #rt-website-concept .rt-header .rt-nav { position: relative; }
+  #rt-website-concept .rt-header .rt-theme { position: absolute; top: 4px; right: var(--rt-shell-inset); }
+}
+/* On touch screens small links get a larger tap area: the footer links grow taller, and the
+   research-preview chip gets an invisible margin of tap area that changes nothing you see. */
+@media (pointer: coarse) {
+  #rt-website-concept .rt-site-footer nav a { padding-block: 13px; }
+  #rt-website-concept .rt-status-chip { position: relative; }
+  #rt-website-concept .rt-status-chip::after { content: ""; position: absolute; inset: -8px -4px; }
+}
+/* Where the links take their own row, they may wrap rather than push the theme button off
+   screen, as wider text spacing does. At normal spacing they fit on one line. */
+@media (max-width:820px) {
+  #rt-website-concept .rt-header .rt-links { flex-wrap: wrap; }
+}

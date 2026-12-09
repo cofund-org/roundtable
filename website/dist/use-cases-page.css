@@ -130,3 +130,60 @@
   #rt-website-concept .uc-index a, #rt-website-concept .uc-case-foot a, #rt-website-concept .uc-case-foot a span { transition: none; }
   #rt-website-concept .uc-case-foot a:hover span { transform: none; }
 }
+
+/* Hover is purple everywhere: links and controls that darkened to ink on hover now take the
+   site's purple, like the rest. Selected and current items stay ink, so a hover never reads as
+   a selection. */
+#rt-website-concept .rt-header .rt-links > a:hover { color: var(--rt-purple); }
+#rt-website-concept a.rt-status-chip:hover { border-color: var(--rt-purple); background: transparent; color: var(--rt-purple); }
+#rt-website-concept .wl-secondary:hover { border-color: var(--rt-purple); background: transparent; color: var(--rt-purple); }
+#rt-website-concept .hiw-rail a:not([aria-current]):hover { color: var(--rt-purple); }
+#rt-website-concept .hiw .table-step:not([aria-pressed="true"]):hover { border-color: color-mix(in srgb, var(--rt-purple) 55%, var(--rt-rule)); color: var(--rt-purple); }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):not([aria-pressed="true"]):hover .message-label { color: var(--rt-purple); }
+#rt-website-concept .sign-profiles label:hover > input:not(:checked) + span { color: var(--rt-purple); }
+#rt-website-concept .ts .ts-switch:hover { border-color: color-mix(in srgb, var(--rt-purple) 55%, var(--rt-rule)); color: var(--rt-purple); }
+#rt-website-concept :is(.uc-page, .hiw, .rt-hero) :is(.scene-toggle, .rt-mark-toggle):hover { border-color: color-mix(in srgb, var(--rt-purple) 45%, var(--rt-rule)); color: var(--rt-purple); }
+
+/* Short landscape screens, such as a phone on its side: the one-row header takes 56 px rather
+   than 88 px of a screen under 500 px tall, and every jump lands just under it. */
+@media (min-width: 821px) and (max-height: 500px) {
+  #rt-website-concept .rt-header .rt-nav { min-height: 56px; }
+  #rt-website-concept .hiw { --hiw-header: 56px; }
+  #rt-website-concept .uc-page { --uc-header: 56px; }
+  #rt-website-concept section { scroll-margin-top: 64px; }
+}
+
+/* Windows high-contrast mode drops background fills, and gives transparent text a colour.
+   Marks drawn as fills come back in the system's colours, the switch shows its selection in
+   the highlight colour, and the signing-day timeline redraws its lines and markers in them. */
+@media (forced-colors: active) {
+  #rt-website-concept .rt-logo::before { forced-color-adjust: none; background: LinkText; }
+  #rt-website-concept .rt-theme-icon { forced-color-adjust: none; background: ButtonText; }
+  #rt-website-concept .nostr-glyph { forced-color-adjust: none; background: CanvasText; }
+  #rt-website-concept .sign-thumb { forced-color-adjust: none; background: Highlight; }
+  #rt-website-concept .sign-profiles input:checked + span { forced-color-adjust: none; color: HighlightText; }
+  #rt-website-concept :is(.sign-playhead, .sign-nonce, .sign-spark) { forced-color-adjust: none; background: CanvasText; }
+  #rt-website-concept .sign-lane::before, #rt-website-concept .sign-hours span::before { forced-color-adjust: none; background: CanvasText; }
+  #rt-website-concept .sign-nonce { box-shadow: 0 0 0 3px Canvas; }
+  #rt-website-concept .sign-nonce[data-used] { background: Canvas; box-shadow: inset 0 0 0 1.5px CanvasText, 0 0 0 3px Canvas; }
+  #rt-website-concept .sign-visit { forced-color-adjust: none; border-color: CanvasText; background: Canvas; color: CanvasText; }
+  #rt-website-concept .sign-visit[data-state=planned] { color: transparent; }
+  #rt-website-concept .sign-visit[data-state=signed] { background: CanvasText; color: Canvas; }
+  #rt-website-concept .sign-visit[data-state=skipped] { border-color: GrayText; color: GrayText; }
+  /* Filled buttons keep an outline; the step on screen keeps its highlight. */
+  #rt-website-concept :is(.rt-primary, .hiw-primary) { border: 1px solid ButtonText; }
+  #rt-website-concept .hiw .table-step[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  #rt-website-concept .hiw .flow-board .message-row[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* Printing: the fixed header prints once rather than over every page, controls that only work
+   on screen are left out, drawings are not split across pages, and every step prints. */
+@media print {
+  #rt-website-concept .rt-header { position: absolute; }
+  #rt-website-concept :is(.rt-theme, .rt-mark-controls, .flow-controls, .scene-toggle, .ts-switch, .hiw-step-link) { display: none !important; }
+  #rt-website-concept :is(figure, .flow-board, .ts, .wl-preview, .hiw-embed-column, .hm-case) { break-inside: avoid; }
+  #rt-website-concept :is(h2, h3) { break-after: avoid; }
+  /* On paper every step of a walkthrough is shown, in order, not just the one on screen. */
+  #rt-website-concept .hiw .step-stack { display: grid; gap: 14px; }
+  #rt-website-concept .hiw .step-stack > .message-copy { display: block !important; grid-area: auto !important; visibility: visible !important; opacity: 1 !important; transform: none !important; }
+}
