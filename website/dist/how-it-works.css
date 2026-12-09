@@ -61,7 +61,7 @@
 #rt-website-concept .hiw-step-link { margin-left:.3em; padding-inline:.1em; color:var(--rt-muted); font-size:.82em; font-weight:450; opacity:0; transition:opacity .15s,color .15s; }
 #rt-website-concept .hiw .message-copy:hover .hiw-step-link, #rt-website-concept .hiw-step-link:focus-visible { opacity:1; }
 #rt-website-concept .hiw-step-link:hover { color:var(--rt-purple); }
-#rt-website-concept .hiw-step-link[data-cursor] { --rt-cursor-pad-x:6; --rt-cursor-pad-y:0; --rt-cursor-rounding:8; }
+/* The "#" turns purple on hover, so the cursor ring stays off it. */
 @media (hover:none) {
   #rt-website-concept .hiw-step-link { opacity:.6; }
 }
@@ -404,3 +404,9 @@
   #rt-website-concept .hiw-step-link { position: relative; display: inline-block; }
   #rt-website-concept .hiw-step-link::after { content: ""; position: absolute; inset: -6px -10px; }
 }
+
+/* Every section heading, and "Embed it", has a "#" link to its own address, like the steps'. */
+#rt-website-concept .rt-heading-link { margin-left: .28em; font-size: .56em; vertical-align: .14em; letter-spacing: 0; }
+#rt-website-concept h3 > .rt-heading-link { font-size: .72em; vertical-align: .06em; }
+#rt-website-concept :is(h2, h3):hover > .rt-heading-link { opacity: 1; }
+#rt-website-concept #embed-title { scroll-margin-top: var(--hiw-land); }
