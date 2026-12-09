@@ -24,6 +24,11 @@ export const PAGES = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS
 
 const THEME = `<script>try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>`;
 
+/** Plausible's privacy-friendly analytics, as on the home page. */
+const ANALYTICS =
+  '<script async src="https://plausible.io/js/pa-CHkEMOLEBMPszpt791f7a.js"></script>' +
+  '<script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>';
+
 /** The link preview image the home page uses, so a shared docs link shows the same card. */
 const SHARE_IMAGE =
   '<meta property="og:image" content="https://roundtable.getcofund.com/og.png"><meta property="og:image:type" content="image/png">' +
@@ -303,7 +308,7 @@ export function page({ title, current, body, note, stylesheets = [], mainClass =
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)} — RoundTable</title>` +
     `<meta property="og:type" content="article"><meta property="og:site_name" content="RoundTable"><meta property="og:title" content="${escapeHtml(title)} — RoundTable">${SHARE_IMAGE}` +
-    `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="${FAVICON}"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${css}${THEME}</head><body class="pb-document">` +
+    `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="${FAVICON}"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${css}${THEME}${ANALYTICS}</head><body class="pb-document">` +
     `<div id="rt-website-concept" class="rt-docs">${SITE_HEADER}` +
     `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Technical documentation">${nav}</nav>${body}${pager(current)}` +
     `<p class="doc-source">${escapeHtml(note)}</p></main>` +
