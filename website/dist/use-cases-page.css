@@ -175,3 +175,15 @@
   #rt-website-concept .hiw .table-step[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
   #rt-website-concept .hiw .flow-board .message-row[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* Printing: the fixed header prints once rather than over every page, controls that only work
+   on screen are left out, drawings are not split across pages, and every step prints. */
+@media print {
+  #rt-website-concept .rt-header { position: absolute; }
+  #rt-website-concept :is(.rt-theme, .rt-mark-controls, .flow-controls, .scene-toggle, .ts-switch, .hiw-step-link) { display: none !important; }
+  #rt-website-concept :is(figure, .flow-board, .ts, .wl-preview, .hiw-embed-column, .hm-case) { break-inside: avoid; }
+  #rt-website-concept :is(h2, h3) { break-after: avoid; }
+  /* On paper every step of a walkthrough is shown, in order, not just the one on screen. */
+  #rt-website-concept .hiw .step-stack { display: grid; gap: 14px; }
+  #rt-website-concept .hiw .step-stack > .message-copy { display: block !important; grid-area: auto !important; visibility: visible !important; opacity: 1 !important; transform: none !important; }
+}
