@@ -176,6 +176,9 @@ function visit(offset, signer, hour) {
 
 controls.addEventListener('change', event => {
   const start = event.target.value === 'frost' ? 0 : SEGMENT;
+  // The visitor's choice shows at once: the thumb doesn't slide across.
+  controls.setAttribute('data-instant', '');
+  requestAnimationFrame(() => requestAnimationFrame(() => controls.removeAttribute('data-instant')));
   // Paused, show where that profile ends up; playing, run it from 08:00.
   seeking = true;
   scene.seek(scene.paused ? start + SEGMENT - 500 : start);
