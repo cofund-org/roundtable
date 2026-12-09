@@ -820,6 +820,16 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <a class="hiw-primary" href="https://github.com/cofund-org/roundtable" data-cursor="fill">View on GitHub <span aria-hidden="true">↗</span></a>
               <a class="wl-secondary" href="/wallet/" data-cursor="outline">Open the web app <span aria-hidden="true">↗</span></a>
             </div>
+          <aside class="wl-built" aria-labelledby="wl-built-title">
+            <h3 class="wl-built-title" id="wl-built-title">Built on</h3>
+            <ul class="wl-built-logos">
+              <li><a href="https://bitcoindevkit.org"><span class="wl-logo wl-logo-bdk" aria-hidden="true"></span>BDK</a></li>
+              <li><a href="https://github.com/rust-bitcoin/rust-bitcoin"><img class="wl-logo" src="./assets/logos/rust-bitcoin.svg" width="28" height="28" alt="" loading="lazy">rust-bitcoin</a></li>
+              <li><a href="https://github.com/rust-nostr/nostr"><img class="wl-logo" src="./assets/logos/rust-nostr.svg" width="28" height="28" alt="" loading="lazy">rust-nostr</a></li>
+              <li><a href="https://github.com/thunderbiscuit/padawan-wallet"><img class="wl-logo" src="./assets/logos/padawan-wallet.svg" width="28" height="28" alt="" loading="lazy">Padawan Wallet</a></li>
+            </ul>
+            <p class="wl-built-more">Also <a href="https://github.com/rust-bitcoin/rust-miniscript">rust-miniscript</a>, <a href="https://github.com/conduition/musig2">musig2</a> for MuSig2 and <a href="https://github.com/olegfomenko/chilldkg">chilldkg-rs</a> for FROST. <a class="wl-built-notices" href="https://github.com/cofund-org/roundtable/blob/main/THIRD_PARTY_LICENSES.md">Third-party notices</a></p>
+          </aside>
           <dl class="wl-facts">
             <div><dt>The code</dt><dd>Two Rust crates, <code>roundtable</code> and <code>roundtable-core</code>, carry the protocol, and the browser wallet is built on them. MIT licensed.</dd></div>
             <div><dt>Mutinynet Airdrop</dt><dd>When you create a table, your wallet asks the Mutinynet faucet for 10,000 sats, sent to the table’s first address. The faucet doesn’t reply, so if nothing arrives, it may be down.</dd></div>
