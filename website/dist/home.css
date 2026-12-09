@@ -749,3 +749,34 @@ html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-s
   #rt-website-concept #rt-home .rt-secondary[data-cursor] { --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 999; }
   #rt-website-concept #rt-home .rt-secondary:hover { border-color: var(--rt-purple); }
 }
+
+/* Built on: the projects the reference wallet stands on. Under the buttons, as a centred row;
+   on wide screens in the left gutter beside the preview, which stays centred. BDK's mark is a
+   single colour, so it is drawn in the page's ink and follows the theme. */
+#rt-website-concept #implementation .wl-built { margin: clamp(36px, 5vh, 52px) auto 0; text-align: center; }
+#rt-website-concept #implementation .wl-built-title { margin: 0 0 16px; color: var(--rt-muted); font: 500 11px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }
+#rt-website-concept #implementation .wl-built-logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 30px; margin: 0; padding: 0; list-style: none; }
+#rt-website-concept #implementation .wl-built-logos a { display: inline-flex; align-items: center; gap: 10px; color: var(--rt-fg); font-size: 15px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; transition: color .15s; }
+#rt-website-concept #implementation .wl-built-logos a:hover { color: var(--rt-purple); }
+#rt-website-concept #implementation .wl-logo { display: block; flex: none; width: 28px; height: 28px; object-fit: contain; }
+#rt-website-concept #implementation .wl-logo-bdk { background: var(--rt-fg); -webkit-mask: url('./assets/logos/bdk.svg') center / contain no-repeat; mask: url('./assets/logos/bdk.svg') center / contain no-repeat; }
+#rt-website-concept #implementation .wl-built-more { margin: 16px 0 0; color: var(--rt-muted); font-size: 13px; line-height: 1.6; text-wrap: pretty; }
+#rt-website-concept #implementation .wl-built-more a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; transition: color .15s; }
+#rt-website-concept #implementation .wl-built-more a:hover { color: var(--rt-purple); text-decoration-color: currentColor; }
+#rt-website-concept #implementation .wl-built-more a { white-space: nowrap; }
+@media (min-width: 1360px) {
+  #rt-website-concept #implementation .wl-stage { display: grid; grid-template-columns: minmax(128px, 1fr) minmax(0, 960px) minmax(128px, 1fr); column-gap: 32px; }
+  #rt-website-concept #implementation .wl-stage > * { grid-column: 1 / -1; }
+  #rt-website-concept #implementation .wl-stage > .wl-preview { grid-column: 2; grid-row: 1; width: 100%; }
+  #rt-website-concept #implementation .wl-stage > .wl-built { grid-column: 1; grid-row: 1; align-self: start; max-width: 200px; margin: clamp(16px, 2.4vh, 28px) 0 0; text-align: left; }
+  #rt-website-concept #implementation .wl-built-logos { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+  #rt-website-concept #implementation .wl-built-logos li { padding: 12px 0; border-top: 1px solid var(--rt-rule); }
+  #rt-website-concept #implementation .wl-built-logos li:last-child { border-bottom: 1px solid var(--rt-rule); }
+  #rt-website-concept #implementation .wl-built-notices { display: inline-block; margin-top: 8px; }
+}
+@media (forced-colors: active) {
+  #rt-website-concept #implementation .wl-logo-bdk { forced-color-adjust: none; background: LinkText; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rt-website-concept #implementation :is(.wl-built-logos a, .wl-built-more a) { transition: none; }
+}
