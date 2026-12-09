@@ -19,7 +19,6 @@
    border, at the right, as on the home page's second screen. The scripts add it when the
    page's markup doesn't carry one. */
 #rt-website-concept :is(.fund-wallet, .sign-scene) { position: relative; }
-#rt-website-concept :is(.fund-wallet, .sign-scene) > .scene-chip { position: absolute; z-index: 2; top: -10px; right: 18px; }
 
 /* The fund wallet: the screen holds the review sheet. */
 #rt-website-concept .fund-wallet { --fund-ink-soft: color-mix(in srgb, var(--rt-fg) 65%, transparent); --fund-ink-75: color-mix(in srgb, var(--rt-fg) 75%, transparent); --fund-sheet-rule: color-mix(in srgb, var(--rt-fg) 18%, transparent); }

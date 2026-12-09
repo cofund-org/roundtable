@@ -24,12 +24,12 @@ export const PAGES = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS
 
 const THEME = `<script>try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>`;
 
-/** The site's favicon, the same "R" tile as the other pages of the site. */
+/** The site's favicon: the logo's solid circle, ink on light tab bars and off-white on dark ones. */
 const FAVICON =
   'data:image/svg+xml,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#171717"/>' +
-      '<text x="16" y="24" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#faf9f6">R</text></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>circle{fill:#171717}@media (prefers-color-scheme:dark){circle{fill:#f4f3ef}}</style>' +
+      '<circle cx="16" cy="16" r="14"/></svg>',
   );
 
 export const escapeHtml = (text) =>
@@ -272,7 +272,7 @@ export function page({ title, eyebrow, current, body, note, stylesheets = [], ma
     `<link rel="icon" type="image/svg+xml" href="${FAVICON}">${css}${THEME}</head><body class="pb-document">` +
     `<header class="pb-site-header"><a class="pb-brand" href="../">RoundTable<span>${escapeHtml(eyebrow)}</span></a>` +
     `<nav aria-label="Site"><a href="../#docs">Back to the docs</a></nav></header>` +
-    `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Developer documentation">${nav}</nav>${body}${pager(current)}</main>` +
+    `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Technical documentation">${nav}</nav>${body}${pager(current)}</main>` +
     `<footer class="pb-site-footer"><a href="../">← Back to RoundTable</a><span>${escapeHtml(note)}</span></footer></body></html>\n`
   );
 }
@@ -293,7 +293,7 @@ export function renderDocs() {
   for (const { slug } of DOCS) {
     const { html, title, sections } = renderMarkdown(readFileSync(new URL(`docs/${slug}.md`, repository), 'utf8'), slug);
     const body = html.replace('</h1>', '</h1>' + (sections.length ? contents(sections, slug) : ''));
-    pages.set(`${slug}.html`, page({ title, eyebrow: 'Developer documentation', current: slug, body, note: `Built from docs/${slug}.md in the RoundTable repository` }));
+    pages.set(`${slug}.html`, page({ title, eyebrow: 'Technical documentation', current: slug, body, note: `Built from docs/${slug}.md in the RoundTable repository` }));
   }
   return pages;
 }

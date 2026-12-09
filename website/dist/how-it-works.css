@@ -130,7 +130,6 @@
 #rt-website-concept .hiw-recipe { display:grid; gap:12px; margin:0; padding:0; list-style:none; counter-reset:hiw-recipe; }
 #rt-website-concept .hiw-recipe li { counter-increment:hiw-recipe; display:grid; grid-template-columns:26px minmax(0,1fr); gap:12px; font-size:15.5px; line-height:1.55; text-wrap:pretty; }
 #rt-website-concept .hiw-recipe li::before { content:counter(hiw-recipe) / ""; display:grid; place-items:center; width:24px; height:24px; margin-top:-.5px; border:1px solid var(--rt-rule); border-radius:50%; color:var(--rt-muted); font:600 11px/1 'JetBrains Mono',monospace; }
-#rt-website-concept .hiw-caveat { max-width:54ch; margin:14px 0 0 38px; color:var(--rt-muted); font-size:14px; line-height:1.55; text-wrap:pretty; }
 #rt-website-concept .hiw-primary { display:inline-flex; align-items:center; gap:16px; margin:26px 0 0 38px; padding:13px 22px; border-radius:999px; background:var(--rt-fg); color:var(--rt-bg); font-size:14px; font-weight:550; transition:background-color .2s; }
 #rt-website-concept .hiw-primary span { display:inline-block; transition:transform .2s; }
 #rt-website-concept .hiw-primary:hover { background:var(--rt-purple); }
@@ -178,7 +177,7 @@
   #rt-website-concept .hiw .table-step { gap:0; padding:4px; font-size:0; }
   #rt-website-concept .hiw .flow-reading h3 { font-size:20px; }
   #rt-website-concept .hiw-section-head h2 { font-size:26px; }
-  #rt-website-concept .hiw-caveat, #rt-website-concept .hiw-primary { margin-left:0; }
+  #rt-website-concept .hiw-primary { margin-left:0; }
 }
 @media (max-width:820px) {
   /* The shared header (chrome.css) takes two rows here, about 79px; land jumps below it. */
@@ -386,8 +385,6 @@
 #rt-website-concept .hiw .hiw-embed li::before { content: ""; position: absolute; top: calc(7px + .78em - 3px); left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rt-fg); opacity: 1; }
 #rt-website-concept .hiw .hiw-embed li { padding-left: 25px; }
 #rt-website-concept .hiw .hiw-embed li::before { left: 5px; }
-/* Layers opens with one lead paragraph beside the drawing; Embed it below carries the detail. */
-#rt-website-concept .hiw .flow-reading .layers-lead { max-width: 34ch; color: var(--rt-fg); font-size: clamp(17px, 1.35vw, 19.5px); line-height: 1.5; text-wrap: pretty; }
 /* Recover: three open columns like Embed it, a rule above each instead of a box, the step
    number, its heading and ink text. */
 #rt-website-concept .hiw .hiw-steps { gap: clamp(28px, 4.2vw, 64px); }
@@ -396,3 +393,9 @@
 #rt-website-concept .hiw .hiw-steps h3 { font-size: 17px; }
 #rt-website-concept .hiw .hiw-steps p { color: var(--rt-fg); }
 @media (max-width: 680px) { #rt-website-concept .hiw .hiw-steps { gap: 26px; } }
+/* Where How it works goes to one column, Embed it's two lists stack instead of sharing rows
+   (shared rows left gaps under short items). */
+@media (max-width: 899px) {
+  #rt-website-concept .hiw .hiw-embed-columns { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept .hiw .hiw-embed-column + .hiw-embed-column { margin-top: 26px; }
+}
