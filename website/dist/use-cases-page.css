@@ -130,3 +130,16 @@
   #rt-website-concept .uc-index a, #rt-website-concept .uc-case-foot a, #rt-website-concept .uc-case-foot a span { transition: none; }
   #rt-website-concept .uc-case-foot a:hover span { transform: none; }
 }
+
+/* Hover is purple everywhere: links and controls that darkened to ink on hover now take the
+   site's purple, like the rest. Selected and current items stay ink, so a hover never reads as
+   a selection. */
+#rt-website-concept .rt-header .rt-links > a:hover { color: var(--rt-purple); }
+#rt-website-concept a.rt-status-chip:hover { border-color: var(--rt-purple); background: transparent; color: var(--rt-purple); }
+#rt-website-concept .wl-secondary:hover { border-color: var(--rt-purple); background: transparent; color: var(--rt-purple); }
+#rt-website-concept .hiw-rail a:not([aria-current]):hover { color: var(--rt-purple); }
+#rt-website-concept .hiw .table-step:not([aria-pressed="true"]):hover { border-color: color-mix(in srgb, var(--rt-purple) 55%, var(--rt-rule)); color: var(--rt-purple); }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):not([aria-pressed="true"]):hover .message-label { color: var(--rt-purple); }
+#rt-website-concept .sign-profiles label:hover > input:not(:checked) + span { color: var(--rt-purple); }
+#rt-website-concept .ts .ts-switch:hover { border-color: color-mix(in srgb, var(--rt-purple) 55%, var(--rt-rule)); color: var(--rt-purple); }
+#rt-website-concept :is(.uc-page, .hiw, .rt-hero) :is(.scene-toggle, .rt-mark-toggle):hover { border-color: color-mix(in srgb, var(--rt-purple) 45%, var(--rt-rule)); color: var(--rt-purple); }

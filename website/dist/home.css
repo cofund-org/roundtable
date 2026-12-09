@@ -743,3 +743,9 @@ html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-s
   #rt-website-concept .protocol-heading h2 { min-width: min-content; min-block-size: 0; }
   #rt-website-concept .protocol-heading :is(img, .elsewhere-cat) { margin-top: 0; translate: none; }
 }
+/* Where the hero's buttons stack, "Try the reference wallet" is an outlined pill: its hover ring
+   hugs it like the other pills', and its outline turns purple with its text. */
+@media (max-width: 760px) {
+  #rt-website-concept #rt-home .rt-secondary[data-cursor] { --rt-cursor-pad-x: 4; --rt-cursor-pad-y: 4; --rt-cursor-rounding: 999; }
+  #rt-website-concept #rt-home .rt-secondary:hover { border-color: var(--rt-purple); }
+}
