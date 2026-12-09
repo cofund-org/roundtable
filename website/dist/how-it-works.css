@@ -207,3 +207,105 @@
 @media (prefers-reduced-motion:reduce) {
   #rt-website-concept .hiw :is(.hiw-rail a,.hiw-rail a::before,.hiw-step-link,.hiw-links a span,.hiw-primary,.hiw-primary span) { transition:none; }
 }
+
+/* Catch up: the shared table, in Nostr's purple, drawn among ink. Alice's post comes down into the table, a card on
+   the group's relays, and forks to Bob, who is live, and Carol, who reads it later. */
+#rt-website-concept .table-feed-drawing { --tf-line: color-mix(in srgb, var(--rt-fg) 30%, var(--rt-rule)); }
+#rt-website-concept .table-feed-drawing .tf-seat { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--rt-fg); color: var(--rt-bg); font: 650 11px/1 Inter, Arial, sans-serif; font-style: normal; }
+#rt-website-concept .table-feed-drawing :is(.table-post, .table-readers) strong { display: inline-flex; align-items: center; }
+#rt-website-concept .table-feed-drawing .table-post { gap: 4px; }
+#rt-website-concept .table-feed-drawing .table-post-line { height: 26px; margin-top: 8px; border-left: 1px solid var(--tf-line); }
+#rt-website-concept .table-feed-drawing .table-post-line::after { left: -3.5px; bottom: 1px; width: 6px; height: 6px; border-color: var(--tf-line); border-width: 0 1px 1px 0; }
+#rt-website-concept .table-feed-drawing .layers-relay { gap: 12px; margin-top: 4px; padding: 10px 20px 10px 10px; border: 1px solid color-mix(in srgb, var(--rt-fg) 18%, var(--rt-rule)); border-radius: 16px; background: var(--surface, var(--rt-bg)); color: var(--rt-fg); text-align: left; }
+#rt-website-concept .table-feed-drawing .layers-relay strong { font-size: 15px; font-weight: 620; letter-spacing: -.01em; }
+#rt-website-concept .table-feed-drawing .layers-relay small { margin-top: 2px; color: var(--rt-muted); font-size: 12px; font-weight: 400; }
+#rt-website-concept .table-feed-drawing .tf-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: light-dark(#5e43a8, #6a4bdc); color: #fff; }
+#rt-website-concept .table-feed-drawing .tf-mark .nostr-glyph { width: 20px; height: 20px; }
+#rt-website-concept .table-feed-drawing .tf-relays { display: grid; justify-items: start; gap: 6px; margin-left: 6px; padding-left: 16px; border-left: 1px solid var(--rt-rule); color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .06em; white-space: nowrap; }
+#rt-website-concept .table-feed-drawing .tf-relays > span { display: flex; gap: 4px; }
+#rt-website-concept .table-feed-drawing .tf-relays i { width: 6px; height: 6px; border-radius: 50%; background: var(--signal, var(--rt-purple)); }
+#rt-website-concept .table-feed-drawing .layers-fork { --trace: var(--tf-line); height: 28px; }
+#rt-website-concept .table-feed-drawing .layers-fork::before { border-left-width: 1px; }
+#rt-website-concept .table-feed-drawing .layers-fork::after { border-width: 1px 1px 0; border-radius: 10px 10px 0 0; }
+#rt-website-concept .table-feed-drawing .table-readers > div { justify-items: start; gap: 6px; padding: 14px 16px 15px; border-radius: 14px; text-align: left; background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .table-feed-drawing .table-readers span { font-size: 13px; }
+#rt-website-concept .table-feed-drawing .tf-status { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; font-style: normal; letter-spacing: .14em; text-transform: uppercase; }
+#rt-website-concept .table-feed-drawing .tf-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rt-fg); }
+#rt-website-concept .table-feed-drawing .tf-status[data-live]::before { background: var(--rt-fg); }
+@media (max-width: 560px) {
+  #rt-website-concept .table-feed-drawing .tf-relays { display: none; }
+  #rt-website-concept .table-feed-drawing .table-readers > div { padding: 12px; }
+  #rt-website-concept .table-feed-drawing .table-readers strong { align-items: flex-start; font-size: 14px; line-height: 1.35; }
+  #rt-website-concept .table-feed-drawing .table-readers .tf-seat { width: 20px; height: 20px; margin-top: -1px; font-size: 10px; }
+}
+
+/* The table's steps, drawn like Catch up: ink throughout, the relays on Nostr-purple tiles,
+   members as solid seats, statuses as dot tags. The selected step is a solid ink pill. */
+#rt-website-concept .hiw { --tv-line: color-mix(in srgb, var(--rt-fg) 30%, var(--rt-rule)); --tv-nostr: light-dark(#5e43a8, #6a4bdc); --tv-edge: color-mix(in srgb, var(--rt-fg) 18%, var(--rt-rule)); }
+#rt-website-concept .hiw .table-step { background: var(--surface, var(--rt-bg)); transition: border-color .2s, color .2s; }
+#rt-website-concept .hiw .table-step:hover { border-color: color-mix(in srgb, var(--rt-fg) 35%, var(--rt-rule)); color: var(--rt-fg); }
+#rt-website-concept .hiw .table-step[aria-pressed="true"] { border-color: var(--rt-fg); background: var(--rt-fg); color: var(--rt-bg); }
+#rt-website-concept .hiw .table-step[aria-pressed="true"] b { border-color: var(--rt-bg); background: var(--rt-bg); color: var(--rt-fg); }
+#rt-website-concept .hiw .table-views .actor-initial { background: var(--rt-fg); color: var(--rt-bg); font-weight: 650; }
+#rt-website-concept .hiw .tv-mark { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--tv-nostr); color: #fff; }
+#rt-website-concept .hiw .tv-mark .nostr-glyph { width: 17px; height: 17px; color: inherit; }
+/* 1 · Feed: three relays, each holding the table's posts. */
+#rt-website-concept .hiw .tv-relay { gap: 8px; padding: 16px 10px 14px; border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-posts { gap: 5px; width: 70%; margin-top: 4px; }
+#rt-website-concept .hiw .tv-posts i { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--rt-fg) 16%, transparent); }
+#rt-website-concept .hiw .tv-members { gap: 5px; margin-top: 4px; }
+#rt-website-concept .hiw .tv-members .actor-initial, #rt-website-concept .hiw .tv-sender .actor-initial { width: 22px; height: 22px; font-size: 11px; }
+/* 2 · Sealed: three envelopes, the border darker the closer it is to the words. */
+#rt-website-concept .hiw .tv-outer { border-color: var(--tv-edge); border-radius: 16px; background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-seal { background: var(--surface, var(--rt-bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 32%, var(--rt-rule)); }
+#rt-website-concept .hiw .tv-seal > b { color: var(--rt-fg); }
+#rt-website-concept .hiw .tv-message { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 60%, var(--rt-rule)); }
+/* 3 · Posted: Alice's post fans out to every relay. */
+#rt-website-concept .hiw .tv-sender { padding: 4px 14px 4px 4px; border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-fan { --trace: var(--tv-line); }
+#rt-website-concept .hiw .tv-fan::before, #rt-website-concept .hiw .tv-fan i { border-left-width: 1px; }
+#rt-website-concept .hiw .tv-fan::after { border-width: 1px 1px 0; border-radius: 10px 10px 0 0; }
+#rt-website-concept .hiw .tv-relay[data-state] small { display: inline-flex; align-items: center; gap: 6px; color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+#rt-website-concept .hiw .tv-relay[data-state] small::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rt-fg); }
+#rt-website-concept .hiw .tv-relay[data-state=ok] small::before { background: var(--rt-fg); }
+#rt-website-concept .hiw .tv-relay[data-state] small::after { content: none; }
+#rt-website-concept .hiw .tv-relay[data-state=wait] { border-color: var(--tv-line); }
+/* 4 · Checked: Bob's wallet ticks off each check, then shows the payment. */
+#rt-website-concept .hiw .tv-checks { gap: 12px; padding: 18px 20px; border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-checks > b { display: flex; align-items: center; gap: 8px; }
+#rt-website-concept .hiw .tv-checks > b::before { content: 'B'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--rt-fg); color: var(--rt-bg); font: 650 11px/1 Inter, Arial, sans-serif; }
+#rt-website-concept .hiw .tv-checks ol { gap: 9px; padding-left: 4px; }
+#rt-website-concept .hiw .tv-checks li::before { width: 14px; height: 14px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--rt-fg); color: var(--rt-fg); font-size: 9px; }
+#rt-website-concept .hiw .tv-result { margin-top: 2px; padding: 6px 13px; background: var(--rt-fg); color: var(--rt-bg); }
+@media (max-width:680px) {
+  /* Number-only steps: the selected one is a plain solid circle. */
+  #rt-website-concept .hiw .table-step[aria-pressed="true"] b { border-color: var(--rt-fg); background: var(--rt-fg); color: var(--rt-bg); }
+}
+
+/* Formation and Spending sequence diagrams, drawn like the table's steps: members as solid
+   seats, Nostr on its purple tile, Bitcoin on its orange coin. Arrows are quiet ink; the
+   current message is full ink with a solid step number on a lavender band. */
+#rt-website-concept .hiw .flow-board { --flow-quiet: color-mix(in srgb, var(--rt-fg) 26%, var(--rt-rule)); }
+#rt-website-concept .hiw .flow-actors { margin: 20px 0 6px; }
+#rt-website-concept .hiw .flow-actors > div { gap: 7px; }
+#rt-website-concept .hiw .flow-actors .actor-initial { width: 30px; height: 30px; background: var(--rt-fg); color: var(--rt-bg); font-size: 13px; }
+#rt-website-concept .hiw .flow-actors .bitcoin-mark { width: 30px; height: 30px; background: #f7931a; color: #fff; font-size: 15px; }
+#rt-website-concept .hiw .flow-actors strong { font-size: 13px; font-weight: 600; }
+#rt-website-concept .hiw .flow-rails i { border-left-color: color-mix(in srgb, var(--rt-fg) 16%, var(--rt-rule)); }
+#rt-website-concept .hiw .flow-steps { counter-reset: flow-step; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step) { counter-increment: flow-step; color: var(--flow-quiet); background: none; transition: color .2s; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):hover { color: color-mix(in srgb, var(--rt-fg) 60%, var(--rt-rule)); background: color-mix(in srgb, var(--rt-lavender) 45%, transparent); }
+/* The current message keeps a full-width band, so the stage reads at a glance. */
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step)[aria-pressed="true"] { color: var(--rt-fg); background: color-mix(in srgb, var(--rt-lavender) 80%, transparent); font-weight: 400; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):is(:hover, [aria-pressed="true"]) .message-label { background: none; }
+#rt-website-concept .hiw .flow-board .message-label { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; background: var(--surface, var(--rt-bg)); color: var(--rt-muted); font-size: 13px; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):hover .message-label { color: var(--rt-fg); }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step)[aria-pressed="true"] .message-label { color: var(--rt-fg); font-weight: 600; }
+#rt-website-concept .hiw .flow-board .message-label::before { content: counter(flow-step); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rt-rule); color: var(--rt-muted); font: 600 9.5px/1 'JetBrains Mono', monospace; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step)[aria-pressed="true"] .message-label::before { background: var(--rt-fg); box-shadow: none; color: var(--rt-bg); }
+#rt-website-concept .hiw .flow-board .message-arrow { border-top-width: 1.5px; }
+#rt-website-concept .hiw .flow-board .message-arrow::after { top: -4.5px; border-top-width: 1.5px; border-right-width: 1.5px; }
+#rt-website-concept .hiw .flow-board .message-arrow::before { top: -3.75px; }
+#rt-website-concept .hiw .flow-board .message-arrow.exchange::before { top: -4.5px; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+#rt-website-concept .hiw .flow-board .message-arrow.chain { color: inherit; }
+#rt-website-concept .hiw .flow-board .message-arrow.local { border-width: 1.5px 1.5px 1.5px 0; }

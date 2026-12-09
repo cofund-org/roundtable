@@ -204,7 +204,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <div class="flow-actors" style="--count:3">
                 <div><span class="actor-initial" aria-hidden="true">A</span><strong>Alice</strong></div>
                 <div><span class="actor-initial" aria-hidden="true">B</span><strong>Bob</strong></div>
-                <div><span class="nostr-glyph" aria-hidden="true"></span><strong>Nostr relays</strong></div>
+                <div><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><strong>Nostr relays</strong></div>
               </div>
               <div class="flow-steps">
                 <div class="flow-rails" aria-hidden="true"><i style="left:16.666666666666668%"></i><i style="left:50%"></i><i style="left:83.33333333333333%"></i></div>
@@ -256,9 +256,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <div class="table-views" aria-hidden="true">
                 <div class="table-view" data-step-view>
                   <div class="tv-relays">
-                    <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 1</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
-                    <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 2</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
-                    <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 3</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                    <div class="tv-relay"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 1</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                    <div class="tv-relay"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 2</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                    <div class="tv-relay"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 3</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
                   </div>
                   <div class="tv-members"><span class="actor-initial">A</span><span class="actor-initial">B</span><span class="actor-initial">C</span><small>Posts from these keys are accepted</small></div>
                 </div>
@@ -277,9 +277,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                   <div class="tv-sender"><span class="actor-initial">A</span><b>Alice’s post</b></div>
                   <div class="tv-fan"><i></i></div>
                   <div class="tv-relays">
-                    <div class="tv-relay" data-state="ok"><span class="nostr-glyph"></span><b>Relay 1</b><small>Accepted</small></div>
-                    <div class="tv-relay" data-state="ok"><span class="nostr-glyph"></span><b>Relay 2</b><small>Accepted</small></div>
-                    <div class="tv-relay" data-state="wait"><span class="nostr-glyph"></span><b>Relay 3</b><small>Retrying</small></div>
+                    <div class="tv-relay" data-state="ok"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 1</b><small>Accepted</small></div>
+                    <div class="tv-relay" data-state="ok"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 2</b><small>Accepted</small></div>
+                    <div class="tv-relay" data-state="wait"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 3</b><small>Retrying</small></div>
                   </div>
                   <p class="tv-note">Sent once every relay has accepted it.</p>
                 </div>
@@ -298,13 +298,13 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                 </div>
                 <div class="table-view" data-step-view>
                   <div class="table-feed-drawing">
-                    <div class="table-post"><strong>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
+                    <div class="table-post"><strong><i class="tf-seat" aria-hidden="true">A</i>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
                     <div class="table-post-line"></div>
-                    <div class="layers-relay"><span class="nostr-glyph"></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob, and Carol</small></span></div>
+                    <div class="layers-relay"><span class="tf-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob, and Carol</small></span><span class="tf-relays" aria-hidden="true"><span><i></i><i></i><i></i></span>3 relays</span></div>
                     <div class="layers-fork"></div>
                     <div class="table-readers">
-                      <div><strong>Bob is online</strong><span>Receives the post through his live subscription.</span></div>
-                      <div><strong>Carol reconnects later</strong><span>Fetches the post if a relay still has it.</span></div>
+                      <div><em class="tf-status" data-live>Live</em><strong><i class="tf-seat" aria-hidden="true">B</i>Bob is online</strong><span>Receives the post through his live subscription.</span></div>
+                      <div><em class="tf-status">Later</em><strong><i class="tf-seat" aria-hidden="true">C</i>Carol reconnects later</strong><span>Fetches the post if a relay still has it.</span></div>
                     </div>
                   </div>
                 </div>
@@ -410,7 +410,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <figcaption>2-of-3 script multisig · One input</figcaption>
               <div class="flow-actors" style="--count:4">
                 <div><span class="actor-initial" aria-hidden="true">A</span><strong>Alice</strong></div>
-                <div><span class="nostr-glyph" aria-hidden="true"></span><strong>Nostr relays</strong></div>
+                <div><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><strong>Nostr relays</strong></div>
                 <div><span class="actor-initial" aria-hidden="true">B</span><strong>Bob</strong></div>
                 <div><span class="bitcoin-mark" aria-hidden="true">₿</span><strong>Bitcoin</strong></div>
               </div>
