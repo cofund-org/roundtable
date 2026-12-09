@@ -106,3 +106,24 @@
 @media (max-width:820px) {
   #rt-website-concept .rt-header .rt-links { flex-wrap: wrap; }
 }
+
+/* Shared by the home page and the docs. */
+/* Hover is purple, as on every other link; the chip's outline turns with its text. */
+#rt-website-concept .rt-header .rt-links > a:hover { color: var(--rt-purple); }
+#rt-website-concept a.rt-status-chip:hover { border-color: var(--rt-purple); background: transparent; color: var(--rt-purple); }
+/* Short landscape screens, such as a phone on its side: the one-row header takes 56 px rather
+   than 88 px of a screen under 500 px tall. */
+@media (min-width: 821px) and (max-height: 500px) {
+  #rt-website-concept .rt-header .rt-nav { min-height: 56px; }
+}
+/* Windows high-contrast mode drops background fills: the logo's dot and the theme icon draw in
+   the system's colours. */
+@media (forced-colors: active) {
+  #rt-website-concept .rt-logo::before { forced-color-adjust: none; background: LinkText; }
+  #rt-website-concept .rt-theme-icon { forced-color-adjust: none; background: ButtonText; }
+}
+/* Printing: the fixed header prints once rather than over every page, without the theme button. */
+@media print {
+  #rt-website-concept .rt-header { position: absolute; }
+  #rt-website-concept .rt-theme { display: none !important; }
+}

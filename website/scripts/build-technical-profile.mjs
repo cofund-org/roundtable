@@ -188,7 +188,6 @@ ${more(protocol(10, 'All protocol values'), doc('tally', 'current-values', 'All 
 export function renderTechnicalProfile() {
   return page({
     title: 'Technical profile',
-    eyebrow: 'Technical profile',
     current: 'technical',
     body,
     note: 'Research preview · checked against the code on 7 December 2026',

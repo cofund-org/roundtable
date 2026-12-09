@@ -1,6 +1,7 @@
 import { asciiLogo } from './mark-generator.js';
 import { createBatchedMark } from './mark-gpu.js';
 import { bindTileInteraction, tileKey } from './mark-tiles.js';
+import { LENS } from './mark-lens.js';
 
 // Preserve the original grid and clock while bounding the drawing surface.
 // The expensive ink texture is baked into the glyph sheet once.
@@ -13,7 +14,7 @@ export const GLYPHS = Object.freeze({
   columns:7, bandRows:6, cellWidth:32, cellHeight:36, padding:12, scale:2,
 });
 const indices = new Map([...GLYPHS.characters].map((char, index) => [char, index]));
-export const LENS = Object.freeze({ diameter:176, renderScale:2 });
+export { LENS };
 export const MOSAIC = Object.freeze({ step:44, gap:3, radius:6 });
 export const GLASS = Object.freeze({ padding:2 });
 

@@ -901,33 +901,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <a href="https://github.com/cofund-org/roundtable/blob/main/SECURITY.md" data-cursor="outline">Security policy</a>
     </nav>
   </footer>
-  <script>
-    (function () {
-      const root = document.getElementById('rt-website-concept');
-      const theme = root.querySelector('.rt-theme');
-      // The page starts in the system's theme and follows it as it changes, until the visitor
-      // presses the theme button. Their choice is saved and sticks from then on.
-      const system = window.matchMedia('(prefers-color-scheme: dark)');
-      let chosen = null;
-      try { chosen = localStorage.getItem('roundtable-theme'); } catch (_) {}
-      if (chosen !== 'dark' && chosen !== 'light') chosen = null;
-      let dark = chosen ? chosen === 'dark' : system.matches;
-      function choose(next) { dark = next; chosen = dark ? 'dark' : 'light'; applyTheme(); try { localStorage.setItem('roundtable-theme', chosen); } catch (_) {} }
-      system.addEventListener('change', function () { if (chosen) return; dark = system.matches; applyTheme(); });
-      function applyTheme() {
-        root.style.colorScheme = dark ? 'dark' : 'light';
-        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-        theme.dataset.appearance = dark ? 'dark' : 'light';
-        const label = dark ? 'Dark mode. Switch to light mode' : 'Light mode. Switch to dark mode';
-        theme.setAttribute('aria-label',label);
-        theme.title = label;
-        window.dispatchEvent(new Event('roundtable:theme'));
-      }
-      theme.addEventListener('click', function () { choose(!dark); });
-      window.addEventListener('roundtable:set-theme', function (event) { choose(event.detail === 'dark'); });
-      applyTheme();
-    }());
-  </script>
+  <script src="./theme.js"></script>
 </div>
 <script type="module" src="./chrome.js"></script>
 <script type="module" src="./how-it-works.js"></script>
