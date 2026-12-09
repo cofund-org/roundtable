@@ -150,7 +150,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                   <li>Formation: invitations, setup and the roster</li>
                   <li>Sealed posts on the relays, checked on arrival</li>
                   <li>Transport of PSBT proposals, signatures and declines</li>
-                  <li>Relay connections, and catching up after time away</li>
+                  <li>Relay connections and catching up after time away</li>
                   <li>Tally nonce management engine, for MuSig2 and FROST</li>
                 </ul>
               </div>
@@ -169,9 +169,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <div class="message-descriptions">
                 <div class="message-copy" id="formation-step-1"><h3>Alice gives Bob his seat.<a class="hiw-step-link" href="#formation-step-1" data-cursor="outline" aria-label="Link to Formation, step 1">#</a></h3><p>Alice chooses a rule that lets any two of three members sign, then sends Bob his seat invitation privately, as a file or QR code. Whoever holds an invitation can claim the seat. Carol receives a separate one.</p></div>
                 <div class="message-copy" id="formation-step-2"><h3>Bob joins with his own keys.<a class="hiw-step-link" href="#formation-step-2" data-cursor="outline" aria-label="Link to Formation, step 2">#</a></h3><p>His wallet checks the invitation, then posts his public keys and a signed claim to the seat through the setup relays named in the invitation.</p></div>
-                <div class="message-copy" id="formation-step-3"><h3>Bob checks the group’s setup.<a class="hiw-step-link" href="#formation-step-3" data-cursor="outline" aria-label="Link to Formation, step 3">#</a></h3><p>Bob checks who the members are, how many signatures a payment needs, and which relays the table will use. All three members approve the same setup.</p></div>
+                <div class="message-copy" id="formation-step-3"><h3>Bob checks the group’s setup.<a class="hiw-step-link" href="#formation-step-3" data-cursor="outline" aria-label="Link to Formation, step 3">#</a></h3><p>Bob checks who the members are, how many signatures a payment needs and which relays the table will use. All three members approve the same setup.</p></div>
                 <div class="message-copy" id="formation-step-4"><h3>Each device derives the Bitcoin wallet.<a class="hiw-step-link" href="#formation-step-4" data-cursor="outline" aria-label="Link to Formation, step 4">#</a></h3><p>Once Bob’s wallet has all three approvals, it derives the same multisig wallet as Alice’s and Carol’s.</p><p class="hiw-key">Nobody hand-carries xpubs or descriptor files.</p><p>The wallets exchange public keys in signed, encrypted setup messages, and descriptors are never sent. Each member keeps their own private key.</p></div>
-                <div class="message-copy" id="formation-step-5"><h3>Formation also establishes the shared Nostr table.<a class="hiw-step-link" href="#formation-step-5" data-cursor="outline" aria-label="Link to Formation, step 5">#</a></h3><p>The same agreement tells Bob’s wallet where the table lives, which keys may post to it, and the key to read it. From here on, the members talk through the shared table.</p></div>
+                <div class="message-copy" id="formation-step-5"><h3>Formation also establishes the shared Nostr table.<a class="hiw-step-link" href="#formation-step-5" data-cursor="outline" aria-label="Link to Formation, step 5">#</a></h3><p>The same agreement tells Bob’s wallet where the table lives, which keys may post to it and the key to read it. From here on, the members talk through the shared table.</p></div>
               </div>
               <div class="flow-controls" hidden>
                 <button type="button" data-previous data-cursor="outline" aria-label="Previous step">←</button>
@@ -252,7 +252,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                       <div class="tv-layer tv-message"><b>Message</b><small>Proposal · 40,000 sats · padded</small></div>
                     </div>
                   </div>
-                  <p class="tv-note">Relays can’t read it or forge one. They see which member’s posting key carried it, when, and which of three sizes it is.</p>
+                  <p class="tv-note">Relays can’t read it or forge one. They see which member’s posting key carried it, when and which of three sizes it is.</p>
                 </div>
                 <div class="table-view" data-step-view>
                   <div class="tv-sender"><span class="actor-initial">A</span><b>Alice’s post</b></div>
@@ -281,7 +281,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                   <div class="table-feed-drawing">
                     <div class="table-post"><strong><i class="tf-seat" aria-hidden="true">A</i>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
                     <div class="table-post-line"></div>
-                    <div class="layers-relay"><span class="tf-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob, and Carol</small></span><span class="tf-relays" aria-hidden="true"><span><i></i><i></i><i></i></span>3 relays</span></div>
+                    <div class="layers-relay"><span class="tf-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob and Carol</small></span><span class="tf-relays" aria-hidden="true"><span><i></i><i></i><i></i></span>3 relays</span></div>
                     <div class="layers-fork"></div>
                     <div class="table-readers">
                       <div><em class="tf-status" data-live>Live</em><strong><i class="tf-seat" aria-hidden="true">B</i>Bob is online</strong><span>Receives the post through his live subscription.</span></div>
@@ -486,7 +486,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <h2 class="uc-title" id="uc-title">Multisig wallet<br> coordination</h2>
         <img src="./assets/astrology.png" width="144" height="144" decoding="async" alt="A fortune teller gazes into a Bitcoin crystal ball.">
       </div>
-      <p class="uc-intro">Four groups, one kind of table: an open-source fund paying grants, co-signers in different time zones, a business with a custody provider, and independent institutions sharing reserves.</p>
+      <p class="uc-intro">Four groups, one kind of table: an open-source fund paying grants, co-signers in different time zones, a business with a custody provider and independent institutions sharing reserves.</p>
       <nav class="uc-index" aria-label="Use cases on this page">
         <ol>
           <li><a href="#psbt" data-cursor="outline"><span class="uc-index-num" aria-hidden="true">01</span>PSBT transport</a></li>
@@ -702,7 +702,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </dl>
         </div>
         <figure class="use-diagram custody-scene" data-custody-scene>
-          <figcaption><span>Foundation reserves</span><strong>2-of-3 script multisig</strong><span class="assistive">Three institutions each run their own copy of the wallet. The foundation posts a payment proposal with its own signature, and both custodians receive it through the agreed relays. The foundation goes offline, Custodian A adds the second signature, and the payment is sent. When the foundation reconnects, its wallet catches up.</span></figcaption>
+          <figcaption><span>Foundation reserves</span><strong>2-of-3 script multisig</strong><span class="assistive">Three institutions each run their own copy of the wallet. The foundation posts a payment proposal with its own signature, and both custodians receive it through the agreed relays. The foundation goes offline, Custodian A adds the second signature and the payment is sent. When the foundation reconnects, its wallet catches up.</span></figcaption>
           <div class="custody-net" aria-hidden="true">
             <div class="custody-relays" data-custody-relays><span class="nostr-glyph"></span><b>Agreed Nostr relays</b></div>
             <div class="custody-links"><i data-link="foundation"><b></b></i><i data-link="a"><b></b></i><i data-link="b"><b></b></i></div>

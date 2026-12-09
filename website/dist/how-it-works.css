@@ -395,3 +395,10 @@
 #rt-website-concept .hiw .hiw-steps h3 { font-size: 17px; }
 #rt-website-concept .hiw .hiw-steps p { color: var(--rt-fg); }
 @media (max-width: 680px) { #rt-website-concept .hiw .hiw-steps { gap: 26px; } }
+/* Where How it works goes to one column, Embed it's two lists stack instead of sharing rows
+   (shared rows left gaps under short items), and the Layers lead takes the column's measure. */
+@media (max-width: 899px) {
+  #rt-website-concept .hiw .hiw-embed-columns { grid-template-columns: minmax(0, 1fr); }
+  #rt-website-concept .hiw .hiw-embed-column + .hiw-embed-column { margin-top: 26px; }
+  #rt-website-concept .hiw .flow-reading .layers-lead { max-width: 60ch; }
+}
