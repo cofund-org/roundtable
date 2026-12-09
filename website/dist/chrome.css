@@ -88,3 +88,7 @@
 }
 /* On screens wider than the content, the header lines up with the 1280px column below it. */
 #rt-website-concept .rt-header .rt-nav { padding-inline: var(--rt-shell-inset); }
+/* The footer's links get the header links' hover outline: the same side room, height and corners. */
+#rt-website-concept .rt-site-footer nav a[data-cursor] { --rt-cursor-pad-x:10; --rt-cursor-pad-y:13; --rt-cursor-rounding:10; }
+/* The footer's Cofund Research credit is ink, logo and words, as it is in the hero. */
+#rt-website-concept .rt-site-footer .rt-maker-credit { color: var(--rt-fg); }
