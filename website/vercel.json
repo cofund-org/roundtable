@@ -44,5 +44,17 @@
     }
   ],
   "framework": null,
-  "trailingSlash": true
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/protocol",
+      "destination": "/protocol/technical.html",
+      "permanent": false
+    },
+    {
+      "source": "/protocol/",
+      "destination": "/protocol/technical.html",
+      "permanent": false
+    }
+  ]
 }
