@@ -753,3 +753,6 @@ html body #rt-website-concept, html body #rt-website-concept :is(.rt-home, .rt-s
 #rt-website-concept #implementation .wl-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 48px); }
 #rt-website-concept #implementation .wl-facts code { font: .88em 'JetBrains Mono', monospace; }
 @media (max-width: 680px) { #rt-website-concept #implementation .wl-facts { grid-template-columns: minmax(0, 1fr); gap: 26px; } }
+/* Implementation now ends on its notes, so it carries its own bottom space: the gap to Docs
+   matches the gaps between the other sections. */
+#rt-website-concept #implementation { padding-bottom: clamp(48px, 7vh, 72px); }
