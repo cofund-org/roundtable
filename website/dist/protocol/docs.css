@@ -137,3 +137,12 @@
 }
 /* On touch screens the contents' sub-items sit 27px apart, so each link has room for a finger. */
 @media (pointer: coarse) { .doc-contents ol ol li { line-height: 2.1; } }
+/* Windows high-contrast mode drops background fills and colours transparent borders. The
+   logo's dot and the sequence diagrams' lifelines and arrowheads draw in the system's colours. */
+@media (forced-colors:active) {
+  .pb-brand::before { forced-color-adjust:none; background:LinkText; }
+  .doc-seq-body i { forced-color-adjust:none; background:GrayText; }
+  .doc-seq-msg::after { forced-color-adjust:none; border-color:transparent; }
+  .doc-seq-msg[data-dir=right]::after { border-left-color:CanvasText; }
+  .doc-seq-msg[data-dir=left]::after { border-right-color:CanvasText; }
+}

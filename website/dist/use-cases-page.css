@@ -152,3 +152,26 @@
   #rt-website-concept .uc-page { --uc-header: 56px; }
   #rt-website-concept section { scroll-margin-top: 64px; }
 }
+
+/* Windows high-contrast mode drops background fills, and gives transparent text a colour.
+   Marks drawn as fills come back in the system's colours, the switch shows its selection in
+   the highlight colour, and the signing-day timeline redraws its lines and markers in them. */
+@media (forced-colors: active) {
+  #rt-website-concept .rt-logo::before { forced-color-adjust: none; background: LinkText; }
+  #rt-website-concept .rt-theme-icon { forced-color-adjust: none; background: ButtonText; }
+  #rt-website-concept .nostr-glyph { forced-color-adjust: none; background: CanvasText; }
+  #rt-website-concept .sign-thumb { forced-color-adjust: none; background: Highlight; }
+  #rt-website-concept .sign-profiles input:checked + span { forced-color-adjust: none; color: HighlightText; }
+  #rt-website-concept :is(.sign-playhead, .sign-nonce, .sign-spark) { forced-color-adjust: none; background: CanvasText; }
+  #rt-website-concept .sign-lane::before, #rt-website-concept .sign-hours span::before { forced-color-adjust: none; background: CanvasText; }
+  #rt-website-concept .sign-nonce { box-shadow: 0 0 0 3px Canvas; }
+  #rt-website-concept .sign-nonce[data-used] { background: Canvas; box-shadow: inset 0 0 0 1.5px CanvasText, 0 0 0 3px Canvas; }
+  #rt-website-concept .sign-visit { forced-color-adjust: none; border-color: CanvasText; background: Canvas; color: CanvasText; }
+  #rt-website-concept .sign-visit[data-state=planned] { color: transparent; }
+  #rt-website-concept .sign-visit[data-state=signed] { background: CanvasText; color: Canvas; }
+  #rt-website-concept .sign-visit[data-state=skipped] { border-color: GrayText; color: GrayText; }
+  /* Filled buttons keep an outline; the step on screen keeps its highlight. */
+  #rt-website-concept :is(.rt-primary, .hiw-primary) { border: 1px solid ButtonText; }
+  #rt-website-concept .hiw .table-step[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  #rt-website-concept .hiw .flow-board .message-row[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
