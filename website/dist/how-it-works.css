@@ -399,3 +399,8 @@
   #rt-website-concept .hiw .hiw-embed-columns { grid-template-columns: minmax(0, 1fr); }
   #rt-website-concept .hiw .hiw-embed-column + .hiw-embed-column { margin-top: 26px; }
 }
+/* The "#" step links get an invisible 32px tap area on touch screens. */
+@media (pointer: coarse) {
+  #rt-website-concept .hiw-step-link { position: relative; display: inline-block; }
+  #rt-website-concept .hiw-step-link::after { content: ""; position: absolute; inset: -6px -10px; }
+}

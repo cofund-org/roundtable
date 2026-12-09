@@ -134,3 +134,5 @@
   .pb-brand { font-size: 19px; }
   .pb-site-header nav { font-size: 11.5px; white-space: nowrap; }
 }
+/* On touch screens the contents' sub-items sit 27px apart, so each link has room for a finger. */
+@media (pointer: coarse) { .doc-contents ol ol li { line-height: 2.1; } }

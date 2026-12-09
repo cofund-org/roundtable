@@ -94,3 +94,10 @@
   #rt-website-concept .rt-header .rt-nav { position: relative; }
   #rt-website-concept .rt-header .rt-theme { position: absolute; top: 4px; right: var(--rt-shell-inset); }
 }
+/* On touch screens small links get a larger tap area: the footer links grow taller, and the
+   research-preview chip gets an invisible margin of tap area that changes nothing you see. */
+@media (pointer: coarse) {
+  #rt-website-concept .rt-site-footer nav a { padding-block: 13px; }
+  #rt-website-concept .rt-status-chip { position: relative; }
+  #rt-website-concept .rt-status-chip::after { content: ""; position: absolute; inset: -8px -4px; }
+}

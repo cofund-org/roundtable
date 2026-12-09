@@ -161,8 +161,11 @@ if (page) {
       for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, stop, { once:true, passive:true });
       const settle = () => { if (!moved) openTarget(initial); };
       document.fonts?.ready.then(settle);
-      if (document.readyState === 'complete') requestAnimationFrame(settle);
-      else addEventListener('load', () => requestAnimationFrame(settle), { once:true });
+      // The browser's own jump to the address can come after load, onto the step's text with
+      // no margin yet; land once more just after it.
+      const late = () => { requestAnimationFrame(settle); setTimeout(settle, 400); };
+      if (document.readyState === 'complete') late();
+      else addEventListener('load', late, { once:true });
     }
   }
   // Following a "#" link, or editing the address, selects that step. The browser scrolls.
