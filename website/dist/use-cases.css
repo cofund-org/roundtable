@@ -199,7 +199,7 @@
 }
 
 /* FROST & MuSig2: one payment over a signing day. The card is the wallet's
-   FROST or MuSig2 proposal, and the switch wears the same identity colors.
+   FROST or MuSig2 proposal in its identity colors; the switch is monochrome.
    signing-day.js moves the clock, the nonces, the visits and the shares. */
 .sign-scene {
   --frost-surface: light-dark(#e8f5ff, #12304a);
@@ -214,17 +214,19 @@
 .sign-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--edge); }
 .sign-head > span { font-size: 16px; font-weight: 580; letter-spacing: -.035em; }
 
-/* A pill switch whose thumb takes the selected profile's color. */
-.sign-profiles { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; margin: 0; padding: 3px; border: 1px solid var(--edge); border-radius: 999px; background: color-mix(in srgb, var(--rt-fg) 4%, var(--surface)); }
-.sign-thumb { position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 999px; background: linear-gradient(135deg, var(--frost-highlight), var(--frost-surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--frost-accent) 30%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--frost-accent) 50%, transparent); transition: transform .5s var(--ease), background .5s, box-shadow .5s; }
-.sign-profiles[data-profile=musig2] .sign-thumb { transform: translateX(100%); background: linear-gradient(135deg, var(--musig-light), var(--musig)); box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 4px 14px -4px rgb(91 63 201 / .7); }
+/* A pill switch: a solid thumb behind the selected profile. */
+.sign-profiles { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-width: 0; margin: 0; padding: 3px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); }
+.sign-thumb { position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--rt-fg); transition: transform .5s var(--ease); }
+.sign-profiles[data-profile=musig2] .sign-thumb { transform: translateX(100%); }
+/* A visitor's click changes the switch at once; only the scene's own turn slides. */
+.sign-profiles[data-instant] .sign-thumb, .sign-profiles[data-instant] label > span { transition: none; }
 .sign-profiles label { position: relative; z-index: 1; cursor: pointer; --rt-cursor-rounding: 999; }
 .sign-profiles label > span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 14px; color: var(--ink-soft); font-size: 13px; font-weight: 620; letter-spacing: -.01em; white-space: nowrap; transition: color .35s; }
 .sign-profiles label:hover > span { color: var(--rt-fg); }
 .sign-profiles small { font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: 0; opacity: .75; }
 .sign-profiles .use-glyph { width: 13px; height: 13px; }
-.sign-profiles[data-profile=frost] [value=frost] + span { color: var(--frost-accent); }
-.sign-profiles[data-profile=musig2] [value=musig2] + span { color: #fff; }
+/* The switch is monochrome: the selected side is solid ink; the card carries the profile's colour. */
+.sign-profiles[data-profile=frost] [value=frost] + span, .sign-profiles[data-profile=musig2] [value=musig2] + span { color: var(--surface); }
 .sign-profiles input:focus-visible + span { outline: 2px solid var(--signal); outline-offset: 1px; border-radius: 999px; }
 
 .sign-stage { position: relative; display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 0; padding-block: 16px 4px; }
@@ -240,16 +242,12 @@
   color: var(--card-ink);
   /* The wallet's moving light: a 260% gradient swept from 180% to -80%. */
   background: linear-gradient(105deg, var(--card-base) 40%, var(--card-light) 47%, var(--card-base) 54%) 180% 0 / 260% 100%;
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--card-accent) 26%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--card-accent) 60%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--card-accent) 26%, transparent);
   animation: sign-sheen 4.2s linear infinite;
 }
 .sign-card[data-type=musig2] { --card-base: var(--musig); --card-light: var(--musig-light); --card-accent: #8c74ee; --card-ink: #fff; --card-soft: rgb(255 255 255 / .86); --card-track: rgb(255 255 255 / .28); }
-.sign-card[data-celebrate] { animation: sign-sheen 4.2s linear infinite, sign-ready 1.1s var(--ease); }
+.sign-card[data-celebrate] { animation: sign-sheen 4.2s linear infinite; }
 @keyframes sign-sheen { from { background-position: 180% 0; } to { background-position: -80% 0; } }
-@keyframes sign-ready {
-  from { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--card-accent) 26%, transparent), 0 0 0 0 color-mix(in srgb, var(--card-accent) 55%, transparent); }
-  to { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--card-accent) 26%, transparent), 0 0 0 14px transparent; }
-}
 .sign-scene[data-scene-paused] .sign-card { animation-play-state: paused; }
 .sign-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .sign-kicker { display: inline-flex; align-items: center; gap: 6px; font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--card-accent); white-space: nowrap; }
@@ -270,21 +268,22 @@
 .sign-foot b { font-weight: 600; color: var(--card-accent); }
 .sign-card[data-type=musig2] .sign-foot b { color: #fff; }
 
-/* The signing day: one line per co-signer, brighter where the clock has been. */
-.sign-day { margin-top: 20px; }
-.sign-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 36px; font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+/* The signing day: one lane per co-signer on an hour axis. A lane darkens where the clock has
+   been; a visit is a pill at its hour: outlined while it happens, solid once signed. */
+.sign-day { --day-ink: var(--rt-fg); margin-top: 22px; }
+.sign-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 30px; font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
 .sign-legend { display: inline-flex; align-items: center; gap: 7px; font: 11px/1.2 Inter, Arial, sans-serif; letter-spacing: 0; text-transform: none; }
-.sign-lanes { position: relative; display: grid; grid-template-columns: var(--person-w) minmax(0, 1fr); grid-template-rows: repeat(3, 40px) 20px; align-items: center; }
+.sign-lanes { position: relative; display: grid; grid-template-columns: var(--person-w) minmax(0, 1fr); grid-template-rows: repeat(3, 38px) 28px; align-items: center; }
 .sign-person { display: flex; align-items: center; gap: 8px; min-width: 0; transition: opacity .5s; }
-.sign-person i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--rt-lavender); color: var(--signal); font: 600 11px/1 Inter, Arial, sans-serif; font-style: normal; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 25%, transparent); }
+.sign-person i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--rt-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 22%, var(--edge)); font: 600 11px/1 Inter, Arial, sans-serif; font-style: normal; }
 .sign-person b { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* Lanes sit above the hour lines and the playhead, so no line crosses a visit. */
+/* Lanes sit above the playhead, so its line never crosses a visit. */
 .sign-lane { position: relative; z-index: 1; display: flex; align-items: center; height: 100%; transition: opacity .5s; }
-.sign-lane::before { content: ''; position: absolute; top: 50%; left: 4px; right: 0; height: 1.5px; transform: translateY(-50%); border-radius: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--signal) 55%, var(--edge)) calc(var(--token-w) + (100% - var(--token-w)) * var(--pn, 0)), var(--edge) 0); }
+.sign-lane::before { content: ''; position: absolute; top: 50%; left: 4px; right: 0; height: 1px; transform: translateY(-50%); background: linear-gradient(to right, color-mix(in srgb, var(--rt-fg) 38%, var(--edge)) calc(var(--token-w) + (100% - var(--token-w)) * var(--pn, 0)), var(--edge) 0); }
 .sign-person[data-idle], .sign-lane[data-idle] { opacity: .45; }
-.sign-nonce { position: relative; z-index: 1; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rt-purple) 20%, var(--surface)); transition: background-color .3s, box-shadow .3s; }
-.sign-lane > .sign-nonce { margin-right: calc(var(--token-w) - 9px); }
-.sign-nonce[data-used] { background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--signal) 45%, var(--edge)), 0 0 0 3px var(--surface); }
+.sign-nonce { position: relative; z-index: 1; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--day-ink); box-shadow: 0 0 0 3px var(--surface); transition: background-color .3s, box-shadow .3s; }
+.sign-lane > .sign-nonce { margin-right: calc(var(--token-w) - 7px); }
+.sign-nonce[data-used] { background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rt-fg) 45%, var(--edge)), 0 0 0 3px var(--surface); }
 .sign-track { position: relative; flex: 1; align-self: stretch; }
 .sign-visit {
   --w: 74px;
@@ -293,31 +292,32 @@
   left: clamp(0px, calc(var(--at) - var(--w) / 2), calc(100% - var(--w)));
   display: flex; align-items: center; justify-content: center; gap: 5px;
   width: var(--w);
-  height: 24px;
+  height: 22px;
   overflow: hidden;
   transform: translateY(-50%);
-  border: 1px solid color-mix(in srgb, var(--signal) 50%, var(--edge));
+  border: 1px solid var(--day-ink);
   border-radius: 999px;
-  background: var(--rt-lavender);
-  color: var(--signal);
+  background: var(--surface);
+  color: var(--day-ink);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-  transition: width .45s var(--ease), left .45s var(--ease), height .45s var(--ease), background-color .3s, border-color .3s, color .3s, box-shadow .3s;
+  transition: width .45s var(--ease), left .45s var(--ease), height .45s var(--ease), background-color .3s, border-color .3s, color .3s;
 }
-/* A planned visit is a small ring on the line until its time comes. */
-.sign-visit[data-state=planned] { --w: 12px; height: 12px; border: 1.5px solid color-mix(in srgb, var(--signal) 40%, var(--edge)); background: var(--surface); color: transparent; }
-.sign-visit[data-state=active] { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rt-purple) 16%, transparent); border-color: var(--signal); }
+/* A planned visit is a small ring on the lane until its hour comes. */
+.sign-visit[data-state=planned] { --w: 9px; height: 9px; border: 1.5px solid color-mix(in srgb, var(--rt-fg) 30%, var(--edge)); color: transparent; }
+.sign-visit[data-state=signed] { background: var(--day-ink); border-color: var(--day-ink); color: var(--surface); }
 .sign-visit[data-state=signed]::before { content: ''; width: 7px; height: 3.5px; margin-top: -2px; transform: rotate(-45deg); border: solid currentColor; border-width: 0 0 1.6px 1.6px; }
-.sign-visit[data-state=skipped] { --w: 84px; border-style: dashed; border-color: var(--edge); background: var(--surface); color: var(--ink-soft); font-weight: 500; }
-.sign-clock { position: absolute; z-index: 0; top: 0; bottom: 20px; left: calc(var(--person-w) + var(--token-w) + 4px); right: 0; pointer-events: none; background: linear-gradient(var(--edge), var(--edge)) 10% 0 / 1px 100% no-repeat, linear-gradient(var(--edge), var(--edge)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--edge), var(--edge)) 90% 0 / 1px 100% no-repeat; }
-.sign-playhead { position: absolute; top: -6px; bottom: 0; left: var(--p); width: 1.5px; margin-left: -.75px; background: linear-gradient(var(--signal), color-mix(in srgb, var(--signal) 15%, transparent)); }
-.sign-playhead em { position: absolute; bottom: 100%; left: 50%; padding: 3px 7px; transform: translate(-50%, -2px); border-radius: 999px; background: var(--signal); color: var(--surface); font: 600 10px/1.1 'JetBrains Mono', monospace; font-style: normal; font-variant-numeric: tabular-nums; box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--rt-purple) 70%, transparent); }
-.sign-hours { position: relative; grid-column: 2; align-self: stretch; margin-left: calc(var(--token-w) + 4px); }
-.sign-hours span { position: absolute; bottom: 0; left: var(--at); transform: translateX(-50%); font: 10px/1 'JetBrains Mono', monospace; color: var(--ink-soft); }
+.sign-visit[data-state=skipped] { --w: 80px; border-color: var(--edge); color: var(--ink-soft); font-weight: 500; }
+.sign-clock { position: absolute; z-index: 0; top: 0; bottom: 28px; left: calc(var(--person-w) + var(--token-w) + 4px); right: 0; pointer-events: none; }
+.sign-playhead { position: absolute; top: -4px; bottom: 0; left: var(--p); width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--rt-fg) 40%, transparent); }
+.sign-playhead em { position: absolute; bottom: 100%; left: 50%; padding: 3px 6px; transform: translate(-50%, -3px); border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--rt-fg); font: 500 10px/1.1 'JetBrains Mono', monospace; font-style: normal; font-variant-numeric: tabular-nums; }
+/* The hour axis: a hairline with a tick at each hour. */
+.sign-hours { position: relative; grid-column: 2; align-self: stretch; margin-left: calc(var(--token-w) + 4px); border-top: 1px solid var(--edge); }
+.sign-hours span { position: absolute; top: 9px; left: var(--at); transform: translateX(-50%); font: 10px/1 'JetBrains Mono', monospace; color: var(--ink-soft); }
+.sign-hours span::before { content: ''; position: absolute; top: -9px; left: 50%; width: 1px; height: 5px; background: color-mix(in srgb, var(--rt-fg) 30%, var(--edge)); }
 /* A nonce gliding into its visit. */
-.sign-spark { position: absolute; top: 0; left: 0; z-index: 2; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--rt-purple) 55%, transparent); pointer-events: none; }
-.sign-spark[data-type=frost] { background: var(--frost-accent); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--frost-accent) 55%, transparent); }
+.sign-spark { position: absolute; top: 0; left: 0; z-index: 2; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--rt-fg); pointer-events: none; }
 @container (max-width: 26rem) {
   .sign-head { padding-bottom: 10px; }
   .sign-profiles { flex: 1 1 100%; }
@@ -325,7 +325,7 @@
   .sign-person b { display: none; }
   .sign-clock { left: calc(34px + var(--token-w) + 4px); }
   .sign-visit { --w: 64px; font-size: 10px; }
-  .sign-visit[data-state=skipped] { --w: 72px; }
+  .sign-visit[data-state=skipped] { --w: 70px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sign-card, .sign-card[data-celebrate] { animation: none; background-position: 50% 0; }
@@ -360,7 +360,7 @@
 .policy-log { display: grid; align-content: start; gap: 7px; min-height: 78px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--edge); }
 .policy-entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
 .policy-entry b { font: 600 12px/1.2 'JetBrains Mono', monospace; }
-.policy-badge { padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--rt-fg) 6%, transparent); color: var(--ink-soft); font-size: 11px; font-weight: 600; white-space: nowrap; transition: background-color .3s, color .3s; }
+.policy-badge { padding: 2px 7px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); color: var(--ink-soft); font-size: 11px; font-weight: 600; white-space: nowrap; transition: background-color .3s, color .3s; }
 .policy-badge[data-tone=good] { background: var(--good-bg); color: var(--rt-green); }
 .policy-badge[data-tone=review] { background: var(--review-bg); color: var(--review); }
 .policy-listening { margin: 0; font-size: 11px; color: var(--ink-soft); }

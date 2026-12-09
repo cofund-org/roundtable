@@ -6,6 +6,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="RoundTable is an open protocol for Bitcoin multisig wallets: embeddable communication over an encrypted table on Nostr relays, with no coordinator server between the wallets. Each wallet verifies the conversation on its own. Research preview.">
 <meta name="robots" content="noindex, nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RoundTable">
+<meta property="og:title" content="RoundTable — An open protocol for Bitcoin multisig wallets">
+<meta property="og:description" content="Embeddable communication for multisig wallets: the wallets in a multisig talk through an encrypted table on Nostr relays, with no coordinator server between them. Research preview.">
+<meta name="twitter:card" content="summary">
 <title>RoundTable — An open protocol for Bitcoin multisig wallets.</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23171717%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2224%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2224%22%20font-weight%3D%22700%22%20fill%3D%22%23faf9f6%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E">
 <style>
@@ -15,6 +20,7 @@ section { scroll-margin-top:24px; }
 button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offset:5px; }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 </style>
+<script>/* A theme the visitor chose sticks; otherwise the page follows the system's. */try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>
 <link rel="stylesheet" href="./site.css">
 <link rel="stylesheet" href="./chrome.css">
 <link rel="stylesheet" href="./screen-layout.css">
@@ -33,7 +39,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     <div class="rt-nav">
       <div class="rt-brand">
         <a class="rt-logo" href="#rt-home" data-cursor="outline">RoundTable</a>
-        <a class="rt-status-chip" href="./protocol/preview-limits.html" data-cursor="outline" title="Research preview limits"><span class="rt-status-long">Research&nbsp;</span>preview</a>
+        <a class="rt-status-chip" href="#docs" data-cursor="outline" title="The docs, with the research preview limits"><span class="rt-status-long">Research&nbsp;</span>preview</a>
       </div>
       <nav class="rt-links" aria-label="Website navigation">
         <a href="#how-it-works" data-cursor="outline">How it works</a>
@@ -58,7 +64,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <h1 id="rt-headline">An open protocol for Bitcoin multisig wallets.</h1>
           <p class="rt-intro">
             
-            Embeddable communication for multisig wallets. The wallets in a multisig talk through an encrypted table on Nostr relays, with no coordinator server between them. Each one verifies the conversation on its own.
+            Embeddable communication for multisig wallets. The wallets in a multisig talk through an encrypted table on Nostr relays, with no coordinator server between them. Each wallet verifies the conversation on its own.
             
           </p>
           <div class="rt-actions">
@@ -109,62 +115,43 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
           <div class="protocol-panel">
             <div class="flow-reading">
-              <p>Each member runs two pieces.</p>
-              <dl class="hiw-facts">
-                <div><dt>RoundTable</dt><dd>Handles the conversation. Posts encrypted messages to the group’s shared Nostr table and listens for new ones.</dd></div>
-                <div><dt>Bitcoin wallet</dt><dd>Keeps the keys, checks each payment, and signs only when its owner approves.</dd></div>
-              </dl>
+              <p class="layers-lead">Each member runs two pieces: their Bitcoin wallet, and RoundTable embedded in it. RoundTable talks to the group’s shared Nostr table; the wallet keeps the keys and signs only when its owner approves.</p>
             </div>
             <figure class="layers-board anatomy-board">
-              <div class="layers-drawing anatomy">
-                <div class="layers-relay anatomy-table"><span class="nostr-glyph" aria-hidden="true"></span><span><strong>Shared Nostr table</strong><small>Encrypted feed on the group’s relays</small></span><span class="anatomy-members" aria-label="Alice, Bob and Carol. This is Bob’s device."><i>A</i><i class="anatomy-me">B</i><i>C</i></span></div>
+              <div class="layers-drawing anatomy" aria-hidden="true">
+                <div class="layers-relay anatomy-table"><span class="tv-mark"><span class="nostr-glyph"></span></span><strong>Shared Nostr table</strong></div>
                 <div class="anatomy-link"><span>Encrypted posts</span></div>
                 <div class="anatomy-device">
-                  <span class="anatomy-device-name">Bob’s device</span>
-                  <div class="anatomy-layer anatomy-rt">
-                    <strong>RoundTable</strong>
-                    <ul><li>Posts to the table and subscribes to it</li><li>Verifies who wrote each message</li><li>Signs messages with its own Nostr keys</li></ul>
-                  </div>
-                  <div class="anatomy-handoff"><span><i aria-hidden="true">↓</i>Proposal to check</span><span><i aria-hidden="true">↑</i>Signature, if Bob approves</span></div>
-                  <div class="anatomy-layer anatomy-wallet">
-                    <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h6a3 3 0 0 1 0 6H8V5Zm0 6h7a3.25 3.25 0 0 1 0 6.5H8V11Z"/><path d="M10 3v2m3.5-2v2M10 17.5v2.5m3.5-2.5v2.5M6 5h2m-2 12.5h2"/></svg>Bitcoin wallet</strong>
-                    <ul><li>Holds the Bitcoin keys</li><li>Checks inputs, change and fee</li><li>Shows Bob the payment to review</li></ul>
-                  </div>
+                  <div class="anatomy-layer anatomy-rt"><strong>RoundTable</strong></div>
+                  <div class="anatomy-handoff"><span><i>↓</i>Proposal</span><span><i>↑</i>Signature</span></div>
+                  <div class="anatomy-layer anatomy-wallet"><strong><span class="anatomy-coin">₿</span>Bitcoin wallet</strong></div>
                 </div>
               </div>
-              <figcaption>Only RoundTable talks to the relays. The wallet sees a proposal to check and returns a signature only if Bob approves.</figcaption>
+              <figcaption class="assistive">Bob’s device runs two layers under the group’s shared Nostr table, which carries encrypted posts from Alice, Bob and Carol. Only RoundTable talks to the relays: it posts to the table, subscribes to it, verifies who wrote each message and signs messages with its own Nostr keys. It hands the Bitcoin wallet a proposal to check. The wallet holds the Bitcoin keys, checks inputs, change and fee, shows Bob the payment, and returns a signature only if Bob approves.</figcaption>
             </figure>
           </div>
 
           <div class="hiw-embed">
             <h3 id="embed-title">Embed it</h3>
             <div class="hiw-embed-columns">
-              <div class="hiw-embed-column">
-                <h4><span class="hiw-embed-mark hiw-embed-mark--wallet" aria-hidden="true"></span>Your wallet keeps</h4>
+              <div class="hiw-embed-column hiw-embed-column--wallet">
+                <h4><span class="hiw-embed-mark hiw-embed-mark--wallet" aria-hidden="true">₿</span>Your Bitcoin wallet handles</h4>
                 <ul>
                   <li>Bitcoin keys and signing</li>
                   <li>Its view of the chain</li>
-                  <li>Storage and the clock</li>
+                  <li>Storage and the current time, which RoundTable relies on</li>
+                  <li>PSBT review: shows its owner each payment to check and approve</li>
                   <li>The nonce-use marker, for MuSig2 and FROST</li>
-                  <li>The review screen, where its owner approves</li>
                 </ul>
               </div>
-              <div class="hiw-embed-column">
+              <div class="hiw-embed-column hiw-embed-column--rt">
                 <h4><span class="hiw-embed-mark hiw-embed-mark--rt" aria-hidden="true"></span>RoundTable handles</h4>
                 <ul>
                   <li>Formation: invitations, setup and the roster</li>
                   <li>Sealed posts on the relays, checked on arrival</li>
-                  <li>Proposals, signatures and declines</li>
-                  <li>Tally, for MuSig2 and FROST</li>
-                </ul>
-              </div>
-              <div class="hiw-embed-column hiw-embed-column--today">
-                <h4>Today</h4>
-                <ul>
-                  <li>Two Rust crates, MIT: <code>roundtable</code> and <code>roundtable-core</code></li>
-                  <li>The coordinator never holds Bitcoin keys</li>
-                  <li>No stable API yet: formats may change</li>
-                  <li>A reference browser wallet built on the same crates</li>
+                  <li>Transport of PSBT proposals, signatures and declines</li>
+                  <li>Relay connections, and catching up after time away</li>
+                  <li>Tally nonce management engine, for MuSig2 and FROST</li>
                 </ul>
               </div>
             </div>
@@ -198,7 +185,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <div class="flow-actors" style="--count:3">
                 <div><span class="actor-initial" aria-hidden="true">A</span><strong>Alice</strong></div>
                 <div><span class="actor-initial" aria-hidden="true">B</span><strong>Bob</strong></div>
-                <div><span class="nostr-glyph" aria-hidden="true"></span><strong>Nostr relays</strong></div>
+                <div><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><strong>Nostr relays</strong></div>
               </div>
               <div class="flow-steps">
                 <div class="flow-rails" aria-hidden="true"><i style="left:16.666666666666668%"></i><i style="left:50%"></i><i style="left:83.33333333333333%"></i></div>
@@ -250,9 +237,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <div class="table-views" aria-hidden="true">
                 <div class="table-view" data-step-view>
                   <div class="tv-relays">
-                    <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 1</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
-                    <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 2</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
-                    <div class="tv-relay"><span class="nostr-glyph"></span><b>Relay 3</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                    <div class="tv-relay"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 1</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                    <div class="tv-relay"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 2</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
+                    <div class="tv-relay"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 3</b><span class="tv-posts"><i></i><i></i><i></i></span></div>
                   </div>
                   <div class="tv-members"><span class="actor-initial">A</span><span class="actor-initial">B</span><span class="actor-initial">C</span><small>Posts from these keys are accepted</small></div>
                 </div>
@@ -271,9 +258,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                   <div class="tv-sender"><span class="actor-initial">A</span><b>Alice’s post</b></div>
                   <div class="tv-fan"><i></i></div>
                   <div class="tv-relays">
-                    <div class="tv-relay" data-state="ok"><span class="nostr-glyph"></span><b>Relay 1</b><small>Accepted</small></div>
-                    <div class="tv-relay" data-state="ok"><span class="nostr-glyph"></span><b>Relay 2</b><small>Accepted</small></div>
-                    <div class="tv-relay" data-state="wait"><span class="nostr-glyph"></span><b>Relay 3</b><small>Retrying</small></div>
+                    <div class="tv-relay" data-state="ok"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 1</b><small>Accepted</small></div>
+                    <div class="tv-relay" data-state="ok"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 2</b><small>Accepted</small></div>
+                    <div class="tv-relay" data-state="wait"><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><b>Relay 3</b><small>Retrying</small></div>
                   </div>
                   <p class="tv-note">Sent once every relay has accepted it.</p>
                 </div>
@@ -292,13 +279,13 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
                 </div>
                 <div class="table-view" data-step-view>
                   <div class="table-feed-drawing">
-                    <div class="table-post"><strong>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
+                    <div class="table-post"><strong><i class="tf-seat" aria-hidden="true">A</i>Alice</strong><span>Publishes a signed, encrypted proposal</span></div>
                     <div class="table-post-line"></div>
-                    <div class="layers-relay"><span class="nostr-glyph"></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob, and Carol</small></span></div>
+                    <div class="layers-relay"><span class="tf-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><span><strong>Shared Nostr table</strong><small>Posts from Alice, Bob, and Carol</small></span><span class="tf-relays" aria-hidden="true"><span><i></i><i></i><i></i></span>3 relays</span></div>
                     <div class="layers-fork"></div>
                     <div class="table-readers">
-                      <div><strong>Bob is online</strong><span>Receives the post through his live subscription.</span></div>
-                      <div><strong>Carol reconnects later</strong><span>Fetches the post if a relay still has it.</span></div>
+                      <div><em class="tf-status" data-live>Live</em><strong><i class="tf-seat" aria-hidden="true">B</i>Bob is online</strong><span>Receives the post through his live subscription.</span></div>
+                      <div><em class="tf-status">Later</em><strong><i class="tf-seat" aria-hidden="true">C</i>Carol reconnects later</strong><span>Fetches the post if a relay still has it.</span></div>
                     </div>
                   </div>
                 </div>
@@ -318,7 +305,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
             <figcaption class="ts-head">
               <span class="ts-caption"><span class="ts-title" id="ts-title">The table’s conversation</span><span class="ts-sub">2-of-3 script multisig · One payment</span></span>
               <span class="ts-tools">
-                <span class="rt-label-chip">Illustration</span>
                 <button class="ts-switch" type="button" role="switch" aria-checked="false" data-transcript-switch data-cursor="outline" hidden><span class="ts-track" aria-hidden="true"><i></i></span>Read as a relay</button>
               </span>
             </figcaption>
@@ -404,7 +390,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               <figcaption>2-of-3 script multisig · One input</figcaption>
               <div class="flow-actors" style="--count:4">
                 <div><span class="actor-initial" aria-hidden="true">A</span><strong>Alice</strong></div>
-                <div><span class="nostr-glyph" aria-hidden="true"></span><strong>Nostr relays</strong></div>
+                <div><span class="tv-mark" aria-hidden="true"><span class="nostr-glyph"></span></span><strong>Nostr relays</strong></div>
                 <div><span class="actor-initial" aria-hidden="true">B</span><strong>Bob</strong></div>
                 <div><span class="bitcoin-mark" aria-hidden="true">₿</span><strong>Bitcoin</strong></div>
               </div>
@@ -445,7 +431,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
           <p class="hiw-links">
             <a href="./protocol/tally.html" data-cursor="outline">Tally, in full <span aria-hidden="true">↗</span></a>
-            <a href="#one-visit-case" data-cursor="outline">See it on a signing day <span aria-hidden="true">→</span></a>
           </p>
         </section>
 
@@ -528,7 +513,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </div>
         <figure class="use-diagram fund-wallet" data-fund-wallet>
           <figcaption class="assistive">The Open-source fund wallet’s home screen. Grant proposals from Alice arrive on their own and stack up, then wait for you. Review shows the recipient, the amount, the fee and what your wallet checked, and your wallet adds its signature only when you approve.</figcaption>
-          <span class="rt-label-chip uc-figure-chip">Illustration</span>
           <div class="fund-screen">
             <div class="fund-top" aria-hidden="true">
               <b>Open-source fund</b><span class="fund-quorum">2-of-3</span>
@@ -586,8 +570,8 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
       <div class="uc-case-grid">
         <div class="uc-case-head flow-reading">
           <div class="rt-kicker">FROST &amp; MuSig2</div>
-          <h2 id="one-visit-case-title">Sign FROST and MuSig2 payments in one visit.</h2>
-          <p>Co-signers post their public nonces to the table before a payment exists, so each one can review and sign it in a single visit.</p>
+          <h2 id="one-visit-case-title">Co-sign from different time zones.</h2>
+          <p>Each co-signer reviews and signs a FROST or MuSig2 payment in a single visit, whenever they next come online.</p>
         </div>
         <div class="uc-case-body flow-reading">
           <dl class="hiw-facts hiw-facts--stack">
@@ -597,7 +581,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </dl>
         </div>
         <figure class="use-diagram sign-scene" data-sign-scene>
-          <span class="rt-label-chip uc-figure-chip">Illustration</span>
           <div class="sign-head">
             <span>Single-visit signing</span>
             <fieldset class="sign-profiles" data-profile-controls data-profile="frost" hidden>
@@ -663,7 +646,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </div>
         <figure class="use-diagram policy-scene" data-policy-scene>
           <figcaption><span>Example supplier payments</span><strong>Any 2 of 3 keys</strong><span class="assistive">The company’s operations wallet proposes a supplier payment of 0.12 BTC. The provider’s signer receives it from the table, finds it below 0.20 BTC and co-signs automatically, and the payment is sent. Next the company proposes 0.35 BTC. That is 0.20 BTC or more, so the signer waits for a human reviewer, co-signs after approval, and the payment is sent.</span></figcaption>
-          <span class="rt-label-chip uc-figure-chip">Example integration</span>
           <div class="policy-panes" aria-hidden="true">
             <section class="custody-wallet policy-wallet">
               <header><b>Company wallet</b><span class="custody-status">Operations key</span></header>
@@ -721,7 +703,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         </div>
         <figure class="use-diagram custody-scene" data-custody-scene>
           <figcaption><span>Foundation reserves</span><strong>2-of-3 script multisig</strong><span class="assistive">Three institutions each run their own copy of the wallet. The foundation posts a payment proposal with its own signature, and both custodians receive it through the agreed relays. The foundation goes offline, Custodian A adds the second signature, and the payment is sent. When the foundation reconnects, its wallet catches up.</span></figcaption>
-          <span class="rt-label-chip uc-figure-chip">Illustration</span>
           <div class="custody-net" aria-hidden="true">
             <div class="custody-relays" data-custody-relays><span class="nostr-glyph"></span><b>Agreed Nostr relays</b></div>
             <div class="custody-links"><i data-link="foundation"><b></b></i><i data-link="a"><b></b></i><i data-link="b"><b></b></i></div>
@@ -776,23 +757,9 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <h2 id="implementation-title">The reference<br> implementation</h2>
           <div class="elsewhere-cat" aria-hidden="true"><span class="elsewhere-cat-art"></span></div>
         </div>
-        <div class="wl-grid">
-          <div class="wl-info flow-reading">
-            <p class="wl-lead">The reference implementation is on GitHub: two Rust crates, <code>roundtable</code> and <code>roundtable-core</code>, that carry the protocol, and a browser wallet built on them. MIT licensed.</p>
-            <p class="wl-lead">The wallet also runs here as a web app, so you can try a table with test funds on Mutinynet. It forms script multisig, MuSig2 and FROST tables, and signs only when you approve.</p>
-            <div class="wl-actions">
-              <a class="hiw-primary" href="https://github.com/cofund-org/roundtable" data-cursor="fill">View on GitHub <span aria-hidden="true">↗</span></a>
-              <a class="wl-secondary" href="/wallet/" data-cursor="outline">Open the web app <span aria-hidden="true">↗</span></a>
-            </div>
-            <dl class="hiw-facts hiw-facts--stack wl-facts">
-              <div><dt>Test funds</dt><dd>When you create a table, your wallet asks the Mutinynet faucet for 10,000 sats, sent to the table’s first address. The faucet doesn’t reply, so if nothing arrives, it may be down.</dd></div>
-              <div><dt>Back up yourself</dt><dd>The wallet never asks. Save the recovery words and the table recovery file from the Members page: a seat needs both.</dd></div>
-              <div><dt>One browser per member</dt><dd>Each member is a wallet in its own browser or browser profile, with its keys in that browser’s storage. Test funds only.</dd></div>
-            </dl>
-          </div>
+        <div class="wl-stage">
           <figure class="wl-preview">
             <figcaption class="assistive">The reference wallet, the web app, on its home screen for a 2-of-3 team wallet: the balance, Send and Receive, three proposals, two of them waiting for your review and one of yours waiting for signatures, and recent activity.</figcaption>
-            <span class="rt-label-chip wl-chip">Illustration</span>
             <div class="wl-window" aria-hidden="true">
               <div class="wl-bar"><i></i><i></i><i></i><span class="wl-url">/wallet/</span><span class="wl-net">Mutinynet</span></div>
               <div class="use-diagram fund-wallet wl-app">
@@ -842,6 +809,15 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
               </div>
             </div>
           </figure>
+          <div class="wl-actions">
+              <a class="hiw-primary" href="https://github.com/cofund-org/roundtable" data-cursor="fill">View on GitHub <span aria-hidden="true">↗</span></a>
+              <a class="wl-secondary" href="/wallet/" data-cursor="outline">Open the web app <span aria-hidden="true">↗</span></a>
+            </div>
+          <dl class="wl-facts">
+            <div><dt>The code</dt><dd>Two Rust crates, <code>roundtable</code> and <code>roundtable-core</code>, carry the protocol, and the browser wallet is built on them. MIT licensed.</dd></div>
+            <div><dt>Mutinynet Airdrop</dt><dd>When you create a table, your wallet asks the Mutinynet faucet for 10,000 sats, sent to the table’s first address. The faucet doesn’t reply, so if nothing arrives, it may be down.</dd></div>
+            <div><dt>One browser per member</dt><dd>To test a table on one computer, give each member their own browser profile. One tab holds the wallet at a time.</dd></div>
+            </dl>
         </div>
       </div>
     </section>
@@ -876,11 +852,11 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
             <h3 id="developer-guides-title" class="assistive">Documents</h3>
             <a href="./protocol/technical.html" data-cursor="outline">
               <strong>Technical profile</strong>
-              <span>Start with an overview of a table’s members, transport, and signing rules.</span>
+              <span>Start with an overview of a table’s members, transport and signing rules.</span>
             </a>
             <a href="./protocol/protocol.html" data-cursor="outline">
               <strong>Protocol reference</strong>
-              <span>Follow formation, encrypted messages, and payments through verification and recovery.</span>
+              <span>Follow formation, encrypted messages and payments through verification and recovery.</span>
             </a>
             <a href="./protocol/tally.html" data-cursor="outline">
               <strong>Tally signing</strong>
@@ -892,7 +868,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
             </a>
             <a href="./protocol/preview-limits.html" data-cursor="outline">
               <strong>Research preview limits</strong>
-              <span>Check supported wallets, relay assumptions, and backup requirements.</span>
+              <span>Check supported wallets, relay assumptions and backup requirements.</span>
             </a>
           </nav>
         </div>
@@ -905,7 +881,6 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     <nav aria-label="Footer">
       <a href="https://github.com/cofund-org/roundtable" data-cursor="outline">GitHub</a>
       <a href="./protocol/" data-cursor="outline">Docs</a>
-      <a href="./protocol/preview-limits.html" data-cursor="outline">Research preview limits</a>
       <a href="https://github.com/cofund-org/roundtable/blob/main/SECURITY.md" data-cursor="outline">Security policy</a>
     </nav>
   </footer>
@@ -913,8 +888,15 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     (function () {
       const root = document.getElementById('rt-website-concept');
       const theme = root.querySelector('.rt-theme');
-      let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      try { const saved = localStorage.getItem('roundtable-theme'); if (saved) dark = saved === 'dark'; } catch (_) {}
+      // The page starts in the system's theme and follows it as it changes, until the visitor
+      // presses the theme button. Their choice is saved and sticks from then on.
+      const system = window.matchMedia('(prefers-color-scheme: dark)');
+      let chosen = null;
+      try { chosen = localStorage.getItem('roundtable-theme'); } catch (_) {}
+      if (chosen !== 'dark' && chosen !== 'light') chosen = null;
+      let dark = chosen ? chosen === 'dark' : system.matches;
+      function choose(next) { dark = next; chosen = dark ? 'dark' : 'light'; applyTheme(); try { localStorage.setItem('roundtable-theme', chosen); } catch (_) {} }
+      system.addEventListener('change', function () { if (chosen) return; dark = system.matches; applyTheme(); });
       function applyTheme() {
         root.style.colorScheme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
@@ -924,8 +906,8 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         theme.title = label;
         window.dispatchEvent(new Event('roundtable:theme'));
       }
-      theme.addEventListener('click',function () { dark = !dark; applyTheme(); try { localStorage.setItem('roundtable-theme', dark ? 'dark' : 'light'); } catch (_) {} });
-      window.addEventListener('roundtable:set-theme', function (event) { dark = event.detail === 'dark'; applyTheme(); try { localStorage.setItem('roundtable-theme', dark ? 'dark' : 'light'); } catch (_) {} });
+      theme.addEventListener('click', function () { choose(!dark); });
+      window.addEventListener('roundtable:set-theme', function (event) { choose(event.detail === 'dark'); });
       applyTheme();
     }());
   </script>

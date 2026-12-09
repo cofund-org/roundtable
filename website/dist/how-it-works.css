@@ -90,21 +90,6 @@
 
 /* Embed it: what the embedding wallet keeps, what RoundTable handles, and where it stands.
    The first two take the colours of the two layers in the drawing above. */
-#rt-website-concept .hiw-embed { margin-top:clamp(28px,4vh,44px); overflow:hidden; border:1px solid var(--rt-rule); border-radius:20px; background:var(--surface); }
-#rt-website-concept .hiw-embed > h3 { margin:0; padding:16px clamp(18px,2vw,24px) 15px; border-bottom:1px solid var(--rt-rule); font-size:clamp(19px,1.5vw,22px); font-weight:600; line-height:1.2; letter-spacing:-.03em; }
-#rt-website-concept .hiw-embed-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-#rt-website-concept .hiw-embed-column { padding:18px clamp(18px,2vw,24px) 22px; }
-#rt-website-concept .hiw-embed-column + .hiw-embed-column { border-left:1px solid var(--rt-rule); }
-#rt-website-concept .hiw-embed-column:nth-child(1) { background:var(--rt-panel); }
-#rt-website-concept .hiw-embed-column:nth-child(2) { background:var(--rt-lavender); }
-#rt-website-concept .hiw-embed h4 { display:flex; align-items:center; gap:8px; margin:0 0 12px; font:500 11px/1.4 'JetBrains Mono',monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--rt-fg); }
-#rt-website-concept .hiw-embed-column:nth-child(2) h4 { color:var(--signal); }
-#rt-website-concept .hiw-embed-mark { flex:none; width:7px; height:7px; border-radius:50%; background:currentColor; }
-#rt-website-concept .hiw-embed-mark--wallet { border-radius:2px; }
-#rt-website-concept .hiw-embed ul { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
-#rt-website-concept .hiw-embed li { position:relative; padding-left:13px; color:var(--rt-muted); font-size:14px; line-height:1.45; text-wrap:pretty; }
-#rt-website-concept .hiw-embed li::before { content:""; position:absolute; top:.62em; left:2px; width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.6; }
-#rt-website-concept .hiw-embed code { font:500 12.5px/1 'JetBrains Mono',monospace; color:var(--rt-fg); }
 
 /* Prose sections: the main explanation, and beside it what others have found. */
 #rt-website-concept .hiw-prose { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); align-items:start; gap:clamp(28px,4.2vw,64px); }
@@ -179,7 +164,6 @@
 }
 @media (max-width:799px) {
   #rt-website-concept .hiw-embed-columns, #rt-website-concept .hiw-steps { grid-template-columns:minmax(0,1fr); }
-  #rt-website-concept .hiw-embed-column + .hiw-embed-column { border-left:0; border-top:1px solid var(--rt-rule); }
   #rt-website-concept .hiw-steps li::before { margin-bottom:12px; }
 }
 @media (max-width:760px) {
@@ -196,7 +180,7 @@
   #rt-website-concept .hiw-section-head h2 { font-size:26px; }
   #rt-website-concept .hiw-caveat, #rt-website-concept .hiw-primary { margin-left:0; }
 }
-@media (max-width:640px) {
+@media (max-width:820px) {
   /* The shared header (chrome.css) takes two rows here, about 79px; land jumps below it. */
   #rt-website-concept .hiw { --hiw-header:80px; }
 }
@@ -207,3 +191,208 @@
 @media (prefers-reduced-motion:reduce) {
   #rt-website-concept .hiw :is(.hiw-rail a,.hiw-rail a::before,.hiw-step-link,.hiw-links a span,.hiw-primary,.hiw-primary span) { transition:none; }
 }
+
+/* Catch up: the shared table, in Nostr's purple, drawn among ink. Alice's post comes down into the table, a card on
+   the group's relays, and forks to Bob, who is live, and Carol, who reads it later. */
+#rt-website-concept .table-feed-drawing { --tf-line: color-mix(in srgb, var(--rt-fg) 30%, var(--rt-rule)); }
+#rt-website-concept .table-feed-drawing .tf-seat { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--rt-fg); color: var(--rt-bg); font: 650 11px/1 Inter, Arial, sans-serif; font-style: normal; }
+#rt-website-concept .table-feed-drawing :is(.table-post, .table-readers) strong { display: inline-flex; align-items: center; }
+#rt-website-concept .table-feed-drawing .table-post { gap: 4px; }
+#rt-website-concept .table-feed-drawing .table-post-line { height: 26px; margin-top: 8px; border-left: 1px solid var(--tf-line); }
+#rt-website-concept .table-feed-drawing .table-post-line::after { left: -3.5px; bottom: 1px; width: 6px; height: 6px; border-color: var(--tf-line); border-width: 0 1px 1px 0; }
+#rt-website-concept .table-feed-drawing .layers-relay { gap: 12px; margin-top: 4px; padding: 10px 20px 10px 10px; border: 1px solid color-mix(in srgb, var(--rt-fg) 18%, var(--rt-rule)); border-radius: 16px; background: var(--surface, var(--rt-bg)); color: var(--rt-fg); text-align: left; }
+#rt-website-concept .table-feed-drawing .layers-relay strong { font-size: 15px; font-weight: 620; letter-spacing: -.01em; }
+#rt-website-concept .table-feed-drawing .layers-relay small { margin-top: 2px; color: var(--rt-muted); font-size: 12px; font-weight: 400; }
+#rt-website-concept .table-feed-drawing .tf-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: light-dark(#5e43a8, #6a4bdc); color: #fff; }
+#rt-website-concept .table-feed-drawing .tf-mark .nostr-glyph { width: 20px; height: 20px; }
+#rt-website-concept .table-feed-drawing .tf-relays { display: grid; justify-items: start; gap: 6px; margin-left: 6px; padding-left: 16px; border-left: 1px solid var(--rt-rule); color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .06em; white-space: nowrap; }
+#rt-website-concept .table-feed-drawing .tf-relays > span { display: flex; gap: 4px; }
+#rt-website-concept .table-feed-drawing .tf-relays i { width: 6px; height: 6px; border-radius: 50%; background: var(--signal, var(--rt-purple)); }
+#rt-website-concept .table-feed-drawing .layers-fork { --trace: var(--tf-line); height: 28px; }
+#rt-website-concept .table-feed-drawing .layers-fork::before { border-left-width: 1px; }
+#rt-website-concept .table-feed-drawing .layers-fork::after { border-width: 1px 1px 0; border-radius: 10px 10px 0 0; }
+#rt-website-concept .table-feed-drawing .table-readers > div { justify-items: start; gap: 6px; padding: 14px 16px 15px; border-radius: 14px; text-align: left; background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .table-feed-drawing .table-readers span { font-size: 13px; }
+#rt-website-concept .table-feed-drawing .tf-status { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; font-style: normal; letter-spacing: .14em; text-transform: uppercase; }
+#rt-website-concept .table-feed-drawing .tf-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rt-fg); }
+#rt-website-concept .table-feed-drawing .tf-status[data-live]::before { background: var(--rt-fg); }
+@media (max-width: 560px) {
+  #rt-website-concept .table-feed-drawing .tf-relays { display: none; }
+  #rt-website-concept .table-feed-drawing .table-readers > div { padding: 12px; }
+  #rt-website-concept .table-feed-drawing .table-readers strong { align-items: flex-start; font-size: 14px; line-height: 1.35; }
+  #rt-website-concept .table-feed-drawing .table-readers .tf-seat { width: 20px; height: 20px; margin-top: -1px; font-size: 10px; }
+}
+
+/* The table's steps, drawn like Catch up: ink throughout, the relays on Nostr-purple tiles,
+   members as solid seats, statuses as dot tags. The selected step is a solid ink pill. */
+#rt-website-concept .hiw { --tv-line: color-mix(in srgb, var(--rt-fg) 30%, var(--rt-rule)); --tv-nostr: light-dark(#5e43a8, #6a4bdc); --tv-edge: color-mix(in srgb, var(--rt-fg) 18%, var(--rt-rule)); }
+#rt-website-concept .hiw .table-step { background: var(--surface, var(--rt-bg)); transition: border-color .2s, color .2s; }
+#rt-website-concept .hiw .table-step:hover { border-color: color-mix(in srgb, var(--rt-fg) 35%, var(--rt-rule)); color: var(--rt-fg); }
+#rt-website-concept .hiw .table-step[aria-pressed="true"] { border-color: var(--rt-fg); background: var(--rt-fg); color: var(--rt-bg); }
+#rt-website-concept .hiw .table-step[aria-pressed="true"] b { border-color: var(--rt-bg); background: var(--rt-bg); color: var(--rt-fg); }
+#rt-website-concept .hiw .table-views .actor-initial { background: var(--rt-fg); color: var(--rt-bg); font-weight: 650; }
+#rt-website-concept .hiw .tv-mark { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--tv-nostr); color: #fff; }
+#rt-website-concept .hiw .tv-mark .nostr-glyph { width: 17px; height: 17px; color: inherit; }
+/* 1 · Feed: three relays, each holding the table's posts. */
+#rt-website-concept .hiw .tv-relay { gap: 8px; padding: 16px 10px 14px; border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-posts { gap: 5px; width: 70%; margin-top: 4px; }
+#rt-website-concept .hiw .tv-posts i { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--rt-fg) 16%, transparent); }
+#rt-website-concept .hiw .tv-members { gap: 5px; margin-top: 4px; }
+#rt-website-concept .hiw .tv-members .actor-initial, #rt-website-concept .hiw .tv-sender .actor-initial { width: 22px; height: 22px; font-size: 11px; }
+/* 2 · Sealed: three envelopes, the border darker the closer it is to the words. */
+#rt-website-concept .hiw .tv-outer { border-color: var(--tv-edge); border-radius: 16px; background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-seal { background: var(--surface, var(--rt-bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 32%, var(--rt-rule)); }
+#rt-website-concept .hiw .tv-seal > b { color: var(--rt-fg); }
+#rt-website-concept .hiw .tv-message { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 60%, var(--rt-rule)); }
+/* 3 · Posted: Alice's post fans out to every relay. */
+#rt-website-concept .hiw .tv-sender { padding: 4px 14px 4px 4px; border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-fan { --trace: var(--tv-line); }
+#rt-website-concept .hiw .tv-fan::before, #rt-website-concept .hiw .tv-fan i { border-left-width: 1px; }
+#rt-website-concept .hiw .tv-fan::after { border-width: 1px 1px 0; border-radius: 10px 10px 0 0; }
+#rt-website-concept .hiw .tv-relay[data-state] small { display: inline-flex; align-items: center; gap: 6px; color: var(--rt-muted); font: 500 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+#rt-website-concept .hiw .tv-relay[data-state] small::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rt-fg); }
+#rt-website-concept .hiw .tv-relay[data-state=ok] small::before { background: var(--rt-fg); }
+#rt-website-concept .hiw .tv-relay[data-state] small::after { content: none; }
+#rt-website-concept .hiw .tv-relay[data-state=wait] { border-color: var(--tv-line); }
+/* 4 · Checked: Bob's wallet ticks off each check, then shows the payment. */
+#rt-website-concept .hiw .tv-checks { gap: 12px; padding: 18px 20px; border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .tv-checks > b { display: flex; align-items: center; gap: 8px; }
+#rt-website-concept .hiw .tv-checks > b::before { content: 'B'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--rt-fg); color: var(--rt-bg); font: 650 11px/1 Inter, Arial, sans-serif; }
+#rt-website-concept .hiw .tv-checks ol { gap: 9px; padding-left: 4px; }
+#rt-website-concept .hiw .tv-checks li::before { width: 14px; height: 14px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--rt-fg); color: var(--rt-fg); font-size: 9px; }
+#rt-website-concept .hiw .tv-result { margin-top: 2px; padding: 6px 13px; background: var(--rt-fg); color: var(--rt-bg); }
+@media (max-width:680px) {
+  /* Number-only steps: the selected one is a plain solid circle. */
+  #rt-website-concept .hiw .table-step[aria-pressed="true"] b { border-color: var(--rt-fg); background: var(--rt-fg); color: var(--rt-bg); }
+}
+
+/* Formation and Spending sequence diagrams, drawn like the table's steps: members as solid
+   seats, Nostr on its purple tile, Bitcoin on its orange coin. Arrows are quiet ink; the
+   current message is full ink with a solid step number on a lavender band. */
+#rt-website-concept .hiw .flow-board { --flow-quiet: color-mix(in srgb, var(--rt-fg) 26%, var(--rt-rule)); }
+#rt-website-concept .hiw .flow-actors { margin: 20px 0 6px; }
+#rt-website-concept .hiw .flow-actors > div { gap: 7px; }
+#rt-website-concept .hiw .flow-actors .actor-initial { width: 30px; height: 30px; background: var(--rt-fg); color: var(--rt-bg); font-size: 13px; }
+#rt-website-concept .hiw .flow-actors .bitcoin-mark { width: 30px; height: 30px; background: #f7931a; color: #fff; font-size: 15px; }
+#rt-website-concept .hiw .flow-actors strong { font-size: 13px; font-weight: 600; }
+#rt-website-concept .hiw .flow-rails i { border-left-color: color-mix(in srgb, var(--rt-fg) 16%, var(--rt-rule)); }
+#rt-website-concept .hiw .flow-steps { counter-reset: flow-step; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step) { counter-increment: flow-step; color: var(--flow-quiet); background: none; transition: color .2s; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):hover { color: color-mix(in srgb, var(--rt-fg) 60%, var(--rt-rule)); background: color-mix(in srgb, var(--rt-lavender) 45%, transparent); }
+/* The current message keeps a full-width band, so the stage reads at a glance. */
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step)[aria-pressed="true"] { color: var(--rt-fg); background: color-mix(in srgb, var(--rt-lavender) 80%, transparent); font-weight: 400; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):is(:hover, [aria-pressed="true"]) .message-label { background: none; }
+#rt-website-concept .hiw .flow-board .message-label { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; background: var(--surface, var(--rt-bg)); color: var(--rt-muted); font-size: 13px; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step):hover .message-label { color: var(--rt-fg); }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step)[aria-pressed="true"] .message-label { color: var(--rt-fg); font-weight: 600; }
+#rt-website-concept .hiw .flow-board .message-label::before { content: counter(flow-step); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rt-rule); color: var(--rt-muted); font: 600 9.5px/1 'JetBrains Mono', monospace; }
+#rt-website-concept .hiw .flow-board .message-row:not(.table-step)[aria-pressed="true"] .message-label::before { background: var(--rt-fg); box-shadow: none; color: var(--rt-bg); }
+#rt-website-concept .hiw .flow-board .message-arrow { border-top-width: 1.5px; }
+#rt-website-concept .hiw .flow-board .message-arrow::after { top: -4.5px; border-top-width: 1.5px; border-right-width: 1.5px; }
+#rt-website-concept .hiw .flow-board .message-arrow::before { top: -3.75px; }
+#rt-website-concept .hiw .flow-board .message-arrow.exchange::before { top: -4.5px; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+#rt-website-concept .hiw .flow-board .message-arrow.chain { color: inherit; }
+#rt-website-concept .hiw .flow-board .message-arrow.local { border-width: 1.5px 1.5px 1.5px 0; }
+
+/* Layers: Bob's device under the shared table, drawn like the other diagrams. The table is a
+   card on the Nostr-purple tile, Bob a solid seat among the members; RoundTable is the layer
+   with the stronger outline and the site's dot, the wallet carries the Bitcoin coin. */
+#rt-website-concept .hiw .anatomy { --trace: var(--tv-line); }
+#rt-website-concept .hiw .anatomy-table { gap: 12px; padding: 10px 12px 10px 10px; border: 1px solid var(--tv-edge); border-radius: 16px; background: var(--surface, var(--rt-bg)); color: var(--rt-fg); text-align: left; }
+#rt-website-concept .hiw .anatomy-table strong { font-size: 15px; font-weight: 620; letter-spacing: -.01em; }
+#rt-website-concept .hiw .anatomy-table small { margin-top: 2px; color: var(--rt-muted); font-size: 12px; font-weight: 400; }
+#rt-website-concept .hiw .anatomy-table .tv-mark { width: 36px; height: 36px; border-radius: 10px; }
+#rt-website-concept .hiw .anatomy-table .tv-mark .nostr-glyph { width: 19px; height: 19px; }
+#rt-website-concept .hiw .anatomy-link, #rt-website-concept .hiw .anatomy-device::before { border-left-width: 1px; }
+#rt-website-concept .hiw .anatomy-link::before, #rt-website-concept .hiw .anatomy-device::after { border-left-width: 1px; border-top-width: 1px; }
+#rt-website-concept .hiw .anatomy-link span { color: var(--rt-muted); }
+#rt-website-concept .hiw .anatomy-device { border-color: var(--tv-edge); background: var(--surface, var(--rt-bg)); }
+#rt-website-concept .hiw .anatomy-layer { background: var(--surface, var(--rt-bg)); box-shadow: inset 0 0 0 1px var(--tv-edge); }
+#rt-website-concept .hiw .anatomy-rt { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 60%, var(--rt-rule)); }
+#rt-website-concept .hiw .anatomy-rt strong::before { width: 16px; height: 16px; background: var(--rt-fg); }
+#rt-website-concept .hiw .anatomy-coin { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: #f7931a; color: #fff; font: 700 10px/1 Inter, Arial, sans-serif; }
+#rt-website-concept .hiw .anatomy-handoff span { color: var(--rt-muted); }
+#rt-website-concept .hiw .anatomy-handoff i { color: var(--rt-fg); }
+
+/* Embed it: a subheading over two cards that mirror the Layers drawing, the Bitcoin wallet
+   with its coin and RoundTable with its dot and the stronger outline. */
+#rt-website-concept .hiw-embed { margin-top: clamp(40px, 6vh, 64px); }
+#rt-website-concept .hiw-embed > h3 { margin: 0 0 16px; font-size: clamp(19px, 1.5vw, 22px); font-weight: 600; line-height: 1.25; letter-spacing: -.03em; }
+#rt-website-concept .hiw-embed-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#rt-website-concept .hiw-embed-column { padding: 20px clamp(18px, 2vw, 24px) 22px; border-radius: 16px; background: var(--surface, var(--rt-bg)); box-shadow: inset 0 0 0 1px var(--tv-edge); }
+#rt-website-concept .hiw-embed-column--rt { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-fg) 60%, var(--rt-rule)); }
+#rt-website-concept .hiw-embed h4 { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; color: var(--rt-fg); font-size: 16px; font-weight: 620; letter-spacing: -.02em; }
+#rt-website-concept .hiw-embed-mark { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--rt-fg); }
+#rt-website-concept .hiw-embed-mark--wallet { display: grid; place-items: center; background: #f7931a; color: #fff; font: 700 10px/1 Inter, Arial, sans-serif; }
+#rt-website-concept .hiw-embed ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#rt-website-concept .hiw-embed li { position: relative; padding-left: 14px; color: var(--rt-muted); font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+#rt-website-concept .hiw-embed li::before { content: ""; position: absolute; top: .62em; left: 2px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
+@media (max-width: 680px) { #rt-website-concept .hiw-embed-columns { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
+/* Layers, slimmed: the drawing shows only the shape, the table above Bob's device and its two
+   layers, so it sits beside the two rows of text at about their height. Its words are in the
+   figure's description. */
+#rt-website-concept .hiw .anatomy-board .layers-drawing { min-height: 0; padding: clamp(14px, 1.6vw, 20px) clamp(16px, 2.4vw, 32px); }
+#rt-website-concept .hiw .anatomy-table { gap: 10px; padding: 8px 10px 8px 8px; }
+#rt-website-concept .hiw .anatomy-table .tv-mark { width: 30px; height: 30px; border-radius: 9px; }
+#rt-website-concept .hiw .anatomy-table .tv-mark .nostr-glyph { width: 17px; height: 17px; }
+#rt-website-concept .hiw .anatomy-table strong { font-size: 14px; white-space: nowrap; }
+#rt-website-concept .hiw .anatomy-device { width: min(100%, 340px); padding: 30px 12px 12px; }
+#rt-website-concept .hiw .anatomy-layer { display: flex; justify-content: center; padding: 11px 14px; }
+#rt-website-concept .hiw .anatomy-layer strong { gap: 9px; font-size: 14px; }
+#rt-website-concept .hiw .anatomy-handoff { padding: 7px 4px; }
+#rt-website-concept .hiw .anatomy-handoff span { font-size: 10.5px; letter-spacing: .02em; }
+/* Embed it: a heading the size of the section's own, over two plain columns of text. */
+#rt-website-concept .hiw .hiw-embed { margin-top: clamp(56px, 8vh, 96px); }
+#rt-website-concept .hiw .hiw-embed > h3 { max-width: 24ch; margin: 0 0 clamp(20px, 3vh, 32px); font-size: clamp(26px, 2.8vw, 40px); font-weight: 550; line-height: 1.12; letter-spacing: -.046em; }
+#rt-website-concept .hiw .hiw-embed-columns { gap: clamp(28px, 4.2vw, 64px); }
+#rt-website-concept .hiw .hiw-embed-column { padding: 18px 0 0; border-top: 1px solid var(--rt-rule); border-radius: 0; background: none; box-shadow: none; }
+#rt-website-concept .hiw .hiw-embed h4 { margin-bottom: 12px; }
+#rt-website-concept .hiw .hiw-embed li { font-size: clamp(14px, 1.05vw, 16px); }
+@media (max-width: 680px) { #rt-website-concept .hiw .hiw-embed-columns { gap: 26px; } }
+#rt-website-concept .hiw .protocol-panel > figure.anatomy-board { align-self: stretch; min-block-size: 0; }
+#rt-website-concept .hiw .anatomy-board .layers-drawing { align-content: center; }
+/* The shared table in Nostr's purple, and the encrypted posts that reach Bob's RoundTable in it too. */
+#rt-website-concept .hiw .anatomy { --trace: color-mix(in srgb, var(--signal) 70%, transparent); }
+#rt-website-concept .hiw .anatomy-table { border-color: transparent; background: var(--tv-nostr); color: #fff; }
+#rt-website-concept .hiw .anatomy-table .tv-mark { background: rgb(255 255 255 / .16); }
+#rt-website-concept .hiw .anatomy-link span { color: var(--signal); }
+/* No device label: the box starts close to RoundTable, and the link from the table runs longer. */
+#rt-website-concept .hiw .anatomy-link { height: 38px; }
+#rt-website-concept .hiw .anatomy-device { padding-top: 12px; }
+#rt-website-concept .hiw .anatomy-device::before { height: 11px; }
+#rt-website-concept .hiw .anatomy-device::after { top: .5px; }
+/* The table card is as wide as the layers in the device box (its width less padding and border). */
+#rt-website-concept .hiw .anatomy-table { box-sizing: border-box; width: calc(min(100%, 340px) - 26px); justify-content: center; }
+/* Embed it reads like the rest of the site's text: ruled rows of 15px ink, the heading the
+   first row, no bullets. */
+#rt-website-concept .hiw .hiw-embed-column { padding: 0; }
+#rt-website-concept .hiw .hiw-embed h4 { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--rt-rule); font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.5; }
+#rt-website-concept .hiw .hiw-embed ul { gap: 0; }
+#rt-website-concept .hiw .hiw-embed li { padding: 12px 0; border-bottom: 1px solid var(--rt-rule); color: var(--rt-fg); font-size: 15px; line-height: 1.55; }
+#rt-website-concept .hiw .hiw-embed li::before { content: none; }
+/* Both columns share one set of grid rows (a heading and five items each), so each row is the
+   same height in both and the columns end level. */
+#rt-website-concept .hiw .hiw-embed-columns { row-gap: 0; }
+#rt-website-concept .hiw .hiw-embed-column { display: grid; grid-row: span 6; grid-template-rows: subgrid; }
+#rt-website-concept .hiw .hiw-embed-column ul { display: contents; }
+@media (max-width: 680px) { #rt-website-concept .hiw .hiw-embed-column + .hiw-embed-column { margin-top: 26px; } }
+/* Fewer lines: only the rule above each column's heading; the items are plain, evenly spaced
+   ink lines, still aligned across the columns. */
+#rt-website-concept .hiw .hiw-embed h4 { padding: 14px 0 10px; border-bottom: 0; }
+#rt-website-concept .hiw .hiw-embed li { padding: 7px 0; border-bottom: 0; }
+/* Ink dot bullets in both columns. */
+#rt-website-concept .hiw .hiw-embed li { padding-left: 20px; }
+#rt-website-concept .hiw .hiw-embed li::before { content: ""; position: absolute; top: calc(7px + .78em - 3px); left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rt-fg); opacity: 1; }
+#rt-website-concept .hiw .hiw-embed li { padding-left: 25px; }
+#rt-website-concept .hiw .hiw-embed li::before { left: 5px; }
+/* Layers opens with one lead paragraph beside the drawing; Embed it below carries the detail. */
+#rt-website-concept .hiw .flow-reading .layers-lead { max-width: 34ch; color: var(--rt-fg); font-size: clamp(17px, 1.35vw, 19.5px); line-height: 1.5; text-wrap: pretty; }
+/* Recover: three open columns like Embed it, a rule above each instead of a box, the step
+   number, its heading and ink text. */
+#rt-website-concept .hiw .hiw-steps { gap: clamp(28px, 4.2vw, 64px); }
+#rt-website-concept .hiw .hiw-steps li { padding: 16px 0 0; border: 0; border-top: 1px solid var(--rt-rule); border-radius: 0; background: none; }
+#rt-website-concept .hiw .hiw-steps li::before { margin-bottom: 14px; }
+#rt-website-concept .hiw .hiw-steps h3 { font-size: 17px; }
+#rt-website-concept .hiw .hiw-steps p { color: var(--rt-fg); }
+@media (max-width: 680px) { #rt-website-concept .hiw .hiw-steps { gap: 26px; } }
