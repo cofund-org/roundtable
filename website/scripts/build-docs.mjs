@@ -24,6 +24,11 @@ export const PAGES = [{ slug: 'technical', label: 'Technical profile' }, ...DOCS
 
 const THEME = `<script>try{const t=localStorage.getItem('roundtable-theme');if(t==='dark'||t==='light')document.documentElement.style.colorScheme=t;}catch{}</script>`;
 
+/** Plausible's privacy-friendly analytics, as on the home page. */
+const ANALYTICS =
+  '<script async src="https://plausible.io/js/pa-CHkEMOLEBMPszpt791f7a.js"></script>' +
+  '<script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>';
+
 /** The link preview image the home page uses, so a shared docs link shows the same card. */
 const SHARE_IMAGE =
   '<meta property="og:image" content="https://roundtable.getcofund.com/og.png"><meta property="og:image:type" content="image/png">' +
@@ -229,7 +234,7 @@ export function renderMarkdown(source, from) {
         const id = anchor(heading[2]);
         if (level === 2) sections.push({ id, text: heading[2], children: [] });
         else sections.at(-1)?.children.push({ id, text: heading[2] });
-        html += `<h${level} id="${id}">${inline(heading[2], from)}<a class="doc-anchor" href="#${id}" aria-label="Link to this section">#</a></h${level}>`;
+        html += `<h${level} id="${id}">${inline(heading[2], from)}<a class="doc-anchor" href="#${id}" data-cursor="fill" aria-label="Link to this section">#</a></h${level}>`;
       }
       continue;
     }
@@ -267,22 +272,47 @@ function pager(current) {
   return `<nav class="doc-pager" aria-label="Previous and next page">${link(PAGES[at - 1], 'prev', 'Previous')}${link(PAGES[at + 1], 'next', 'Next')}</nav>`;
 }
 
+/** The site's header, as on the home page, with Docs as the current section. */
+const SITE_HEADER =
+  '<header class="rt-header"><div class="rt-nav"><div class="rt-brand">' +
+  '<a class="rt-logo" href="../" data-cursor="outline">RoundTable</a>' +
+  '<a class="rt-status-chip" href="./preview-limits.html" data-cursor="outline" title="The research preview limits"><span class="rt-status-long">Research&nbsp;</span>preview</a>' +
+  '</div><nav class="rt-links" aria-label="Website navigation">' +
+  '<a href="../#how-it-works" data-cursor="outline">How it works</a>' +
+  '<a href="../#use-cases" data-cursor="outline">Use cases</a>' +
+  '<a href="../#implementation" data-cursor="outline">Implementation</a>' +
+  '<a href="./technical.html" data-cursor="outline" aria-current="page">Docs</a>' +
+  '<button class="rt-theme" type="button" data-cursor="outline" data-appearance="light" aria-label="Light mode. Switch to dark mode" title="Light mode. Switch to dark mode">' +
+  '<span class="rt-theme-icon rt-theme-moon" aria-hidden="true"></span><span class="rt-theme-icon rt-theme-sun" aria-hidden="true"></span></button>' +
+  '</nav></div></header>';
+
+/** The site's footer, as on the home page. */
+const SITE_FOOTER =
+  '<footer class="rt-site-footer rt-shell"><a class="rt-maker-credit" href="https://getcofund.com/" data-cursor="outline">Cofund Research</a>' +
+  '<nav aria-label="Footer"><a href="https://github.com/cofund-org/roundtable" data-cursor="outline">GitHub</a>' +
+  '<a href="./technical.html" data-cursor="outline">Docs</a>' +
+  '<a href="https://github.com/cofund-org/roundtable/blob/main/SECURITY.md" data-cursor="outline">Security policy</a></nav></footer>';
+
+/** The site's scripts for the header, its theme button and the cursor. */
+const SITE_SCRIPTS =
+  '<script src="../theme.js"></script><script type="module" src="../chrome.js"></script><script type="module" src="../cursor.js"></script>';
+
 /**
- * The page frame shared by the documentation pages and the technical profile. The brand and the
- * footer lead to the home page, and the header to the walkthrough, which links back here.
+ * The page frame shared by the documentation pages and the technical profile: the site's own
+ * header and footer around the reading, which ends with where the page comes from.
  */
-export function page({ title, eyebrow, current, body, note, stylesheets = [], mainClass = 'doc-reading' }) {
+export function page({ title, current, body, note, stylesheets = [], mainClass = 'doc-reading' }) {
   const nav = PAGES.map((d) => `<a href="./${d.slug}.html"${d.slug === current ? ' aria-current="page"' : ''}>${d.label}</a>`).join('');
   const css = ['./docs.css', ...stylesheets].map((s) => `<link rel="stylesheet" href="${s}">`).join('');
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)} — RoundTable</title>` +
     `<meta property="og:type" content="article"><meta property="og:site_name" content="RoundTable"><meta property="og:title" content="${escapeHtml(title)} — RoundTable">${SHARE_IMAGE}` +
-    `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="${FAVICON}"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${css}${THEME}</head><body class="pb-document">` +
-    `<header class="pb-site-header"><a class="pb-brand" href="../">RoundTable<span>${escapeHtml(eyebrow)}</span></a>` +
-    `<nav aria-label="Site"><a href="../#docs">Back to the docs</a></nav></header>` +
-    `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Technical documentation">${nav}</nav>${body}${pager(current)}</main>` +
-    `<footer class="pb-site-footer"><a href="../">← Back to RoundTable</a><span>${escapeHtml(note)}</span></footer></body></html>\n`
+    `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="${FAVICON}"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${css}${THEME}${ANALYTICS}</head><body class="pb-document">` +
+    `<div id="rt-website-concept" class="rt-docs">${SITE_HEADER}` +
+    `<main class="pb-reading ${mainClass}"><nav class="doc-nav" aria-label="Technical documentation">${nav}</nav>${body}${pager(current)}` +
+    `<p class="doc-source">${escapeHtml(note)}</p></main>` +
+    `${SITE_FOOTER}</div>${SITE_SCRIPTS}</body></html>\n`
   );
 }
 
@@ -302,7 +332,7 @@ export function renderDocs() {
   for (const { slug } of DOCS) {
     const { html, title, sections } = renderMarkdown(readFileSync(new URL(`docs/${slug}.md`, repository), 'utf8'), slug);
     const body = html.replace('</h1>', '</h1>' + (sections.length ? contents(sections, slug) : ''));
-    pages.set(`${slug}.html`, page({ title, eyebrow: 'Technical documentation', current: slug, body, note: `Built from docs/${slug}.md in the RoundTable repository` }));
+    pages.set(`${slug}.html`, page({ title, current: slug, body, note: `Built from docs/${slug}.md in the RoundTable repository` }));
   }
   return pages;
 }

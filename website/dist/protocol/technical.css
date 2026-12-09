@@ -3,7 +3,7 @@
 .tp-reading .tp-dated { font-size:13px; opacity:.7; }
 .tp-contents { display:flex; flex-wrap:wrap; gap:8px 18px; padding-block:20px; margin:26px 0; border-block:1px solid var(--pb-rule); }
 .tp-contents a { font-size:14px; }
-.tp-reading section { scroll-margin-top:24px; margin-top:56px; }
+.tp-reading section { margin-top:56px; }
 .tp-reading section h2 { margin-bottom:18px; }
 .tp-reading table { width:100%; table-layout:fixed; }
 .tp-reading th:first-child { width:28%; }

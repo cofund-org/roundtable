@@ -1,6 +1,6 @@
 // The cursor reveals sharp pane contents and anchors to explicitly selected
 // website controls. The native pointer and wallet interactions remain usable.
-import { LENS } from './mark-flat.js';
+import { LENS } from './mark-lens.js';
 
 const root = document.getElementById('rt-website-concept');
 const mark = document.getElementById('rt-mark');
