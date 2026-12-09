@@ -1,9 +1,11 @@
 /* The frame shared by the developer documentation pages and the technical profile. */
 /* The site's own font files, as in site.css, so the docs make no request to another host. */
-@font-face { font-family:Inter; src:url('/wallet/fonts/inter_variable.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
-@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_regular.ttf') format('truetype'); font-display:swap; }
-@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
-@font-face { font-family:'JetBrains Mono'; src:url('/wallet/fonts/jetbrains_mono_bold.ttf') format('truetype'); font-weight:600 700; font-display:swap; }
+/* Fonts: WOFF2 copies of web/assets/fonts/*.ttf in /fonts, made losslessly with fontTools
+   (TTFont(path).flavor = 'woff2'), listed first; the wallet's TTF stays as the fallback. */
+@font-face { font-family:Inter; src:url('/fonts/inter_variable.woff2') format('woff2'), url('/wallet/fonts/inter_variable.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/fonts/jetbrains_mono_regular.woff2') format('woff2'), url('/wallet/fonts/jetbrains_mono_regular.ttf') format('truetype'); font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/fonts/jetbrains_mono_medium.woff2') format('woff2'), url('/wallet/fonts/jetbrains_mono_medium.ttf') format('truetype'); font-weight:500; font-display:swap; }
+@font-face { font-family:'JetBrains Mono'; src:url('/fonts/jetbrains_mono_bold.woff2') format('woff2'), url('/wallet/fonts/jetbrains_mono_bold.ttf') format('truetype'); font-weight:600 700; font-display:swap; }
 :root { --pb-bg:light-dark(#FFFFFF,#080808);--pb-ink:light-dark(#24231f,#f3f0e9);--pb-muted:light-dark(#737169,#a7a29c);--pb-purple:light-dark(#7255ce,#b39cff);--pb-rule:light-dark(#e1ded7,#302e33);--pb-tint:light-dark(#f0ecf8,#17121f);--pb-panel:light-dark(#ffffff,#080808);--pb-success:light-dark(#367452,#95c7a6);--pb-warn:light-dark(#a46531,#e3ad7b);color-scheme:light dark; }
 .pb-document { margin:0;background:var(--pb-bg);color:var(--pb-ink);font:16px/1.65 Inter,Arial,sans-serif; }
 .pb-site-header,.pb-site-footer,.pb-reading { font:16px/1.65 Inter,Arial,sans-serif;color:var(--pb-ink);box-sizing:border-box; }
