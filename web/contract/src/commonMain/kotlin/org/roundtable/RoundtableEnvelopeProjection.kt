@@ -321,7 +321,7 @@ internal object RoundtableEnvelopeProjection {
 
     fun readSnapshot(value: JsonElement): RoundtableSessionSnapshot {
         val names = listOf("storage_pending", "table_name", "initial_member_name", "member_seats", "formation", "execution", "revision", "phase", "certified", "canceled_seat", "cancellation_id", "threshold", "participant_count", "wallet_kind", "my_slot", "admitted_join_count", "wallet_id", "transport_kind", "publisher_public", "seal_public", "publisher_roster", "draft_commitment", "external_descriptor_checksum", "internal_descriptor_checksum", "receive_address", "confirmed_balance_sat", "pending_balance_sat", "transactions", "relay_count", "relays_down", "relays_refused", "relay_diagnostics", "owed_wraps", "backend_health", "work", "relay_retry_at", "maintenance", "publication_refused", "motions") +
-            listOf("send_waiting_seats", "sent_unlisted", "post_quantum").filter {
+            listOf("send_waiting_seats", "sent_unlisted", "post_quantum", "post_quantum_keys_pending").filter {
                 (value as? JsonObject)?.containsKey(it) == true
             }
         val v = fields(value, *names.toTypedArray())
@@ -368,6 +368,7 @@ internal object RoundtableEnvelopeProjection {
             sendWaitingSeats = v["send_waiting_seats"]?.let { items(it).map { u32(it) } } ?: emptyList(),
             sentUnlisted = v["sent_unlisted"]?.let { items(it).map { text(it) } } ?: emptyList(),
             postQuantum = v["post_quantum"]?.let { readPostQuantum(it) },
+            postQuantumKeysPending = v["post_quantum_keys_pending"]?.let { bool(it) } ?: false,
         )
     }
     fun writeSnapshot(v: RoundtableSessionSnapshot, b: Budget): JsonElement = record(b,
@@ -413,6 +414,7 @@ internal object RoundtableEnvelopeProjection {
         *(if (v.sendWaitingSeats.isNotEmpty()) arrayOf("send_waiting_seats" to items(v.sendWaitingSeats, b) { u32(it, b) }) else emptyArray()),
         *(if (v.sentUnlisted.isNotEmpty()) arrayOf("sent_unlisted" to items(v.sentUnlisted, b) { text(it, b) }) else emptyArray()),
         *(v.postQuantum?.let { arrayOf("post_quantum" to writePostQuantum(it, b)) } ?: emptyArray()),
+        *(if (v.postQuantumKeysPending) arrayOf("post_quantum_keys_pending" to bool(true, b)) else emptyArray()),
     )
 
     fun readPostQuantum(value: JsonElement): RoundtableSessionPostQuantum {

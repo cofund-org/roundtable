@@ -2085,6 +2085,23 @@ impl SessionState {
     /// Note the payments this reading shows sent that the wallet does not list. One the
     /// wallet has listed since it was noted leaves, and one it lists already is not
     /// noted, so the memory holds only payments still owed a look.
+    /// A Post-quantum payment with every signature it needs: sent, or sent by the read that
+    /// finds it. Listed for the host's one look at the wallet until the wallet lists it.
+    fn note_p2mr_sent(&mut self, txid: Txid) {
+        let listed = self
+            .wallet_facts
+            .transactions
+            .iter()
+            .any(|listed| listed.txid == txid.to_string());
+        if listed || self.sent_seen.contains(&txid) {
+            return;
+        }
+        if self.sent_seen.len() == SENT_SEEN_LIMIT {
+            self.sent_seen.pop_front();
+        }
+        self.sent_seen.push_back(txid);
+    }
+
     fn note_sent_unlisted(&mut self, observed: Vec<(Txid, ChainSnapshot)>) {
         let listed: std::collections::HashSet<&str> = self
             .wallet_facts
@@ -2743,6 +2760,7 @@ impl SessionState {
             send_waiting_seats: self.send_waiting_seats(opening),
             sent_unlisted: self.sent_unlisted(),
             post_quantum,
+            post_quantum_keys_pending: self.member.own_p2mr_keys_pending(),
             work: BrowserTableWork {
                 signing_continuation_ready: !opening && self.signing_continuation_ready(),
                 public_inbox_continuation_ready: !opening

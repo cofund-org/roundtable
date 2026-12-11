@@ -53,7 +53,7 @@ internal fun FormationSetupScreen(
         Box(Modifier.fillMaxWidth().padding(horizontal = if (wide) 48.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 960.dp).fillMaxWidth().testTag("formation_progress")) {
                 FormationSetupHeading(tableName, type, state, network, onAction, showProtocol = review == null)
-                if (type == RoundtableWalletType.POST_QUANTUM && progress != null && !progress.ownJoinSaved &&
+                if (type == RoundtableWalletType.POST_QUANTUM && progress?.postQuantumKeysPending == true &&
                     !state.stopped && !state.blocked) PostQuantumKeyGeneration()
                 if (state.step == FormationSetupStep.MEMBERS && progress != null && n > 0 && !state.stopped && !state.blocked) {
                     FormationMembershipWorkspace(type, progress, members, localSeat, creator, capabilities, onAction)

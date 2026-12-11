@@ -846,6 +846,8 @@ enum class RoundtableFrostBackupState { REQUIRED, EXPORTING, VERIFYING, VERIFIED
     val replayEvidenceComplete: Boolean = false,
     val delivery: RoundtableDeliveryProgress? = null,
     val frost: RoundtableFrostFormationProgress? = null,
+    /** A Post-quantum seat still generating its own keys on this device. */
+    val postQuantumKeysPending: Boolean = false,
 )
 
 /** Public, native-validated facts. These never contain the invitation or a signing capability. */

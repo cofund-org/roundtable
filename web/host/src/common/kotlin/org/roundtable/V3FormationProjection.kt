@@ -42,6 +42,7 @@ internal fun RoundtableSessionSnapshot.formationProgress(): RoundtableFormationP
         incompatibility = it.incompatibility?.let { reason -> RoundtableFormationIncompatibility.valueOf(reason.name) },
         replayEvidenceComplete = it.replayEvidenceComplete,
         delivery = it.delivery?.toApp(),
+        postQuantumKeysPending = postQuantumKeysPending,
         frost = it.frost?.let { frost -> RoundtableFrostFormationProgress(
             stage = RoundtableFrostFormationStage.valueOf(frost.stage.name),
             setupAgreed = frost.setupAgreed,

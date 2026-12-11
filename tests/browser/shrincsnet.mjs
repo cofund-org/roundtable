@@ -1,17 +1,19 @@
-// A Post-quantum table (2-of-2, P2MR, SHRINCS signatures) on the live Shrincsnet network,
-// driven in two real headless Chrome profiles through the page's wire messages.
+// A Post-quantum table (P2MR, SHRINCS signatures) on the live Shrincsnet network, driven in
+// real headless Chrome profiles (one per seat) through the page's wire messages. The rule is
+// SHRINCSNET_QUORUM: 2-of-2 (the default), 2-of-3 or 3-of-5; it is kept in state.json.
 //   node shrincsnet.mjs <bundle> <run dir> <repo root> form
 //   node shrincsnet.mjs <bundle> <run dir> <repo root> pay [recipient address]
-// form: serves the bundle, opens two profiles (<run dir>/seat-1, seat-2), forms the table over
-//   the public relays and prints its receive address. The profiles and <run dir>/state.json
+// form: serves the bundle, opens a profile per seat (<run dir>/seat-1 … seat-n), forms the
+//   table over the public relays and prints its receive address. The profiles and <run dir>/state.json
 //   stay on disk for the second phase.
 // Funding is manual: send test coins to that address from https://faucet.shrincsnet.com
 //   (proof-of-work gated, so a person does it), then run the second phase.
-// pay: reopens both profiles on the same address, waits for a confirmed balance, has the
-//   founder propose half of it (to the recipient given, or else back to the table), the second
-//   seat approve, and follows the transaction through the explorer until it confirms. The
-//   proposal's txid is kept in state.json: a later run approves it if both seats hold it, and
-//   otherwise declines it on the founder's seat and proposes again. It prints
+// pay: reopens every profile on the same address, waits for a confirmed balance, has the
+//   founder propose half of it (to the recipient given, or else back to the table), the next
+//   threshold − 1 seats approve, and follows the transaction through the explorer until it
+//   confirms and every seat, signer or not, lists it. The proposal's txid is kept in
+//   state.json: a later run approves it if every signing seat holds it, and otherwise declines
+//   it on the founder's seat and proposes again. It prints
 //   the txid, weight and vsize, and the size of each signature in the witness (790 bytes for a
 //   stateful SHRINCS signature, 5,778 for a stateless one).
 // Nothing here talks to a local chain: Electrum, relays and explorer are the public ones.
@@ -28,6 +30,21 @@ if (!site || !run || !repo || !["form", "pay"].includes(phase)) {
 }
 const explorer = "https://mempool.shrincsnet.com/api";
 const stateFile = path.join(run, "state.json");
+const QUORUMS = {
+  "2-of-2": { name: "TWO_OF_TWO", members: 2, threshold: 2 },
+  "2-of-3": { name: "TWO_OF_THREE", members: 3, threshold: 2 },
+  "3-of-5": { name: "THREE_OF_FIVE", members: 5, threshold: 3 },
+};
+// The rule of this run: the one state.json keeps, else SHRINCSNET_QUORUM.
+const rule = fs.existsSync(stateFile)
+  ? JSON.parse(fs.readFileSync(stateFile, "utf8")).quorum ?? "2-of-2"
+  : process.env.SHRINCSNET_QUORUM || "2-of-2";
+const quorum = QUORUMS[rule];
+if (!quorum) {
+  console.error("SHRINCSNET_QUORUM must be one of " + Object.keys(QUORUMS).join(", "));
+  process.exit(2);
+}
+const NAMES = ["Avery", "Riley", "Jordan", "Casey", "Morgan"];
 const minutes = (n) => n * 60000;
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 let label = "start";
@@ -159,7 +176,9 @@ async function saveDeveloperLog(p) {
 }
 
 async function open(url) {
-  return Promise.all(["seat-1", "seat-2"].map((id) => seat(id, url)));
+  return Promise.all(
+    Array.from({ length: quorum.members }, (_, i) => seat("seat-" + (i + 1), url)),
+  );
 }
 
 async function form() {
@@ -167,35 +186,38 @@ async function form() {
   const port = Number(process.env.SHRINCSNET_PORT || 18761);
   const url = "http://localhost:" + port + "/?network=shrincsnet&debug=1";
   await serve(port);
-  mark("open two browser profiles on Shrincsnet");
+  mark("open " + quorum.members + " browser profiles on Shrincsnet");
   const seats = await open(url);
   await Promise.all(seats.map((p) => wait(p, /^Welcome/, minutes(2))));
-  const [founder, member] = seats;
-  mark("create a 2-of-2 Post-quantum table");
+  const [founder, ...members] = seats;
+  mark("create a " + rule + " Post-quantum table");
   await act(founder, "StartTable");
   await wait(founder, /^Create/);
   await act(founder, "EditCreateDraft", {
-    draft: { name: "Shrincsnet live", quorum: "TWO_OF_TWO", walletType: "POST_QUANTUM" },
+    draft: { name: "Shrincsnet " + rule, quorum: quorum.name, walletType: "POST_QUANTUM" },
   });
   await delay(500);
   await act(founder, "SubmitCreateTable");
   await wait(founder, /^CreatorFormation/, minutes(5));
-  mark("share seat 2's invitation and join");
-  await founder.eval("window.file=null");
-  await act(founder, "ShareInvitation", { seatNumber: 2 });
-  const invitation = await until(
-    () => founder.eval('window.file?.name?.endsWith(".seat") && ({name:file.name,bytes:file.bytes})'),
-    minutes(5),
-  );
-  await act(member, "JoinTable");
-  await wait(member, /^Join/);
-  await send(member, { type: wire + "RoundtablePageToHost.FilePickerOpened", request: -1, purpose: "INVITATION" });
-  await send(member, { type: wire + "RoundtablePageToHost.FileChosen", request: -1, ...invitation });
-  await wait(member, /InvitationReview/, minutes(2));
-  await act(member, "AcceptInvitation", {
-    reviewId: await member.eval("tables.snapshot.facts.reviewId"),
-    initialMemberName: "Riley",
-  });
+  for (const [i, member] of members.entries()) {
+    const seatNumber = i + 2;
+    mark("share seat " + seatNumber + "'s invitation and join");
+    await founder.eval("window.file=null");
+    await act(founder, "ShareInvitation", { seatNumber });
+    const invitation = await until(
+      () => founder.eval('window.file?.name?.endsWith(".seat") && ({name:file.name,bytes:file.bytes})'),
+      minutes(5),
+    );
+    await act(member, "JoinTable");
+    await wait(member, /^Join/);
+    await send(member, { type: wire + "RoundtablePageToHost.FilePickerOpened", request: -1, purpose: "INVITATION" });
+    await send(member, { type: wire + "RoundtablePageToHost.FileChosen", request: -1, ...invitation });
+    await wait(member, /InvitationReview/, minutes(2));
+    await act(member, "AcceptInvitation", {
+      reviewId: await member.eval("tables.snapshot.facts.reviewId"),
+      initialMemberName: NAMES[i + 1],
+    });
+  }
   mark("generate keys, approve formation and open the wallets");
   await Promise.all(
     seats.map(async (p) => {
@@ -220,13 +242,16 @@ async function form() {
       ),
     ),
   );
-  if (facts[0].walletId !== facts[1].walletId) throw Error("the seats opened different wallets");
-  const state = { port, url, tableId: facts[0].tableId, walletId: facts[0].walletId, address: facts[0].address,
-    memberAddress: facts[1].address, walletType: facts[0].walletType, formedAt: new Date().toISOString() };
+  if (facts.some((f) => f.walletId !== facts[0].walletId)) throw Error("the seats opened different wallets");
+  if (facts.some((f) => f.address !== facts[0].address)) throw Error("the seats show different receive addresses");
+  const state = { port, url, quorum: rule, tableId: facts[0].tableId, walletId: facts[0].walletId,
+    address: facts[0].address, walletType: facts[0].walletType, formedAt: new Date().toISOString() };
   fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + "\n");
   console.log(JSON.stringify(state));
   console.log("\nFund this address from https://faucet.shrincsnet.com, then run phase pay:\n  " + state.address);
 }
+
+const seats_label = () => quorum.members + " profiles (" + rule + ")";
 
 async function explorerJson(route) {
   const response = await fetch(explorer + route);
@@ -244,10 +269,12 @@ async function reopen(p, tableId) {
 async function pay() {
   const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
   await serve(state.port);
-  mark("reopen both profiles");
+  mark("reopen " + seats_label());
   const seats = await open(state.url);
   await Promise.all(seats.map((p) => reopen(p, state.tableId)));
-  const [founder, member] = seats;
+  const [founder] = seats;
+  // The founder and the next threshold − 1 seats sign; the rest only watch.
+  const cosigners = seats.slice(1, quorum.threshold);
   const wallet = state.walletId;
   mark("wait for a confirmed balance at " + state.address);
   const balanceOf = (p) =>
@@ -255,13 +282,13 @@ async function pay() {
   let balance = 0, nextSync = 0;
   const deadline = Date.now() + minutes(30);
   for (;;) {
-    const [a, b] = await Promise.all(seats.map(balanceOf));
+    const balances = await Promise.all(seats.map(balanceOf));
     const chain = await explorerJson("/address/" + state.address).catch(() => null);
     const tip = await explorerJson("/blocks/tip/height").catch(() => null);
-    console.log("  tip " + tip + " seat-1 " + JSON.stringify(a) + " seat-2 " + JSON.stringify(b) +
+    console.log("  tip " + tip + " " + balances.map((b, i) => "seat-" + (i + 1) + " " + JSON.stringify(b)).join(" ") +
       (chain ? " explorer funded=" + chain.chain_stats.funded_txo_sum + " mempool=" + chain.mempool_stats.funded_txo_sum : ""));
-    if (a.confirmed > 0 && b.confirmed > 0 && a.fresh === "COMPLETE") {
-      balance = a.confirmed;
+    if (balances.every((b) => b.confirmed > 0) && balances[0].fresh === "COMPLETE") {
+      balance = balances[0].confirmed;
       break;
     }
     if (Date.now() > deadline) throw Error("no confirmed balance after 30 minutes");
@@ -318,13 +345,17 @@ async function pay() {
     mark("resume proposal " + state.proposal);
     const mine = await opened(founder, state.proposal, minutes(2));
     console.log("  founder " + JSON.stringify(mine));
-    const theirs = mine && (await opened(member, state.proposal, minutes(3)));
-    console.log("  seat-2 " + JSON.stringify(theirs));
+    let theirs = !!mine;
+    for (const p of cosigners) {
+      const held = theirs && (await opened(p, state.proposal, minutes(3)));
+      console.log("  " + p.id + " " + JSON.stringify(held));
+      theirs = !!held;
+    }
     if (mine && theirs) {
       txid = state.proposal;
       amount = mine.amount;
     } else if (mine?.af && !approvedPhases.includes(mine.phase)) {
-      mark("decline " + state.proposal + " on the founder's seat (seat 2 does not hold it)");
+      mark("decline " + state.proposal + " on the founder's seat (a signing seat does not hold it)");
       await act(founder, "DeclineMotion", { motionId: state.proposal, authorityFingerprint: mine.af });
       await until(async () => {
         if ((await detail(founder, state.proposal))?.phase === "DECLINED_HERE") return true;
@@ -366,8 +397,10 @@ async function pay() {
   }
   mark("approve on the founder's seat");
   await approve(founder, txid);
-  mark("approve on seat 2");
-  await approve(member, txid);
+  for (const p of cosigners) {
+    mark("approve on " + p.id);
+    await approve(p, txid);
+  }
   mark("wait for the transaction in the explorer");
   const seen = await until(() => explorerJson("/tx/" + txid), minutes(20));
   report(seen);
@@ -379,7 +412,11 @@ async function pay() {
   await Promise.all(seats.map((p) => until(() =>
     p.eval("!!window.tables?.snapshot?.transactions?.some(t=>t.transactionId===" + JSON.stringify(txid) + " && t.confirmed)"),
     minutes(10))));
-  console.log(JSON.stringify({ txid, block: confirmed.status.block_height, amount, recipient, fee: confirmed.fee }));
+  // Confirmed: nothing is left to resume, and the next run proposes afresh.
+  delete state.proposal;
+  fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + "\n");
+  console.log(JSON.stringify({ quorum: rule, txid, block: confirmed.status.block_height, amount, recipient,
+    fee: confirmed.fee, weight: confirmed.weight, vsize: Math.ceil(confirmed.weight / 4) }));
 }
 
 function report(tx) {

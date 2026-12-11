@@ -260,6 +260,13 @@ impl SessionState {
                 .then_with(|| a.txid.cmp(&b.txid))
         });
         statuses.truncate(MOTION_LIMIT);
+        for status in &statuses {
+            let complete =
+                status.broadcast || status.signers.len() >= usize::from(status.threshold);
+            if status.state == ProposalState::Open && complete {
+                self.note_p2mr_sent(status.txid);
+            }
+        }
         let network = mobile_network(self.context.identity.network)?.bitcoin();
         let evidence = self.evidence.clone();
         let mut motions = Vec::with_capacity(statuses.len());
@@ -470,7 +477,10 @@ fn p2mr_motion(
         can_sign: open && !status.approved && !read_only && payment.is_some(),
         payment,
         proposed_by_me: status.proposer == my_slot,
-        signed_by_me: status.signers.contains(&my_slot),
+        // An approval is journaled before its signing exchange runs over the table's relays
+        // (and resumed after an interruption), so while it runs the proposal already counts
+        // as this device's: it waits for the table, not for a signing authority.
+        signed_by_me: status.signers.contains(&my_slot) || (open && status.approved),
         signatures: status.signers.len() as u32,
         threshold: u32::from(status.threshold),
         nonce_seats: 0,
@@ -499,6 +509,59 @@ fn tracking_error(error: crate::wallet::p2mr_tracking::TrackingError) -> Browser
             invalid("the Post-quantum wallet does not match its table")
         }
     }
+}
+
+/// A chain read that failed: the lease's own deadline or cancellation if that is what stopped
+/// it, and otherwise a deferral the host retries. A timed-out or dropped Electrum call is
+/// temporary, as the descriptor scan treats it; it must never stop the table.
+fn chain_read_error(
+    client: &crate::wallet::electrum_transport::ElectrumLease,
+    error: crate::wallet::p2mr_tracking::TrackingError,
+) -> BrowserError {
+    use crate::wallet::p2mr_tracking::TrackingError;
+    match error {
+        TrackingError::Source(details) => match client.check() {
+            Err(stopped) => stopped,
+            Ok(()) => BrowserError::Execution {
+                status: crate::wallet::BrowserExecutionStatus::Deferred,
+                details: format!(
+                    "the Post-quantum chain read was interrupted ({details}); it is retried"
+                ),
+            },
+        },
+        other => tracking_error(other),
+    }
+}
+
+/// An Electrum connection that could not be opened: a timed-out or refused dial, handshake
+/// or chain check is temporary and deferred for the host to retry; a deadline, cancellation
+/// or any other failure keeps its own meaning.
+fn connect_error(error: BrowserError) -> BrowserError {
+    match error {
+        BrowserError::Electrum { details } => BrowserError::Execution {
+            status: crate::wallet::BrowserExecutionStatus::Deferred,
+            details: format!(
+                "the Electrum connection could not be opened ({details}); it is retried"
+            ),
+        },
+        other => other,
+    }
+}
+
+/// Read the table's addresses again on `client` after a broadcast, so the wallet lists it.
+fn resync(
+    tracker: &mut P2mrTracker,
+    client: &crate::wallet::electrum_transport::ElectrumLease,
+) -> Result<(), BrowserError> {
+    let mut source = ElectrumSource::new(client);
+    tracker
+        .sync(&mut source)
+        .map_err(|error| chain_read_error(client, error))?;
+    drop(source);
+    client.check()?;
+    tracker
+        .note_synced(WallClock.now_unix())
+        .map_err(tracking_error)
 }
 
 fn open(parts: &Parts) -> Result<P2mrTracker, BrowserError> {
@@ -593,6 +656,19 @@ impl relay_delivery::Context {
         self.lock()?.p2mr_parts()
     }
 
+    /// An Electrum lease for a Post-quantum chain read; one that cannot be opened is deferred
+    /// (see [`connect_error`]), never a failure that stops the table.
+    fn p2mr_client(
+        &self,
+        endpoint: &str,
+        network: BrowserNetwork,
+        deadline: NativeDeadline,
+        token: &ExecutionToken,
+    ) -> Result<crate::wallet::electrum_transport::ElectrumLease, BrowserError> {
+        self.backend_client_until(endpoint, network, deadline, token)
+            .map_err(connect_error)
+    }
+
     /// The scheduled wallet refresh of a Post-quantum table: read the chain for the table's
     /// addresses (gap limit 20 per lane and keychain, both candidate scripts from each device
     /// record's start; Electrum's history includes the mempool), tell the coordinator every
@@ -615,7 +691,7 @@ impl relay_delivery::Context {
             .map_err(|_| invalid("wallet freshness unavailable"))?
             .started(token, network_epoch)?;
         let result = (|| {
-            let client = self.backend_client_until(
+            let client = self.p2mr_client(
                 electrum_endpoint,
                 parts.network,
                 read_deadline(until)?,
@@ -623,7 +699,9 @@ impl relay_delivery::Context {
             )?;
             let mut tracker = open(&parts)?;
             let mut source = ElectrumSource::new(&client);
-            let report = tracker.sync(&mut source).map_err(tracking_error)?;
+            let report = tracker
+                .sync(&mut source)
+                .map_err(|error| chain_read_error(&client, error))?;
             client.check()?;
             // Proposals arriving later are admitted, and held ones shown, at this minimum.
             let minimum = source.minimum_fee_rate_sat_per_kvb();
@@ -646,8 +724,14 @@ impl relay_delivery::Context {
                 .p2mr_note_minimum_fee_rate(minimum)
                 .map_err(core_error)?;
             // Proposals with every signature they need are sent from the read that finds them.
-            state.p2mr_broadcast_due(&tracker, &chain, now)?;
+            let sent = state.p2mr_broadcast_due(&tracker, &chain, now)?;
             drop(chain);
+            if !sent.is_empty() {
+                // Read again, so the wallet lists what was just sent.
+                drop(state);
+                let _ = resync(&mut tracker, &client);
+                state = self.lock()?;
+            }
             drop(client);
             state.p2mr_adopt(&tracker, parts.network, true)?;
             state.execution_snapshot()
@@ -687,7 +771,7 @@ impl relay_delivery::Context {
             .checked_mul(1000)
             .ok_or_else(|| invalid("the fee rate is out of range"))?;
 
-        let client = self.backend_client_until(
+        let client = self.p2mr_client(
             electrum_endpoint,
             parts.network,
             read_deadline(until)?,
@@ -695,7 +779,9 @@ impl relay_delivery::Context {
         )?;
         let mut tracker = open(&parts)?;
         let mut source = ElectrumSource::new(&client);
-        let report = tracker.sync(&mut source).map_err(tracking_error)?;
+        let report = tracker
+            .sync(&mut source)
+            .map_err(|error| chain_read_error(&client, error))?;
         // The coins were read on a current connection; the fee answers are best effort, and
         // the default relay minimum stands in for a server that gives none.
         client.check()?;
@@ -1010,7 +1096,7 @@ impl relay_delivery::Context {
         now: u64,
     ) -> Result<bool, BrowserError> {
         let parts = self.p2mr_read_parts()?;
-        let client = self.backend_client_until(
+        let client = self.p2mr_client(
             electrum_endpoint,
             parts.network,
             read_deadline(until)?,
@@ -1018,7 +1104,9 @@ impl relay_delivery::Context {
         )?;
         let mut tracker = open(&parts)?;
         let mut source = ElectrumSource::new(&client);
-        let report = tracker.sync(&mut source).map_err(tracking_error)?;
+        let report = tracker
+            .sync(&mut source)
+            .map_err(|error| chain_read_error(&client, error))?;
         client.check()?;
         let minimum = source.minimum_fee_rate_sat_per_kvb();
         drop(source);
@@ -1048,10 +1136,21 @@ impl relay_delivery::Context {
         };
         // The approval is saved: a failed broadcast or projection is retried by the next
         // chain read and does not undo it.
-        if released {
-            let _ = state.p2mr_broadcast_due(&tracker, &chain, now);
-        }
+        let sent = if released {
+            state
+                .p2mr_broadcast_due(&tracker, &chain, now)
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         drop(chain);
+        if !sent.is_empty() {
+            // Read the chain again without holding the session, so the wallet lists what was
+            // just sent. Best effort: the next scheduled read does the same.
+            drop(state);
+            let _ = resync(&mut tracker, &client);
+            state = self.lock()?;
+        }
         drop(client);
         let _ = state.p2mr_adopt(&tracker, parts.network, true);
         Ok(released)

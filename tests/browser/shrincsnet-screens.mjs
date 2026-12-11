@@ -232,7 +232,10 @@ async function form(run) {
   await press(founder, "Create invitations", [215, 909]);
   await wait(founder, /^CreatorFormation/, minutes(2));
   await capture(founder, "founder-generating-keys", "Founder's setup screen while keys generate (\"Generating your post-quantum keys\")", 2500);
-  await press(founder, "Share", [369, 494]);
+  // The notice leaves once the founder's keys are stored, and the rows move up with it.
+  await until(async () => !(await locate(founder, "Generating your post-quantum keys")), minutes(2));
+  await capture(founder, "founder-keys-ready", "Founder's setup screen once its keys are stored: the notice is gone");
+  await press(founder, "Share", [369, 411]);
   await wait(founder, /qr=READY/);
   await capture(founder, "share-invitation-qr", "Share-invitation sheet with the seat 2 QR code");
   await founder.eval("window.file=null");

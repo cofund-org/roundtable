@@ -412,6 +412,10 @@ pub struct Snapshot {
     /// the fields above, as for every other kind. Absent for every other kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub post_quantum: Option<PostQuantumWallet>,
+    /// A forming Post-quantum seat whose own keys are still being generated on this device.
+    /// For display only. Absent when false.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub post_quantum_keys_pending: bool,
 }
 
 /// A Post-quantum table's own wallet facts (`docs/post-quantum-multisig.md` §3, §4, §6.8).

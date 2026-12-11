@@ -414,6 +414,8 @@ data class RoundtableSessionSnapshot(
     val sentUnlisted: List<String> = emptyList(),
     /** A formed Post-quantum table's own facts; absent for every other kind. Advice for display. */
     val postQuantum: RoundtableSessionPostQuantum? = null,
+    /** A forming Post-quantum seat still generating its own keys on this device. */
+    val postQuantumKeysPending: Boolean = false,
 )
 
 /** Why a Post-quantum device announces a new static key. */

@@ -33,6 +33,15 @@ impl Member {
             .map(|subject| subject.id)
     }
 
+    /// Whether this Post-quantum seat is still generating its keys during formation. False
+    /// for every other kind and once the formation is gone.
+    #[must_use]
+    pub fn own_p2mr_keys_pending(&self) -> bool {
+        self.negotiation
+            .as_ref()
+            .is_some_and(|owner| owner.participant.p2mr_keys_pending())
+    }
+
     /// Whether this installation has durably approved the agreed roster.
     #[must_use]
     pub fn own_approval_saved(&self) -> bool {

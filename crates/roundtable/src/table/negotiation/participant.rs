@@ -1127,6 +1127,17 @@ impl Participant {
         self.enroll(now)?;
         self.advance(now)
     }
+    /// Whether this is a Post-quantum seat whose keys are not stored yet: its custody is still
+    /// generating them (or none is attached). False for every other kind.
+    pub(crate) fn p2mr_keys_pending(&self) -> bool {
+        let p2mr = self
+            .session
+            .intent()
+            .ok()
+            .and_then(|intent| intent.intent().ok().map(|intent| intent.choice.p2mr()))
+            .unwrap_or(false);
+        p2mr && !matches!(self.session.p2mr_binding(), Ok(Some(_)))
+    }
     /// The key this seat brings to the candidate: its stored P2MR binding, or its HD account.
     fn own_binding(&self) -> Result<Option<KeyBinding>, Error> {
         if self.session.intent()?.intent()?.choice.p2mr() {
