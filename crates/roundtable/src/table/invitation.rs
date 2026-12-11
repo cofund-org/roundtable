@@ -127,6 +127,7 @@ impl Context {
             Network::Regtest => 3,
             Network::Testnet4 => 4,
             Network::Mutinynet => 5,
+            Network::Shrincsnet => 6,
         });
         bytes.extend_from_slice(&self.members.to_be_bytes());
         bytes.extend_from_slice(&self.threshold.to_be_bytes());
@@ -150,6 +151,7 @@ impl Context {
             3 => Network::Regtest,
             4 => Network::Testnet4,
             5 => Network::Mutinynet,
+            6 => Network::Shrincsnet,
             _ => return Err(InvitationError::Malformed),
         };
         let context = Self {

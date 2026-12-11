@@ -64,7 +64,7 @@ pub fn project_policy(
                 fingerprint,
                 origin,
             } => Ok(Cosigner::new(*fingerprint, origin.clone(), *xpub)),
-            KeyBinding::Frost { .. } => Err(Error::Unsupported),
+            KeyBinding::Frost { .. } | KeyBinding::P2mr { .. } => Err(Error::Unsupported),
         })
         .collect::<Result<Vec<_>, _>>()?;
     if choice.musig2() {
@@ -140,7 +140,7 @@ pub fn select(intent: &Wire, claims: &[Wire], offers: &[Wire]) -> Result<Selecti
             }
         }
     }
-    let mut recipients = (0..=4).collect::<BTreeSet<u8>>();
+    let mut recipients = (0..=ic.choice.max_recipient()).collect::<BTreeSet<u8>>();
     let mut limits = Limits::CEILINGS;
     for option in &options {
         recipients.retain(|r| option.recipients.contains(r));
@@ -208,6 +208,10 @@ pub fn select(intent: &Wire, claims: &[Wire], offers: &[Wire]) -> Result<Selecti
 }
 
 /// Recognize a permitted external recipient script, independently of wallet custody.
+///
+/// Code 5 is a witness v2 output with a 32-byte program (P2MR). Only the Post-quantum
+/// profile can agree it ([`Choice::max_recipient`]), so every other table, whose agreed set
+/// never holds 5, keeps refusing witness v2 recipients.
 pub fn recipient_type(script: &bitcoin::Script) -> Option<u8> {
     if script.is_p2pkh() {
         Some(0)
@@ -219,9 +223,18 @@ pub fn recipient_type(script: &bitcoin::Script) -> Option<u8> {
         Some(3)
     } else if script.is_p2tr() {
         Some(4)
+    } else if is_p2mr(script) {
+        Some(5)
     } else {
         None
     }
+}
+/// `OP_2 <32 bytes>`: a P2MR output.
+fn is_p2mr(script: &bitcoin::Script) -> bool {
+    let bytes = script.as_bytes();
+    bytes.len() == 34
+        && bytes[0] == bitcoin::opcodes::all::OP_PUSHNUM_2.to_u8()
+        && bytes[1] == bitcoin::opcodes::all::OP_PUSHBYTES_32.to_u8()
 }
 fn recipient_template(kind: u8) -> Result<ScriptBuf, Error> {
     use bitcoin::opcodes::all::*;
@@ -245,6 +258,7 @@ fn recipient_template(kind: u8) -> Result<ScriptBuf, Error> {
             .push_int(1)
             .push_x_only_key(&crate::spend_verification::script::tr::nums_internal_key())
             .into_script(),
+        5 => builder.push_int(2).push_slice([0; 32]).into_script(),
         _ => return Err(Error::Malformed),
     })
 }

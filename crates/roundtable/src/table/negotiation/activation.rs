@@ -180,7 +180,7 @@ fn script_policy_identity(
         .members
         .iter()
         .map(|(_, key)| match key {
-            KeyBinding::Frost { .. } => Err(Error::Unsupported),
+            KeyBinding::Frost { .. } | KeyBinding::P2mr { .. } => Err(Error::Unsupported),
             KeyBinding::Hd { xpub, .. } => Ok(a([
                 u(1u8),
                 b(xpub.public_key.serialize()),

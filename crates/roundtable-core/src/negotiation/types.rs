@@ -19,6 +19,8 @@ pub enum Choice {
     Musig2Tally = 7,
     /// Research-preview FROST with the cumulative Tally checkpoint gate.
     FrostTally = 8,
+    /// Research-preview SHRINCS-only P2MR multisig, on Shrincsnet.
+    P2mrShrincs = 9,
 }
 impl Choice {
     /// Whether this policy is n-of-n MuSig2 key-path.
@@ -33,8 +35,22 @@ impl Choice {
     pub fn tally(self) -> bool {
         matches!(self, Self::Musig2Tally | Self::FrostTally)
     }
+    /// Whether this is the SHRINCS-only P2MR multisig.
+    pub fn p2mr(self) -> bool {
+        matches!(self, Self::P2mrShrincs)
+    }
+    /// The largest external recipient code this profile may agree. Code 5, a witness v2
+    /// (P2MR) output, is open only to the Post-quantum profile; every other profile keeps
+    /// refusing witness v2 recipients.
+    pub fn max_recipient(self) -> u8 {
+        if self.p2mr() {
+            5
+        } else {
+            4
+        }
+    }
     pub fn parse(v: &Value) -> Result<Self, Error> {
-        match v.uint(0, 8)? {
+        match v.uint(0, 9)? {
             0 => Ok(Self::P2wshHd),
             1 | 2 | 3 => Err(Error::Unsupported),
             5 | 6 => Err(Error::Unsupported),
@@ -47,6 +63,8 @@ impl Choice {
                 Ok(Self::FrostTally)
             }
             7 | 8 => Err(Error::Unsupported),
+            9 if cfg!(feature = "experimental-p2mr") => Ok(Self::P2mrShrincs),
+            9 => Err(Error::Unsupported),
             _ => Err(Error::Malformed),
         }
     }
@@ -73,6 +91,36 @@ pub enum KeyBinding {
         /// Complete account origin, at most sixteen children.
         origin: DerivationPath,
     },
+    /// A P2MR seat's SHRINCS keys (`docs/p2mr-multisig-spec.md`): its static key for its
+    /// device id, and its provably stateless identity key.
+    P2mr {
+        /// The rules version the table is bound to; 1 is the Shrincsnet node at `d8b78453`.
+        rules_version: u8,
+        /// The device id of the static key.
+        device: [u8; 20],
+        /// `0x01 ‖ SHRINCS public key`, with a real stateful root.
+        static_key: [u8; 49],
+        /// `0x01 ‖ SHRINCS public key`, with a zero stateful root.
+        identity_key: [u8; 49],
+    },
+}
+
+/// The P2MR rules versions this build implements.
+pub const P2MR_RULES_VERSION: u8 = 1;
+
+/// A recipient-code set bounded by the profile: exactly the old bound of 4 for every existing
+/// profile, so their encodings and errors are unchanged, and 5 for the Post-quantum profile.
+fn recipient_set(v: &Value, choice: Choice, nonempty: bool) -> Result<Vec<u8>, Error> {
+    set(v, choice.max_recipient(), nonempty)
+}
+
+fn p2mr_key(v: &Value, identity: bool) -> Result<[u8; 49], Error> {
+    let key = v.fixed::<49>()?;
+    let stateless_only = key[33..].iter().all(|b| *b == 0);
+    if key[0] != 0x01 || stateless_only != identity {
+        return Err(Error::Malformed);
+    }
+    Ok(key)
 }
 impl KeyBinding {
     /// Derive exactly the requested branch/index, with no per-seat substitution.
@@ -81,7 +129,7 @@ impl KeyBinding {
             return Err(Error::Malformed);
         }
         match self {
-            Self::Frost { .. } => Err(Error::Unsupported),
+            Self::Frost { .. } | Self::P2mr { .. } => Err(Error::Unsupported),
             Self::Hd { xpub, .. } => xpub
                 .derive_pub(
                     crate::crypto::verifier(),
@@ -128,11 +176,39 @@ impl Cbor for KeyBinding {
                 b(fingerprint.as_bytes()),
                 a(origin.as_ref().iter().map(|c| u(u32::from(*c)))),
             ]),
+            Self::P2mr {
+                rules_version,
+                device,
+                static_key,
+                identity_key,
+            } => a([
+                u(3u8),
+                u(*rules_version),
+                b(device),
+                a([b(static_key), b(identity_key)]),
+            ]),
         }
     }
     fn parse(v: &Value) -> Result<Self, Error> {
         let list = v.list(4)?;
-        match list.first().ok_or(Error::Malformed)?.uint(0, 2)? {
+        match list.first().ok_or(Error::Malformed)?.uint(0, 3)? {
+            3 if cfg!(feature = "experimental-p2mr") => {
+                let f = v.array(4)?;
+                let rules_version = f[1].uint(1, 255)? as u8;
+                if rules_version != P2MR_RULES_VERSION {
+                    return Err(Error::Unsupported);
+                }
+                let keys = f[3].array(2)?;
+                let static_key = p2mr_key(&keys[0], false)?;
+                let identity_key = p2mr_key(&keys[1], true)?;
+                Ok(Self::P2mr {
+                    rules_version,
+                    device: f[2].fixed()?,
+                    static_key,
+                    identity_key,
+                })
+            }
+            3 => Err(Error::Unsupported),
             2 if cfg!(feature = "experimental-frost") => {
                 let f = v.array(4)?;
                 Ok(Self::Frost {
@@ -383,16 +459,28 @@ pub struct PolicyOption {
     pub peer_origins: PeerOrigins,
     /// Conservative complete-operation capacities.
     pub limits: Limits,
-    /// Sorted external recipient codes: P2PKH, P2SH, P2WPKH, P2WSH, P2TR.
+    /// Sorted external recipient codes: P2PKH, P2SH, P2WPKH, P2WSH, P2TR, and P2MR (5) for
+    /// the Post-quantum profile only.
     pub recipients: Vec<u8>,
 }
 impl PolicyOption {
     pub fn check(&self, intent: &IntentCore) -> Result<(), Error> {
         self.key.check_network(intent.chain.network)?;
-        if intent.choice != self.choice
-            || self.choice.frost()
-            || !matches!(self.key, KeyBinding::Hd { .. })
-        {
+        if intent.choice != self.choice || self.choice.frost() {
+            return Err(Error::Malformed);
+        }
+        if self.choice.p2mr() {
+            if !matches!(self.key, KeyBinding::P2mr { .. }) {
+                return Err(Error::Malformed);
+            }
+            // The Post-quantum type runs only on the exact chains whose rules it implements.
+            if !matches!(
+                crate::Network::from_negotiation_chain(&intent.chain),
+                Some(crate::Network::Shrincsnet | crate::Network::Regtest)
+            ) {
+                return Err(Error::Unsupported);
+            }
+        } else if !matches!(self.key, KeyBinding::Hd { .. }) {
             return Err(Error::Malformed);
         }
         Ok(())
@@ -410,12 +498,13 @@ impl Cbor for PolicyOption {
     }
     fn parse(v: &Value) -> Result<Self, Error> {
         let f = v.array(5)?;
+        let choice = Choice::parse(&f[0])?;
         Ok(Self {
-            choice: Choice::parse(&f[0])?,
+            choice,
             key: KeyBinding::parse(&f[1])?,
             peer_origins: PeerOrigins::parse(&f[2])?,
             limits: Limits::parse(&f[3])?,
-            recipients: set(&f[4], 4, true)?,
+            recipients: recipient_set(&f[4], choice, true)?,
         })
     }
 }
@@ -561,7 +650,7 @@ impl Cbor for IntentCore {
             choice,
             behaviors,
             minimums: Minimums::parse(&f[13])?,
-            required_recipients: set(&f[14], 4, false)?,
+            required_recipients: recipient_set(&f[14], choice, false)?,
             table_created,
         })
     }
@@ -645,7 +734,11 @@ impl Cbor for OfferCore {
             claim: f[2].fixed()?,
             behaviors: set(&f[3], 0, false)?,
             minimums: Minimums::parse(&f[4])?,
-            required_recipients: set(&f[5], 4, false)?,
+            required_recipients: recipient_set(
+                &f[5],
+                option.as_ref().map_or(Choice::P2wshHd, |o| o.choice),
+                false,
+            )?,
             option,
         })
     }
@@ -730,7 +823,10 @@ impl Cbor for Configuration {
         if !valid_required_behaviors(&behaviors)
             || members
                 .iter()
-                .any(|(_, key)| choice.frost() != matches!(key, KeyBinding::Frost { .. }))
+                .any(|(_, key)| {
+                    choice.frost() != matches!(key, KeyBinding::Frost { .. })
+                        || choice.p2mr() != matches!(key, KeyBinding::P2mr { .. })
+                })
         {
             return Err(Error::Malformed);
         }
@@ -739,7 +835,7 @@ impl Cbor for Configuration {
             choice,
             members,
             limits: Limits::parse(&f[3])?,
-            recipients: set(&f[4], 4, true)?,
+            recipients: recipient_set(&f[4], choice, true)?,
             behaviors,
         })
     }

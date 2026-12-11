@@ -250,6 +250,8 @@ fn member_bitcoin_key(
             public_share: share.to_string(),
             group_public_key: root.to_string(),
         },
+        // Post-quantum tables are not yet projected to the page.
+        KeyBinding::P2mr { .. } => return None,
     })
 }
 
@@ -2791,6 +2793,9 @@ fn invitation_wallet_kind(invitation: &Invitation) -> Result<BrowserTableWalletK
         Choice::P2wshHd => BrowserTableWalletKind::ScriptMultisig,
         Choice::Musig2Tally => BrowserTableWalletKind::Musig2,
         Choice::FrostTally => BrowserTableWalletKind::Frost,
+        Choice::P2mrShrincs => {
+            return Err(invalid("Post-quantum tables are not available in this build yet"))
+        }
     })
 }
 

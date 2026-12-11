@@ -15,6 +15,8 @@ pub enum Network {
     Testnet4,
     /// Mutinynet's custom Signet chain.
     Mutinynet,
+    /// Shrincsnet's custom Signet chain, with P2MR and SHRINCS active.
+    Shrincsnet,
 }
 
 impl Network {
@@ -30,13 +32,14 @@ impl Network {
         let challenge = match self {
             Self::Signet => "512103ad5e0edad18cb1f0fc0d28a3d4f1f3e445640337489abb10404f2d1e086be430210359ef5021964fe22d6f8e05b2463c9540ce96883fe3b278760f048f5189f2e6c452ae",
             Self::Mutinynet => "512102f7561d208dd9ae99bf497273e16f389bdbd6c4742ddb8e6b216e64fa2928ad8f51ae",
+            Self::Shrincsnet => "512103e315631984f5d5cbe7e95fe0cf05e9807e90a951c63fa4c01935e59286fb612551ae",
             _ => "",
         };
         Chain {
             network: match self {
                 Self::Bitcoin => 0,
                 Self::Testnet => 1,
-                Self::Signet | Self::Mutinynet => 2,
+                Self::Signet | Self::Mutinynet | Self::Shrincsnet => 2,
                 Self::Regtest => 3,
                 Self::Testnet4 => 4,
             },
@@ -53,6 +56,7 @@ impl Network {
             Self::Regtest,
             Self::Testnet4,
             Self::Mutinynet,
+            Self::Shrincsnet,
         ]
         .into_iter()
         .find(|n| n.negotiation_chain() == *chain)
@@ -64,7 +68,7 @@ impl Network {
         match self {
             Self::Bitcoin => bitcoin::Network::Bitcoin,
             Self::Testnet => bitcoin::Network::Testnet,
-            Self::Signet | Self::Mutinynet => bitcoin::Network::Signet,
+            Self::Signet | Self::Mutinynet | Self::Shrincsnet => bitcoin::Network::Signet,
             Self::Regtest => bitcoin::Network::Regtest,
             Self::Testnet4 => bitcoin::Network::Testnet4,
         }

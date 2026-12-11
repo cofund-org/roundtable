@@ -296,3 +296,5 @@ fn invitation_intent_and_recovery_archive_reject_retired_profile_tags() {
         );
     }
 }
+
+mod p2mr;

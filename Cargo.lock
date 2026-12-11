@@ -1304,6 +1304,7 @@ dependencies = [
  "musig2",
  "nostr",
  "rand_core 0.6.4",
+ "roundtable-p2mr",
  "serde",
  "serde_json",
  "thiserror",
