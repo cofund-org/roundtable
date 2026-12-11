@@ -1312,6 +1312,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "roundtable-p2mr"
+version = "0.1.0"
+dependencies = [
+ "bitcoin",
+ "chacha20poly1305",
+ "hex",
+ "roundtable-shrincs",
+ "zeroize",
+]
+
+[[package]]
 name = "roundtable-regtest"
 version = "0.1.0"
 dependencies = [
@@ -1328,6 +1339,14 @@ dependencies = [
 [[package]]
 name = "roundtable-relay-fixture"
 version = "0.1.0"
+
+[[package]]
+name = "roundtable-shrincs"
+version = "0.1.0"
+dependencies = [
+ "bitcoin_hashes 0.14.101",
+ "serde_json",
+]
 
 [[package]]
 name = "rsqlite-vfs"

@@ -1,0 +1,17 @@
+[package]
+name = "roundtable-shrincs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "SHRINCS hash-based signatures for RoundTable's Post-quantum wallet type, vendored from bdk_shrincs with a tree cache"
+
+[dependencies]
+hashes = { package = "bitcoin_hashes", version = "0.14", default-features = false }
+
+[features]
+default = ["std"]
+std = ["hashes/std"]
+
+[dev-dependencies]
+serde_json = { version = "1" }

@@ -1,4 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/roundtable-core", "crates/roundtable", "tests/fixtures/chain", "tests/fixtures/relay", "tests/fixtures/runner"]
+members = ["crates/roundtable-core", "crates/roundtable", "crates/roundtable-shrincs", "crates/roundtable-p2mr", "tests/fixtures/chain", "tests/fixtures/relay", "tests/fixtures/runner"]
 exclude = ["web/engine", "web/page/qr-reader"]
+
+# SHRINCS key generation and signing hash tens of millions of times; without optimization a
+# depth-16 key takes minutes in a debug build.
+[profile.dev.package.roundtable-shrincs]
+opt-level = 3
+
+[profile.dev.package.bitcoin_hashes]
+opt-level = 3
