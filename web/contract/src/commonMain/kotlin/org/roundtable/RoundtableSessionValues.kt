@@ -416,6 +416,8 @@ data class RoundtableSessionSnapshot(
     val postQuantum: RoundtableSessionPostQuantum? = null,
     /** A forming Post-quantum seat still generating its own keys on this device. */
     val postQuantumKeysPending: Boolean = false,
+    /** Proposals this device holds until a wallet read lets it review them: look once each. */
+    val walletLookWanted: List<String> = emptyList(),
 )
 
 /** Why a Post-quantum device announces a new static key. */

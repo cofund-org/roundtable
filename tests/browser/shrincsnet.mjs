@@ -397,6 +397,21 @@ async function pay() {
   }
   mark("approve on the founder's seat");
   await approve(founder, txid);
+  // Closed again, the proposal stays a card on the founder's wallet page, and every other seat
+  // lists it on its own wallet page without opening it.
+  mark("the proposal is listed on every seat's wallet page");
+  for (const p of seats) await act(p, "CloseMotion");
+  await Promise.all(seats.map(async (p) => {
+    // Listed on the wallet page; the page draws on a canvas, so listed.png shows the card.
+    const listed = await until(async () => {
+      const shown = await marker(p);
+      return /^Wallet page=NONE/.test(shown) && /proposals=[A-Z_]+:/.test(shown) && shown;
+    }, minutes(3));
+    console.log("  " + p.id + " lists " + listed.match(/proposals=\S*/)[0]);
+    await delay(1500);
+    const { data } = await p.cmd("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(p.userDir, "listed.png"), Buffer.from(data, "base64"));
+  }));
   for (const p of cosigners) {
     mark("approve on " + p.id);
     await approve(p, txid);

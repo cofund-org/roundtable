@@ -1137,6 +1137,10 @@ impl SessionState {
         })
     }
     fn proposal_overview_native(&self) -> Result<BrowserTableProposalOverview, BrowserError> {
+        // A Post-quantum table's proposals are not in the proposal index: count its motions.
+        if self.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            return Ok(self.p2mr_overview());
+        }
         let counts = self.member.display_proposal_counts().map_err(core_error)?;
         let attention = self
             .member

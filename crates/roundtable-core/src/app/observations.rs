@@ -416,6 +416,10 @@ pub struct Snapshot {
     /// For display only. Absent when false.
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub post_quantum_keys_pending: bool,
+    /// Proposals this device holds until a wallet read lets it review them. Advice for when
+    /// to look at the wallet, once each; never permission. Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wallet_look_wanted: Vec<String>,
 }
 
 /// A Post-quantum table's own wallet facts (`docs/post-quantum-multisig.md` §3, §4, §6.8).

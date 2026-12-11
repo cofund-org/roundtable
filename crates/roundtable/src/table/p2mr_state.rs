@@ -382,6 +382,22 @@ impl P2mrStore {
     }
 
     /// Close an open proposal. A closed one keeps its first closure.
+    /// A proposal this member declined, or that expired here, whose transaction the others
+    /// completed and the chain confirmed: settled, since the chain's fact wins.
+    pub(crate) fn settle_closed(&self, txid: &Txid, now: u64) -> Result<bool, LedgerError> {
+        let changed = self.connection.execute(
+            "UPDATE proposal SET state = ?2, closed_at = ?3 WHERE txid = ?1 AND state IN (?4, ?5)",
+            params![
+                txid_bytes(txid),
+                ProposalState::Settled.code(),
+                now,
+                ProposalState::Declined.code(),
+                ProposalState::Expired.code()
+            ],
+        )?;
+        Ok(changed > 0)
+    }
+
     pub(crate) fn close_proposal(
         &self,
         txid: &Txid,

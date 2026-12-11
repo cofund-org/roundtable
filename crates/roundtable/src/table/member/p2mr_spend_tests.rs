@@ -1479,6 +1479,15 @@ fn a_proposal_priced_at_a_minimum_below_one_sat_per_vbyte_is_shown_and_admitted(
         table.seats[2].p2mr.store_ref().unwrap().held_proposals().unwrap(),
         vec![txid]
     );
+    // It is listed as held, with its proposer, for the page to show and to ask a wallet read.
+    let held = table.seats[2].p2mr_held_proposals().unwrap();
+    assert_eq!(
+        held.iter()
+            .map(|(id, by, _)| (*id, *by))
+            .collect::<Vec<_>>(),
+        vec![(txid, 1)]
+    );
+    assert!(table.seats[0].p2mr_held_proposals().unwrap().is_empty());
     // A redelivery is a duplicate, not a second hold.
     assert_eq!(deliver(&mut table, 1, 2, &events).redelivered, 1);
     // Until seat 2 reads the minimum, a retry keeps holding it.
@@ -1495,6 +1504,7 @@ fn a_proposal_priced_at_a_minimum_below_one_sat_per_vbyte_is_shown_and_admitted(
         seats[2].p2mr_retry_held(coins, at).unwrap();
     }
     assert_eq!(table.seats[2].p2mr_proposals().unwrap(), vec![txid]);
+    assert!(table.seats[2].p2mr_held_proposals().unwrap().is_empty());
     assert!(table.seats[2]
         .p2mr
         .store_ref()

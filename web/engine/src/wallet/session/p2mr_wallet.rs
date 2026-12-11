@@ -133,6 +133,11 @@ pub(super) struct P2mrSession {
     opened: bool,
     /// The chain as the last sync read it; `None` before the first read in this session.
     chain: Option<ChainFacts>,
+    /// Proposals received but held until this device's wallet can review them.
+    held: Vec<Txid>,
+    /// Every listed proposal, closed ones included, for the proposals page. The snapshot's
+    /// motions are only the current ones, as the proposal index's active page is.
+    window: Vec<BrowserTableMotion>,
 }
 
 /// What the wallet needs from the formed table, read under the session lock.
@@ -284,8 +289,65 @@ impl SessionState {
                 read_only,
             ));
         }
-        self.motions = motions;
+        // Held proposals are shown as arrived, their details pending this device's wallet
+        // read, which the host is asked for (`wallet_look_wanted`).
+        let held = self.member.p2mr_held_proposals().map_err(core_error)?;
+        self.p2mr.held = held.iter().map(|(txid, ..)| *txid).collect();
+        let threshold = self
+            .member
+            .p2mr_table()
+            .map(|table| u32::from(table.threshold()))
+            .unwrap_or(0);
+        for (txid, proposer, _) in held.into_iter().rev() {
+            if motions.len() >= MOTION_LIMIT {
+                break;
+            }
+            motions.insert(
+                0,
+                p2mr_held_motion(txid, proposer, self.context.identity.my_slot, threshold),
+            );
+        }
+        self.motions = motions
+            .iter()
+            .filter(|m| p2mr_current(m))
+            .cloned()
+            .collect();
+        self.p2mr.window = motions;
         Ok(())
+    }
+
+    /// The wallet page's proposal overview from this table's motions: the current ones (open,
+    /// held or sent but not yet confirmed) and those waiting for this member's review. Without
+    /// it the page lists no proposal card, and one appears only while it is opened.
+    pub(super) fn p2mr_overview(&self) -> BrowserTableProposalOverview {
+        let current: Vec<&BrowserTableMotion> =
+            self.motions.iter().filter(|m| p2mr_current(m)).collect();
+        let attention: Vec<BrowserTableMotion> = current
+            .iter()
+            .filter(|motion| motion.needs_review)
+            .take(8)
+            .map(|motion| (*motion).clone())
+            .collect();
+        let needs_review = current.iter().filter(|motion| motion.needs_review).count() as u32;
+        BrowserTableProposalOverview {
+            total_current: current.len() as u32,
+            needs_review,
+            needs_resume: 0,
+            needs_attention: needs_review,
+            attention,
+            revision: self.revision,
+            backfill_pending: false,
+            notices: BrowserTableProposalNotices {
+                unread: 0,
+                high_water: 0,
+                details: Vec::new(),
+            },
+        }
+    }
+
+    /// The held proposals the host should look at the wallet for, once each.
+    pub(super) fn p2mr_wallet_look_wanted(&self) -> Vec<String> {
+        self.p2mr.held.iter().map(Txid::to_string).collect()
     }
 
     /// What this member decided about a Post-quantum proposal, from the coordinator's own
@@ -314,11 +376,11 @@ impl SessionState {
     /// The table's proposals as the payments page's one window: the motions the snapshot
     /// lists (open ones first, then the newest), with nothing before or after them.
     pub(super) fn p2mr_window(&self) -> BrowserTableProposalWindow {
-        let cursors: Vec<String> = (1..=self.motions.len())
+        let cursors: Vec<String> = (1..=self.p2mr.window.len())
             .map(|n| format!("p1:{n}"))
             .collect();
         BrowserTableProposalWindow {
-            motions: self.motions.clone(),
+            motions: self.p2mr.window.clone(),
             first_cursor: cursors.first().cloned(),
             last_cursor: cursors.last().cloned(),
             row_cursors: cursors,
@@ -499,6 +561,53 @@ fn p2mr_motion(
     }
 }
 
+/// A proposal still in play: open, held or sent but not yet confirmed.
+fn p2mr_current(motion: &BrowserTableMotion) -> bool {
+    matches!(
+        motion.phase,
+        BrowserTableMotionPhase::ReviewRequired
+            | BrowserTableMotionPhase::WaitingForOthers
+            | BrowserTableMotionPhase::Finalizing
+            | BrowserTableMotionPhase::Broadcast
+            | BrowserTableMotionPhase::Unknown
+    )
+}
+
+/// A proposal this device received but cannot review yet: listed, with no payment details,
+/// nothing to sign and nothing it asks of the member, until its wallet read settles it.
+fn p2mr_held_motion(txid: Txid, proposer: u8, my_slot: u8, threshold: u32) -> BrowserTableMotion {
+    let header = roundtable::motion::header::Header {
+        txid,
+        memo: String::new(),
+        proposer_slot: proposer,
+        replaces: None,
+    };
+    BrowserTableMotion {
+        txid: txid.to_string(),
+        header_sha256: header_digest(&header),
+        details: BrowserTablePaymentDetails::AwaitingEvidence,
+        can_sign: false,
+        payment: None,
+        proposed_by_me: proposer == my_slot,
+        signed_by_me: false,
+        signatures: 0,
+        threshold,
+        nonce_seats: 0,
+        partial_seats: 0,
+        phase: BrowserTableMotionPhase::Unknown,
+        confirmations: 0,
+        incarnation: 0,
+        needs_review: false,
+        needs_resume: false,
+        is_private_draft: false,
+        proposer_slot: Some(u32::from(proposer)),
+        dismissed_new_activity: false,
+        musig2: None,
+        frost: None,
+        tally: None,
+    }
+}
+
 fn tracking_error(error: crate::wallet::p2mr_tracking::TrackingError) -> BrowserError {
     use crate::wallet::p2mr_tracking::TrackingError;
     match error {
@@ -521,7 +630,7 @@ fn chain_read_error(
     use crate::wallet::p2mr_tracking::TrackingError;
     match error {
         TrackingError::Source(details) => match client.check() {
-            Err(stopped) => stopped,
+            Err(stopped) => connect_error(stopped),
             Ok(()) => BrowserError::Execution {
                 status: crate::wallet::BrowserExecutionStatus::Deferred,
                 details: format!(
@@ -533,9 +642,10 @@ fn chain_read_error(
     }
 }
 
-/// An Electrum connection that could not be opened: a timed-out or refused dial, handshake
-/// or chain check is temporary and deferred for the host to retry; a deadline, cancellation
-/// or any other failure keeps its own meaning.
+/// An Electrum connection that could not be opened or that died under a read (a timed-out or
+/// refused dial, handshake or chain check, or a lease whose connection was retired): temporary,
+/// and deferred for the host to retry. A deadline, cancellation or any other failure keeps its
+/// own meaning.
 fn connect_error(error: BrowserError) -> BrowserError {
     match error {
         BrowserError::Electrum { details } => BrowserError::Execution {
@@ -558,7 +668,7 @@ fn resync(
         .sync(&mut source)
         .map_err(|error| chain_read_error(client, error))?;
     drop(source);
-    client.check()?;
+    client.check().map_err(connect_error)?;
     tracker
         .note_synced(WallClock.now_unix())
         .map_err(tracking_error)
@@ -702,7 +812,7 @@ impl relay_delivery::Context {
             let report = tracker
                 .sync(&mut source)
                 .map_err(|error| chain_read_error(&client, error))?;
-            client.check()?;
+            client.check().map_err(connect_error)?;
             // Proposals arriving later are admitted, and held ones shown, at this minimum.
             let minimum = source.minimum_fee_rate_sat_per_kvb();
             drop(source);
@@ -784,7 +894,7 @@ impl relay_delivery::Context {
             .map_err(|error| chain_read_error(&client, error))?;
         // The coins were read on a current connection; the fee answers are best effort, and
         // the default relay minimum stands in for a server that gives none.
-        client.check()?;
+        client.check().map_err(connect_error)?;
         let minimum = source.minimum_fee_rate_sat_per_kvb();
         drop(source);
         drop(client);
@@ -1107,7 +1217,7 @@ impl relay_delivery::Context {
         let report = tracker
             .sync(&mut source)
             .map_err(|error| chain_read_error(&client, error))?;
-        client.check()?;
+        client.check().map_err(connect_error)?;
         let minimum = source.minimum_fee_rate_sat_per_kvb();
         drop(source);
         tracker

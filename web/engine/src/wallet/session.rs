@@ -2426,7 +2426,14 @@ impl SessionState {
         // the public projection even when relay execution is no longer active.
         let defer_proposal_rows =
             self.proposal_advice_deferred()? || self.receive_projection_owed();
-        if !opening && !defer_proposal_rows && self.member.is_formed() {
+        // A Post-quantum table's motions come from its own P2MR database
+        // (`p2mr_project_motions`); the proposal index holds none of them, and
+        // its empty page must not replace them.
+        if !opening
+            && !defer_proposal_rows
+            && self.member.is_formed()
+            && self.context.wallet_kind != BrowserTableWalletKind::PostQuantum
+        {
             let page = self
                 .member
                 .proposal_page_at(&roundtable::store::proposals::MotionPageRequest {
@@ -2761,6 +2768,7 @@ impl SessionState {
             sent_unlisted: self.sent_unlisted(),
             post_quantum,
             post_quantum_keys_pending: self.member.own_p2mr_keys_pending(),
+            wallet_look_wanted: self.p2mr_wallet_look_wanted(),
             work: BrowserTableWork {
                 signing_continuation_ready: !opening && self.signing_continuation_ready(),
                 public_inbox_continuation_ready: !opening

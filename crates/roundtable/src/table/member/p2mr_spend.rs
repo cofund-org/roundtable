@@ -1301,6 +1301,23 @@ impl Member {
         Ok(())
     }
 
+    /// The proposals this device received and holds because it could not review them yet (a
+    /// coin its wallet has not seen, or a fee below the floor at the minimum it last read),
+    /// oldest first: `(txid, proposer, received_at)`. A wallet read settles them.
+    pub fn p2mr_held_proposals(&mut self) -> Result<Vec<(Txid, u8, u64)>, SpendError> {
+        if !matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. })) {
+            return Ok(Vec::new());
+        }
+        let store = self.p2mr_store()?;
+        let mut held = Vec::new();
+        for txid in store.held_proposals()? {
+            if let Some(stored) = store.held_proposal(&txid)? {
+                held.push((txid, stored.proposer, stored.admitted_at));
+            }
+        }
+        Ok(held)
+    }
+
     /// Whether this member's signing of `txid` is still in progress.
     pub fn p2mr_signing_pending(&mut self, txid: &Txid) -> Result<bool, SpendError> {
         if self
@@ -1441,6 +1458,15 @@ impl Member {
                     store.close_proposal(&txid, ProposalState::Conflicted, now)?;
                 } else if now >= stored.admitted_at.saturating_add(PROPOSAL_LIFETIME_SECONDS) {
                     store.close_proposal(&txid, ProposalState::Expired, now)?;
+                }
+            } else if matches!(
+                store.proposal_state(&txid)?.map(|(s, _)| s),
+                Some(ProposalState::Declined | ProposalState::Expired)
+            ) {
+                // Declined here (or expired) but completed by the others: it confirmed.
+                let observed = chain.observe(&txid);
+                if observed.is_fresh && observed.confirmations > 0 {
+                    store.settle_closed(&txid, now)?;
                 }
             }
             let (state, closed_at) = store

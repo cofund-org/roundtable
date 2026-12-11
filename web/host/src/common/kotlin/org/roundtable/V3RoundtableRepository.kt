@@ -2366,7 +2366,8 @@ internal class V3RoundtableRepository(
      */
     private fun noteSentPaymentsLocked(native: RoundtableSessionSnapshot) {
         if (native.storagePending || native.phase != RoundtableSessionPhase.FORMED) return
-        val owed = native.sentUnlisted.filter { it !in sentLooks }
+        // A Post-quantum proposal held for review is settled by the same one look.
+        val owed = (native.sentUnlisted + native.walletLookWanted.map { "held:$it" }).filter { it !in sentLooks }
         if (owed.isEmpty() || !selectedForDisplay) return
         val away = !foreground || uiVisible == false
         if (!away && (native.work.broadcast || native.work.signingContinuationReady)) return
