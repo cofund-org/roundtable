@@ -1522,3 +1522,6 @@ fn a_proposal_priced_at_a_minimum_below_one_sat_per_vbyte_is_shown_and_admitted(
     let approval = approve(&mut table, 0, &txid);
     assert_eq!(approval.signatures.len(), 1);
 }
+
+#[path = "p2mr_monkey_tests.rs"]
+mod monkey;

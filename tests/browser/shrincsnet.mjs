@@ -3,6 +3,8 @@
 // SHRINCSNET_QUORUM: 2-of-2 (the default), 2-of-3 or 3-of-5; it is kept in state.json.
 //   node shrincsnet.mjs <bundle> <run dir> <repo root> form
 //   node shrincsnet.mjs <bundle> <run dir> <repo root> pay [recipient address]
+//   node shrincsnet.mjs <bundle> <run dir> <repo root> conflicts [recipient address]
+//   node shrincsnet.mjs <bundle> <run dir> <repo root> competing [recipient address]
 // form: serves the bundle, opens a profile per seat (<run dir>/seat-1 … seat-n), forms the
 //   table over the public relays and prints its receive address. The profiles and <run dir>/state.json
 //   stay on disk for the second phase.
@@ -16,6 +18,10 @@
 //   it on the founder's seat and proposes again. It prints
 //   the txid, weight and vsize, and the size of each signature in the witness (790 bytes for a
 //   stateful SHRINCS signature, 5,778 for a stateless one).
+// conflicts (three or more seats): seat 1 proposes three payments before anyone signs; seats 2
+//   and 3 sign different ones; once one confirms, the others must never reach the chain, must
+//   leave every wallet page and open as spent with nothing to approve. Then seats 2 and 3 propose
+//   at once, seat 1 signs both, and only seat 2's confirms.
 // Nothing here talks to a local chain: Electrum, relays and explorer are the public ones.
 import fs from "node:fs";
 import path from "node:path";
@@ -24,8 +30,8 @@ import { once } from "node:events";
 import { connect } from "./cdp.mjs";
 
 const [site, run, repo, phase, recipientArg] = process.argv.slice(2);
-if (!site || !run || !repo || !["form", "pay"].includes(phase)) {
-  console.error("usage: node shrincsnet.mjs <bundle> <run dir> <repo root> form|pay [recipient]");
+if (!site || !run || !repo || !["form", "pay", "conflicts", "competing"].includes(phase)) {
+  console.error("usage: node shrincsnet.mjs <bundle> <run dir> <repo root> form|pay|conflicts|competing [recipient]");
   process.exit(2);
 }
 const explorer = "https://mempool.shrincsnet.com/api";
@@ -266,16 +272,49 @@ async function reopen(p, tableId) {
   await wait(p, /^Wallet page=/, minutes(5));
 }
 
-async function pay() {
-  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
-  await serve(state.port);
-  mark("reopen " + seats_label());
-  const seats = await open(state.url);
-  await Promise.all(seats.map((p) => reopen(p, state.tableId)));
-  const [founder] = seats;
-  // The founder and the next threshold − 1 seats sign; the rest only watch.
-  const cosigners = seats.slice(1, quorum.threshold);
-  const wallet = state.walletId;
+// The selected motion `txid` as a seat shows it, or null. The Wallet snapshot lists no
+// motions, so a seat opens a proposal by its txid.
+const detail = (p, txid) =>
+  p.eval(
+    "(()=>{const d=window.tables?.snapshot?.selectedMotion;if(d?.summary?.id!==" + JSON.stringify(txid) +
+      ")return null;return {phase:d.summary.status?.phase,signed:!!d.summary.status?.signedByThisDevice," +
+      "can:!!d.summary.canApproveAndSign,af:d.authorityFingerprint||null,amount:d.summary.amountSats," +
+      "overlaps:d.overlapCount||0,ack:d.overlapFingerprint||null}})()",
+  );
+const approvedPhases = ["APPROVED", "SIGNING", "WAITING_FOR_OTHERS", "FINALIZING", "BROADCAST", "CONFIRMED"];
+// Opens `txid` on a seat until its review is there; false if the seat does not hold it.
+async function opened(p, txid, ms) {
+  try {
+    return await until(async () => {
+      const d = await detail(p, txid);
+      if (d && (d.af || d.signed || approvedPhases.includes(d.phase))) return d;
+      await act(p, "OpenMotion", { motionId: txid });
+      await delay(4000);
+      return null;
+    }, ms);
+  } catch {
+    return null;
+  }
+}
+async function approve(p, txid, acknowledge = true) {
+  await until(async () => {
+    const d = await detail(p, txid);
+    if (d && (d.signed || approvedPhases.includes(d.phase))) return true;
+    if (d?.can && d.af) {
+      await act(p, "ApproveAndSignMotion", { motionId: txid, authorityFingerprint: d.af,
+        ...(acknowledge && d.ack ? { acknowledgement: d.ack } : {}) });
+      await delay(3000);
+      return false;
+    }
+    await act(p, "OpenMotion", { motionId: txid });
+    await delay(4000);
+    return false;
+  }, minutes(10));
+  console.log("  " + p.id + " approved");
+}
+
+// Waits until every seat shows a confirmed balance and the founder's last read completed.
+async function confirmedBalance(seats, state) {
   mark("wait for a confirmed balance at " + state.address);
   const balanceOf = (p) =>
     p.eval("(()=>{const s=tables.snapshot;return {confirmed:Number(s.confirmedBalanceSats),pending:Number(s.pendingBalanceSats),fresh:s.walletFreshness?.state}})()");
@@ -298,45 +337,38 @@ async function pay() {
     }
     await delay(15000);
   }
+  return balance;
+}
+
+// Opens the send page on `p` and proposes `amount` sats to `recipient`; returns the txid.
+async function propose(p, wallet, recipient, amount) {
+  await act(p, "OpenWalletPage", { walletId: wallet, page: "SEND" });
+  await wait(p, /page=SEND/);
+  await act(p, "EditSendDraft", { walletId: wallet, draft: { recipient, amount: String(amount), feeRate: "1" } });
+  await until(() => p.eval("window.ui?.sendDraft?.amount===" + JSON.stringify(String(amount))));
+  const before = await p.eval("window.tables?.snapshot?.selectedMotion?.summary?.id ?? null");
+  await act(p, "PreparePayment", { walletId: wallet, recipient, amountSats: amount, feeRateSatsPerVbyte: 1 });
+  const prepared = await until(() =>
+    p.eval("(()=>{const e=window.ui?.sendError,id=window.tables?.snapshot?.selectedMotion?.summary?.id;" +
+      "return e ? {error:String(e)} : id && id!==" + JSON.stringify(before) + " && {id}})()"),
+    minutes(5));
+  if (prepared.error) throw Error(p.id + ": payment refused: " + prepared.error);
+  console.log("  " + p.id + " proposed " + prepared.id + " (" + amount + " sats)");
+  return prepared.id;
+}
+
+async function pay() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  await serve(state.port);
+  mark("reopen " + seats_label());
+  const seats = await open(state.url);
+  await Promise.all(seats.map((p) => reopen(p, state.tableId)));
+  const [founder] = seats;
+  // The founder and the next threshold − 1 seats sign; the rest only watch.
+  const cosigners = seats.slice(1, quorum.threshold);
+  const wallet = state.walletId;
+  const balance = await confirmedBalance(seats, state);
   const recipient = recipientArg || state.address;
-  // The selected motion `txid` as a seat shows it, or null. The Wallet snapshot lists no
-  // motions, so a seat opens a proposal by its txid.
-  const detail = (p, txid) =>
-    p.eval(
-      "(()=>{const d=window.tables?.snapshot?.selectedMotion;if(d?.summary?.id!==" + JSON.stringify(txid) +
-        ")return null;return {phase:d.summary.status?.phase,signed:!!d.summary.status?.signedByThisDevice," +
-        "can:!!d.summary.canApproveAndSign,af:d.authorityFingerprint||null,amount:d.summary.amountSats}})()",
-    );
-  const approvedPhases = ["APPROVED", "SIGNING", "WAITING_FOR_OTHERS", "FINALIZING", "BROADCAST", "CONFIRMED"];
-  // Opens `txid` on a seat until its review is there; false if the seat does not hold it.
-  async function opened(p, txid, ms) {
-    try {
-      return await until(async () => {
-        const d = await detail(p, txid);
-        if (d && (d.af || d.signed || approvedPhases.includes(d.phase))) return d;
-        await act(p, "OpenMotion", { motionId: txid });
-        await delay(4000);
-        return null;
-      }, ms);
-    } catch {
-      return null;
-    }
-  }
-  async function approve(p, txid) {
-    await until(async () => {
-      const d = await detail(p, txid);
-      if (d && (d.signed || approvedPhases.includes(d.phase))) return true;
-      if (d?.can && d.af) {
-        await act(p, "ApproveAndSignMotion", { motionId: txid, authorityFingerprint: d.af });
-        await delay(3000);
-        return false;
-      }
-      await act(p, "OpenMotion", { motionId: txid });
-      await delay(4000);
-      return false;
-    }, minutes(10));
-    console.log("  " + p.id + " approved");
-  }
 
   // A proposal left open by an earlier run spends the same coin: approve it if both seats
   // hold it, else decline it on the founder's seat before proposing again.
@@ -434,6 +466,160 @@ async function pay() {
     fee: confirmed.fee, weight: confirmed.weight, vsize: Math.ceil(confirmed.weight / 4) }));
 }
 
+// The proposals a seat's wallet page lists: id -> phase.
+const listing = (p) =>
+  p.eval("Object.fromEntries((window.tables?.snapshot?.motions||[]).map(m=>[m.id,m.status?.phase]))");
+
+// Waits for `txid` to confirm in the explorer, then for every seat to list it confirmed.
+async function confirmedEverywhere(seats, txid) {
+  const tx = await until(async () => {
+    const t = await explorerJson("/tx/" + txid);
+    return t?.status?.confirmed && t;
+  }, minutes(30));
+  await Promise.all(seats.map((p) => until(() =>
+    p.eval("!!window.tables?.snapshot?.transactions?.some(t=>t.transactionId===" + JSON.stringify(txid) + " && t.confirmed)"),
+    minutes(10))));
+  return tx;
+}
+
+// After `winner` confirmed: every other proposal in `losers` is never on chain, is no longer a
+// current card on any seat, and opens on every seat with no approval on offer (CANNOT_COMPLETE
+// when it shared a coin). Returns each loser's phase as seat 1 sees it.
+async function settledAgainst(seats, winner, losers) {
+  const phases = {};
+  for (const txid of losers) {
+    if (await explorerJson("/tx/" + txid)) throw Error("conflicting proposal " + txid + " reached the chain");
+    for (const p of seats) {
+      await act(p, "CloseMotion");
+      // A spent proposal offers no review, so wait for its detail itself.
+      await act(p, "OpenMotion", { motionId: txid });
+      const d = await until(() => detail(p, txid), minutes(1)).catch(() => null);
+      const phase = d?.phase ?? "NOT_HELD";
+      if (p === seats[0]) phases[txid] = phase;
+      // The page shows a conflicted proposal as CANNOT_COMPLETE (its failure: input already spent).
+      if (d?.can) throw Error(p.id + " still offers to approve " + txid + ", whose coin was spent");
+      console.log("  " + p.id + " " + txid.slice(0, 12) + " " + phase + (d?.can ? " (can approve)" : ""));
+      await act(p, "CloseMotion");
+    }
+  }
+  // The wallet page shows no card for a spent proposal.
+  for (const p of seats) {
+    const listed = await until(async () => {
+      const shown = await listing(p);
+      // A spent proposal is no current card; one on other coins stays open, as it should.
+      return losers.every((txid) => shown[txid] !== "CANNOT_COMPLETE") && shown;
+    }, minutes(3));
+    console.log("  " + p.id + " lists " + JSON.stringify(listed));
+  }
+  return phases;
+}
+
+// Several proposals over the same coins before any signing, and two proposers at once.
+async function conflicts() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  if (quorum.members < 3) throw Error("the conflict scenarios need a table of three or more seats");
+  await serve(state.port);
+  mark("reopen " + seats_label());
+  const seats = await open(state.url);
+  await Promise.all(seats.map((p) => reopen(p, state.tableId)));
+  const [s1, s2, s3] = seats;
+  const wallet = state.walletId;
+  const recipient = recipientArg || state.address;
+  const results = {};
+
+  await confirmedBalance(seats, state);
+  mark("scenario 1: seat-1 proposes three payments before anyone signs");
+  const first = [];
+  for (const amount of [100000, 120000, 140000]) {
+    first.push(await propose(s1, wallet, recipient, amount));
+    await act(s1, "CloseMotion");
+  }
+  mark("every seat lists all three");
+  for (const p of seats) {
+    const shown = await until(async () => {
+      const l = await listing(p);
+      return first.every((txid) => l[txid]) && l;
+    }, minutes(4));
+    console.log("  " + p.id + " lists " + JSON.stringify(shown));
+  }
+  mark("seat-2 signs the third, seat-3 and seat-1 sign the second");
+  await approve(s2, first[2]);
+  await approve(s3, first[1]);
+  await approve(s1, first[1]);
+  const won = await confirmedEverywhere(seats, first[1]);
+  report(won);
+  results.scenario1 = { confirmed: first[1], block: won.status.block_height,
+    others: await settledAgainst(seats, first[1], [first[0], first[2]]) };
+
+  await confirmedBalance(seats, state);
+  mark("scenario 2: seat-2 and seat-3 propose at once, seat-1 signs both");
+  const [q2, q3] = await Promise.all([propose(s2, wallet, recipient, 150000), propose(s3, wallet, recipient, 160000)]);
+  for (const p of seats) await act(p, "CloseMotion");
+  await approve(s1, q3);
+  await approve(s1, q2);
+  await approve(s2, q2);
+  const won2 = await confirmedEverywhere(seats, q2);
+  report(won2);
+  results.scenario2 = { confirmed: q2, block: won2.status.block_height,
+    others: await settledAgainst(seats, q2, [q3]) };
+  console.log(JSON.stringify(results));
+}
+
+// Coin reservation and the competing-payments warning: two small proposals take different
+// coins; one that needs every coin competes with both, cannot be approved without the
+// acknowledgement, and once it confirms the other two close as spent.
+async function competing() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  if (quorum.members < 3) throw Error("this scenario needs a table of three or more seats");
+  await serve(state.port);
+  mark("reopen " + seats_label());
+  const seats = await open(state.url);
+  await Promise.all(seats.map((p) => reopen(p, state.tableId)));
+  const [s1, s2] = seats;
+  const wallet = state.walletId;
+  const recipient = recipientArg || state.address;
+  const balance = await confirmedBalance(seats, state);
+  const facts = async (p, txid) => {
+    await act(p, "CloseMotion");
+    await act(p, "OpenMotion", { motionId: txid });
+    return until(() => detail(p, txid), minutes(2));
+  };
+  mark("two small proposals in a row");
+  const a = await propose(s1, wallet, recipient, 50000);
+  await act(s1, "CloseMotion");
+  const b = await propose(s1, wallet, recipient, 50000);
+  await act(s1, "CloseMotion");
+  const fa = await facts(s1, a), fb = await facts(s1, b);
+  console.log("  a " + JSON.stringify(fa) + "\n  b " + JSON.stringify(fb));
+  if (fa.overlaps || fb.overlaps) throw Error("two small proposals competed although another coin could pay");
+  mark("a proposal that needs every coin competes with both");
+  const c = await propose(s1, wallet, recipient, balance - 200000);
+  for (const p of seats) {
+    const fc = await until(async () => {
+      const d = await facts(p, c);
+      return d.overlaps === 2 && d.ack && d;
+    }, minutes(4));
+    console.log("  " + p.id + " c " + JSON.stringify(fc));
+  }
+  mark("seat-2 approves without the acknowledgement: refused");
+  const d2 = await facts(s2, c);
+  await act(s2, "ApproveAndSignMotion", { motionId: c, authorityFingerprint: d2.af });
+  await delay(25000);
+  const after = await facts(s2, c);
+  if (after.signed) throw Error("seat-2 signed without acknowledging the competing payments");
+  console.log("  refused: " + JSON.stringify(after));
+  mark("seat-2 and seat-1 approve with it");
+  await approve(s2, c);
+  await approve(s1, c);
+  const won = await confirmedEverywhere(seats, c);
+  report(won);
+  if (won.vin.length < 2) throw Error("the large payment did not spend every coin");
+  const others = await settledAgainst(seats, c, [a, b]);
+  if (Object.values(others).some((phase) => phase !== "CANNOT_COMPLETE"))
+    throw Error("a competing proposal did not close as spent: " + JSON.stringify(others));
+  console.log(JSON.stringify({ a, b, c, block: won.status.block_height, inputs: won.vin.length, others }));
+}
+
 function report(tx) {
   console.log("  txid " + tx.txid + " weight " + tx.weight + " vsize " + Math.ceil(tx.weight / 4) + " fee " + tx.fee);
   for (const [i, input] of tx.vin.entries()) {
@@ -457,6 +643,8 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 try {
   if (phase === "form") await form();
+  else if (phase === "conflicts") await conflicts();
+  else if (phase === "competing") await competing();
   else await pay();
 } catch (e) {
   console.error("FAILED: " + e.message);

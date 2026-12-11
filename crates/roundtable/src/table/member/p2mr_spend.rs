@@ -1301,6 +1301,50 @@ impl Member {
         Ok(())
     }
 
+    /// The coins that this device's open proposals, and those it holds for review, spend: a
+    /// new payment avoids them while other coins can pay it, so proposals rarely compete.
+    pub fn p2mr_reserved_outpoints(
+        &mut self,
+    ) -> Result<std::collections::BTreeSet<OutPoint>, SpendError> {
+        let mut reserved = std::collections::BTreeSet::new();
+        if !matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. })) {
+            return Ok(reserved);
+        }
+        let store = self.p2mr_store()?;
+        let mut stored = Vec::new();
+        for txid in store.proposals()? {
+            if store.proposal_state(&txid)?.map(|(state, _)| state) == Some(ProposalState::Open) {
+                stored.extend(store.proposal(&txid)?);
+            }
+        }
+        for txid in store.held_proposals()? {
+            stored.extend(store.held_proposal(&txid)?);
+        }
+        for proposal in stored {
+            if let Ok(proposal) = Proposal::decode(&proposal.psbt) {
+                reserved.extend(proposal.tx.input.iter().map(|txin| txin.previous_output));
+            }
+        }
+        Ok(reserved)
+    }
+
+    /// The coins a proposal this device holds (admitted or held for review) spends; empty for
+    /// one it does not hold.
+    pub fn p2mr_proposal_inputs(&mut self, txid: &Txid) -> Result<Vec<OutPoint>, SpendError> {
+        if !matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. })) {
+            return Ok(Vec::new());
+        }
+        let store = self.p2mr_store()?;
+        let stored = match store.proposal(txid)? {
+            Some(stored) => Some(stored),
+            None => store.held_proposal(txid)?,
+        };
+        Ok(stored
+            .and_then(|stored| Proposal::decode(&stored.psbt).ok())
+            .map(|proposal| proposal.tx.input.iter().map(|txin| txin.previous_output).collect())
+            .unwrap_or_default())
+    }
+
     /// The proposals this device received and holds because it could not review them yet (a
     /// coin its wallet has not seen, or a fee below the floor at the minimum it last read),
     /// oldest first: `(txid, proposer, received_at)`. A wallet read settles them.

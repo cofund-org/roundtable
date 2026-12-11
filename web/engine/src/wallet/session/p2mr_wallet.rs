@@ -345,6 +345,58 @@ impl SessionState {
         }
     }
 
+    /// The other current proposals that spend any coin `id` spends: the page's "competing
+    /// payments", which a member acknowledges before approving. Only one of them can confirm.
+    /// The fingerprint binds that acknowledgement to exactly this set.
+    fn p2mr_overlaps(
+        &mut self,
+        id: &Txid,
+    ) -> Result<(Vec<BrowserTableMotion>, Option<String>), BrowserError> {
+        let mine: std::collections::BTreeSet<OutPoint> = self
+            .member
+            .p2mr_proposal_inputs(id)
+            .map_err(core_error)?
+            .into_iter()
+            .collect();
+        let candidates: Vec<BrowserTableMotion> = self
+            .p2mr
+            .window
+            .iter()
+            .filter(|motion| p2mr_current(motion) && motion.txid != id.to_string())
+            .cloned()
+            .collect();
+        let mut overlaps = Vec::new();
+        for motion in candidates {
+            let Ok(other) = parse_txid(&motion.txid) else {
+                continue;
+            };
+            let inputs = self
+                .member
+                .p2mr_proposal_inputs(&other)
+                .map_err(core_error)?;
+            if inputs.iter().any(|outpoint| mine.contains(outpoint)) {
+                overlaps.push(motion);
+            }
+        }
+        if overlaps.is_empty() {
+            return Ok((overlaps, None));
+        }
+        let mut ids: Vec<[u8; 32]> = overlaps
+            .iter()
+            .filter_map(|motion| parse_txid(&motion.txid).ok())
+            .map(|txid| txid.to_byte_array())
+            .collect();
+        ids.sort_unstable();
+        let mut engine = sha256::Hash::engine();
+        engine.input(b"roundtable/p2mr-overlaps/v1");
+        engine.input(&id.to_byte_array());
+        for other in &ids {
+            engine.input(other);
+        }
+        let fingerprint = hex(&sha256::Hash::from_engine(engine).to_byte_array());
+        Ok((overlaps, Some(fingerprint)))
+    }
+
     /// The held proposals the host should look at the wallet for, once each.
     pub(super) fn p2mr_wallet_look_wanted(&self) -> Vec<String> {
         self.p2mr.held.iter().map(Txid::to_string).collect()
@@ -924,23 +976,42 @@ impl relay_delivery::Context {
         roundtable::entropy::fill(&mut seed)
             .map_err(|_| invalid("system entropy is unavailable"))?;
         let mut rng = rand::rngs::StdRng::from_seed(seed);
-        let built = p2mr_payment::build(
-            PaymentContext {
-                threshold: parts.table.threshold(),
-                members: parts.table.members(),
-                minimum_fee_rate_sat_per_kvb: minimum,
-                height: report.tip,
-            },
-            &coins,
-            &SendRequest {
-                recipients,
-                fee_rate_sat_per_kvb,
-            },
-            change_at,
-            &change_script,
-            &mut rng,
-        )
-        .map_err(|error| invalid(&error.to_string()))?;
+        let context = PaymentContext {
+            threshold: parts.table.threshold(),
+            members: parts.table.members(),
+            minimum_fee_rate_sat_per_kvb: minimum,
+            height: report.tip,
+        };
+        let send = SendRequest {
+            recipients,
+            fee_rate_sat_per_kvb,
+        };
+        // Coins another open proposal spends are left out while the rest can pay: two open
+        // proposals on one coin compete, and only one of them can ever confirm. Only when the
+        // rest cannot pay is the payment built from every coin, and members are then shown
+        // the competing payments before they approve.
+        let reserved = self
+            .lock()?
+            .member
+            .p2mr_reserved_outpoints()
+            .map_err(core_error)?;
+        let free: Vec<Coin> = coins
+            .iter()
+            .filter(|coin| !reserved.contains(&coin.outpoint))
+            .cloned()
+            .collect();
+        let from_free = if free.len() < coins.len() {
+            p2mr_payment::build(context, &free, &send, change_at, &change_script, &mut rng).ok()
+        } else {
+            None
+        };
+        let built = match from_free {
+            Some(built) => built,
+            None => {
+                p2mr_payment::build(context, &coins, &send, change_at, &change_script, &mut rng)
+                    .map_err(|error| invalid(&error.to_string()))?
+            }
+        };
 
         let request = P2mrPaymentRequest {
             transaction: built.transaction.clone(),
@@ -1121,6 +1192,11 @@ impl SessionState {
             .ok()
             .map(|review| p2mr_payment_facts(&id, &review, network));
         let open = status.state == ProposalState::Open;
+        let (overlaps, overlap_fingerprint) = if open {
+            self.p2mr_overlaps(&id)?
+        } else {
+            (Vec::new(), None)
+        };
         let commitment = p2mr_review_commitment(&status);
         let (signers, approved) = (status.signers.clone(), status.approved);
         let motion = p2mr_motion(
@@ -1159,9 +1235,9 @@ impl SessionState {
             dismissed: false,
             dismissed_new_activity: false,
             pause_generation: 0,
-            overlap_count: 0,
-            overlap_fingerprint: None,
-            overlaps: Vec::new(),
+            overlap_count: overlaps.len() as u32,
+            overlap_fingerprint,
+            overlaps,
             delivery: None,
             closure_reason: None,
             last_broadcast_attempt: None,
@@ -1200,6 +1276,7 @@ impl relay_delivery::Context {
         &self,
         electrum_endpoint: &str,
         txid: Txid,
+        acknowledgement: Option<&str>,
         command: command_outcomes::RecordedCommand,
         token: &ExecutionToken,
         until: NativeDeadline,
@@ -1234,6 +1311,12 @@ impl relay_delivery::Context {
             .member
             .p2mr_note_used_positions(&report.used)
             .map_err(core_error)?;
+        // Competing payments must have been acknowledged, exactly as they stand now; a new one
+        // since the review was shown means reviewing again. Nothing is invoked before this.
+        let (overlaps, fingerprint) = state.p2mr_overlaps(&txid)?;
+        if !overlaps.is_empty() && acknowledgement != fingerprint.as_deref() {
+            return Err(BrowserError::protocol("approve.overlaps_unacknowledged"));
+        }
         let released = {
             let _invoked = mark_invoked(&state, command, token)?;
             let approval = state

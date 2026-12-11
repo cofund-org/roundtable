@@ -370,11 +370,15 @@ impl Job {
         let task = native_task::Task::spawn("p2mr-proposal-command", move || {
             source.current()?;
             match command {
-                AppCommand::Approve { endpoint, .. } => {
+                AppCommand::Approve {
+                    endpoint,
+                    acknowledgement,
+                } => {
                     crate::wallet::validate_electrum_endpoint(&endpoint)?;
                     let released = context.p2mr_approve(
                         &endpoint,
                         txid,
+                        acknowledgement.as_deref(),
                         source.recorded,
                         &source.token,
                         source.deadline,
