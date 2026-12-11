@@ -321,7 +321,7 @@ internal object RoundtableEnvelopeProjection {
 
     fun readSnapshot(value: JsonElement): RoundtableSessionSnapshot {
         val names = listOf("storage_pending", "table_name", "initial_member_name", "member_seats", "formation", "execution", "revision", "phase", "certified", "canceled_seat", "cancellation_id", "threshold", "participant_count", "wallet_kind", "my_slot", "admitted_join_count", "wallet_id", "transport_kind", "publisher_public", "seal_public", "publisher_roster", "draft_commitment", "external_descriptor_checksum", "internal_descriptor_checksum", "receive_address", "confirmed_balance_sat", "pending_balance_sat", "transactions", "relay_count", "relays_down", "relays_refused", "relay_diagnostics", "owed_wraps", "backend_health", "work", "relay_retry_at", "maintenance", "publication_refused", "motions") +
-            listOf("send_waiting_seats", "sent_unlisted").filter {
+            listOf("send_waiting_seats", "sent_unlisted", "post_quantum").filter {
                 (value as? JsonObject)?.containsKey(it) == true
             }
         val v = fields(value, *names.toTypedArray())
@@ -367,6 +367,7 @@ internal object RoundtableEnvelopeProjection {
             motions = items(v.getValue("motions")).map { readMotion(it) },
             sendWaitingSeats = v["send_waiting_seats"]?.let { items(it).map { u32(it) } } ?: emptyList(),
             sentUnlisted = v["sent_unlisted"]?.let { items(it).map { text(it) } } ?: emptyList(),
+            postQuantum = v["post_quantum"]?.let { readPostQuantum(it) },
         )
     }
     fun writeSnapshot(v: RoundtableSessionSnapshot, b: Budget): JsonElement = record(b,
@@ -411,6 +412,46 @@ internal object RoundtableEnvelopeProjection {
         "motions" to items(v.motions, b) { writeMotion(it, b) },
         *(if (v.sendWaitingSeats.isNotEmpty()) arrayOf("send_waiting_seats" to items(v.sendWaitingSeats, b) { u32(it, b) }) else emptyArray()),
         *(if (v.sentUnlisted.isNotEmpty()) arrayOf("sent_unlisted" to items(v.sentUnlisted, b) { text(it, b) }) else emptyArray()),
+        *(v.postQuantum?.let { arrayOf("post_quantum" to writePostQuantum(it, b)) } ?: emptyArray()),
+    )
+
+    fun readPostQuantum(value: JsonElement): RoundtableSessionPostQuantum {
+        val names = listOf("receive_position", "signs_statefully", "read_only", "sweep_wanted") +
+            listOf("receive_moved_by", "new_key", "compromised_seats").filter {
+                (value as? JsonObject)?.containsKey(it) == true
+            }
+        val v = fields(value, *names.toTypedArray())
+        return RoundtableSessionPostQuantum(
+            receivePosition = u32(v.getValue("receive_position")),
+            receiveMovedBy = v["receive_moved_by"]?.let { u32(it) },
+            signsStatefully = bool(v.getValue("signs_statefully")),
+            newKey = v["new_key"]?.let {
+                when (text(it)) {
+                    "Restore" -> RoundtableSessionPostQuantumNewKey.RESTORE
+                    "Rollback" -> RoundtableSessionPostQuantumNewKey.ROLLBACK
+                    "Exhaustion" -> RoundtableSessionPostQuantumNewKey.EXHAUSTION
+                    else -> malformed()
+                }
+            },
+            readOnly = bool(v.getValue("read_only")),
+            sweepWanted = bool(v.getValue("sweep_wanted")),
+            compromisedSeats = v["compromised_seats"]?.let { items(it).map { u32(it) } } ?: emptyList(),
+        )
+    }
+    fun writePostQuantum(v: RoundtableSessionPostQuantum, b: Budget): JsonElement = record(b,
+        "receive_position" to u32(v.receivePosition, b),
+        *(v.receiveMovedBy?.let { arrayOf("receive_moved_by" to u32(it, b)) } ?: emptyArray()),
+        "signs_statefully" to bool(v.signsStatefully, b),
+        *(v.newKey?.let {
+            arrayOf("new_key" to text(when (it) {
+                RoundtableSessionPostQuantumNewKey.RESTORE -> "Restore"
+                RoundtableSessionPostQuantumNewKey.ROLLBACK -> "Rollback"
+                RoundtableSessionPostQuantumNewKey.EXHAUSTION -> "Exhaustion"
+            }, b))
+        } ?: emptyArray()),
+        "read_only" to bool(v.readOnly, b),
+        "sweep_wanted" to bool(v.sweepWanted, b),
+        *(if (v.compromisedSeats.isNotEmpty()) arrayOf("compromised_seats" to items(v.compromisedSeats, b) { u32(it, b) }) else emptyArray()),
     )
 
     fun readMemberSeat(value: JsonElement): RoundtableSessionMemberSeat {
@@ -1083,12 +1124,14 @@ internal object RoundtableEnvelopeProjection {
         "ScriptMultisig" -> RoundtableSessionWalletKind.SCRIPT_MULTISIG
         "Musig2" -> RoundtableSessionWalletKind.MUSIG2
         "Frost" -> RoundtableSessionWalletKind.FROST
+        "PostQuantum" -> RoundtableSessionWalletKind.POST_QUANTUM
         else -> malformed()
     }
     fun writeWalletKind(v: RoundtableSessionWalletKind, b: Budget): JsonElement = text(when (v) {
         RoundtableSessionWalletKind.SCRIPT_MULTISIG -> "ScriptMultisig"
         RoundtableSessionWalletKind.MUSIG2 -> "Musig2"
         RoundtableSessionWalletKind.FROST -> "Frost"
+        RoundtableSessionWalletKind.POST_QUANTUM -> "PostQuantum"
     }, b)
 
     fun readFrostFormationStage(value: JsonElement): RoundtableSessionFrostFormationStage = when (text(value)) {
@@ -1424,6 +1467,15 @@ internal object RoundtableEnvelopeProjection {
                     groupPublicKey = text(v.getValue("group_public_key")),
                 )
             }
+            "PostQuantum" -> {
+                val v = fields(data, "candidate_id", "device_id", "static_key_fingerprint", "identity_key_fingerprint")
+                RoundtableSessionMemberBitcoinKey.PostQuantum(
+                    candidateId = text(v.getValue("candidate_id")),
+                    deviceId = text(v.getValue("device_id")),
+                    staticKeyFingerprint = text(v.getValue("static_key_fingerprint")),
+                    identityKeyFingerprint = text(v.getValue("identity_key_fingerprint")),
+                )
+            }
             else -> malformed()
         }
     }
@@ -1439,6 +1491,12 @@ internal object RoundtableEnvelopeProjection {
             "candidate_id" to text(v.candidateId, b),
             "public_share" to text(v.publicShare, b),
             "group_public_key" to text(v.groupPublicKey, b),
+        ))
+        is RoundtableSessionMemberBitcoinKey.PostQuantum -> record(b, "PostQuantum" to record(b,
+            "candidate_id" to text(v.candidateId, b),
+            "device_id" to text(v.deviceId, b),
+            "static_key_fingerprint" to text(v.staticKeyFingerprint, b),
+            "identity_key_fingerprint" to text(v.identityKeyFingerprint, b),
         ))
     }
 }

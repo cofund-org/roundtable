@@ -18,6 +18,7 @@ import org.roundtable.ui.theme.frostAccent
 import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.forSymbols
 import org.roundtable.ui.theme.roundtableColors
+import org.roundtable.ui.theme.postQuantumAccent
 
 enum class FormationStepState { COMPLETE, CURRENT, UPCOMING, STOPPED }
 data class FormationJourneyStep(val id: String, val title: String, val detail: String, val state: FormationStepState)
@@ -92,7 +93,12 @@ internal fun FormationJourney(type: RoundtableWalletType, progress: RoundtableFo
             RoundtableWalletType.SCRIPT_MULTISIG -> "SCRIPT MULTISIG"
             RoundtableWalletType.MUSIG2 -> "TAPROOT · MUSIG2"
             RoundtableWalletType.FROST -> "TAPROOT · FROST"
-        }, style = RoundtableType.kicker10, color = if (type == RoundtableWalletType.FROST) colors.frostAccent else colors.ink(55))
+            RoundtableWalletType.POST_QUANTUM -> "POST-QUANTUM · P2MR"
+        }, style = RoundtableType.kicker10, color = when (type) {
+            RoundtableWalletType.FROST -> colors.frostAccent
+            RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
+            else -> colors.ink(55)
+        })
         if (progress?.retainingRecoveryAfterStop == true) Text(
             "Keep this installation while it preserves recovery information. Stopping setup does not erase contributions already sent.",
             style = RoundtableType.bodySub13, color = colors.ink(65), modifier = Modifier.padding(top = 12.dp).testTag("frost_retaining_recovery"))

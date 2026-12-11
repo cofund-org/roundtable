@@ -131,7 +131,8 @@ fun CreateScreen(
                                 onSubmit = onSubmit,
                                 enabled = interactive,
                                 form = form,
-                                canCreateFrost = capabilities.canCreateFrost, onAction = onAction, message = message,
+                                canCreateFrost = capabilities.canCreateFrost, canCreatePostQuantum = capabilities.canCreatePostQuantum,
+                                onAction = onAction, message = message,
                                 mark = null,
                                 wide = true,
                             )
@@ -163,7 +164,8 @@ fun CreateScreen(
                     onSubmit = onSubmit,
                     enabled = interactive,
                     form = form,
-                        canCreateFrost = capabilities.canCreateFrost, onAction = onAction, message = message,
+                        canCreateFrost = capabilities.canCreateFrost, canCreatePostQuantum = capabilities.canCreatePostQuantum,
+                                onAction = onAction, message = message,
                     mark = { QuorumMark(markFrame, MarkConfigs.Seat, quorum, form.draft.initialMemberName, form.draft.walletType) },
                 )
             }
@@ -189,6 +191,7 @@ private fun CreateForm(
     enabled: Boolean,
     form: RoundtableCreateForm,
     canCreateFrost: Boolean,
+    canCreatePostQuantum: Boolean,
     onAction: (RoundtableAction) -> Unit,
     message: String?,
     mark: (@Composable ColumnScope.() -> Unit)?,
@@ -232,6 +235,7 @@ private fun CreateForm(
             enabled = enabled,
             canCreateFrost = canCreateFrost,
             wide = wide,
+            canCreatePostQuantum = canCreatePostQuantum,
         )
         Spacer(Modifier.height(if (wide) 30.dp else 26.dp))
         val musig = form.draft.walletType == RoundtableWalletType.MUSIG2
@@ -266,6 +270,7 @@ private fun CreateForm(
                 RoundtableWalletType.MUSIG2 -> "${quorum.members} of ${quorum.members} keys required.\nEvery seat must participate in each payment."
                 RoundtableWalletType.FROST -> "${if (quorum.members == 2) "Both members" else "All ${quorum.members} members"} help set up this wallet. ${frostSigningRule(quorum.threshold, quorum.members)}.\n\nThis device holds your key. Recovery needs your phrase and the table’s recovery file."
                 RoundtableWalletType.SCRIPT_MULTISIG -> "Any ${quorum.threshold} of ${quorum.members} keys can approve a payment."
+                RoundtableWalletType.POST_QUANTUM -> "Any ${quorum.threshold} of ${quorum.members} keys can approve a payment.\n\nExperimental: post-quantum signatures on Shrincsnet, with test coins only."
             },
             style = if (wide) RoundtableType.body15 else RoundtableType.bodySub13,
             color = colors.ink(55),

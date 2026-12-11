@@ -417,7 +417,7 @@ private fun WalletPageBody(
 ) {
     when (page) {
         RoundtableWalletPage.SEND -> SendScreen(snapshot, walletUiState, onAction, listState, gutter, listHeader)
-        RoundtableWalletPage.RECEIVE -> ReceiveScreen(snapshot, listState, gutter, listHeader)
+        RoundtableWalletPage.RECEIVE -> ReceiveScreen(snapshot, listState, gutter, listHeader, network)
         RoundtableWalletPage.ACTIVITY -> ActivityScreen(
             snapshot, network, if (walletUiState.page == RoundtableWalletPage.REVIEW) walletUiState.reviewId else walletUiState.activityId,
             onAction, listState, gutter, listHeader,

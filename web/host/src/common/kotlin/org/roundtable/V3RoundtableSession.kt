@@ -103,6 +103,7 @@ internal class NativeV3RoundtableSessionFactory(
         RoundtableBitcoinNetwork.Regtest -> RoundtableInvitationNetwork.REGTEST
         RoundtableBitcoinNetwork.Signet -> RoundtableInvitationNetwork.SIGNET
         RoundtableBitcoinNetwork.Mutinynet -> RoundtableInvitationNetwork.MUTINYNET
+        RoundtableBitcoinNetwork.Shrincsnet -> RoundtableInvitationNetwork.SHRINCSNET
     }
 
     private val developerLog = NativeRoundtableDeveloperLog(fixedTarget?.registryHome ?: registryHome)
@@ -157,6 +158,8 @@ internal class NativeV3RoundtableSessionFactory(
 
     override suspend fun create(now: ULong, walletRelayUrls: List<String>, draft: RoundtableTableDraft): V3RoundtableSession {
         check(draft.walletType != RoundtableWalletType.FROST || browserTableFrostAvailable()) { "This build does not support FROST tables" }
+        check(draft.walletType != RoundtableWalletType.POST_QUANTUM || configuration.network == RoundtableBitcoinNetwork.Shrincsnet ||
+            configuration.network == RoundtableBitcoinNetwork.Regtest) { "Post-quantum tables run only on Shrincsnet" }
         require(tableNameProblem(draft.name) == null) { "The table name is not usable" }
         require(initialMemberNameProblem(draft.initialMemberName) == null) { "The member name is not usable" }
         if (walletRelayUrls.size > 256 || configuration.formationRelayUrls.size > 256)
@@ -464,6 +467,7 @@ internal class NativeV3RoundtableSessionFactory(
         RoundtableBitcoinNetwork.Regtest -> BrowserNetwork.REGTEST
         RoundtableBitcoinNetwork.Signet -> BrowserNetwork.SIGNET
         RoundtableBitcoinNetwork.Mutinynet -> BrowserNetwork.MUTINYNET
+        RoundtableBitcoinNetwork.Shrincsnet -> BrowserNetwork.SHRINCSNET
     }
 }
 
@@ -1022,6 +1026,7 @@ internal class NativeSession(
                     RoundtableArchiveAction.ExportRecovery -> BrowserTableArchiveAction.ExportRecovery
                     RoundtableArchiveAction.MatchRecovery -> BrowserTableArchiveAction.MatchRecovery
                     RoundtableArchiveAction.VerifyRecovery -> BrowserTableArchiveAction.VerifyRecovery
+                    is RoundtableArchiveAction.ExportWatchOnly -> BrowserTableArchiveAction.ExportWatchOnly(action.acknowledgedWarning)
                 }
                 BrowserTableArchiveJob(native, nativeAction, captured.descriptor, now, request)
             }
@@ -1069,6 +1074,9 @@ internal class NativeSession(
     }
     override suspend fun writeInvitation(slot: UByte, descriptor: Int) {
         check(archiveOperation(RoundtableArchiveAction.WriteInvitation(slot), descriptor, 0u) is RoundtableArchiveResult.Saved)
+    }
+    override suspend fun exportWatchOnly(fileDescriptor: Int, now: ULong) {
+        check(archiveOperation(RoundtableArchiveAction.ExportWatchOnly(acknowledgedWarning = true), fileDescriptor, now) is RoundtableArchiveResult.Saved)
     }
     override suspend fun exportRecovery(fileDescriptor: Int, now: ULong) {
         check(archiveOperation(RoundtableArchiveAction.ExportRecovery, fileDescriptor, now) is RoundtableArchiveResult.Saved)

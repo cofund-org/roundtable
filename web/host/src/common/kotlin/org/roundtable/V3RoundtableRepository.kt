@@ -549,7 +549,10 @@ internal class V3RoundtableRepository(
     private fun localStoragePending(): Boolean = session != null && mutableCoreSnapshots.value?.storagePending == true
 
     private fun RoundtableSessionSnapshot.openingWalletStorage(): Boolean = storagePending &&
-        (receiveAddress == null || externalDescriptorChecksum == null || internalDescriptorChecksum == null)
+        (receiveAddress == null || !postQuantumKind() && (externalDescriptorChecksum == null || internalDescriptorChecksum == null))
+
+    /** A Post-quantum (P2MR) table has no output descriptors, so no descriptor checksums. */
+    private fun RoundtableSessionSnapshot.postQuantumKind(): Boolean = walletKind == RoundtableSessionWalletKind.POST_QUANTUM
 
     private fun initialWalletStoragePending(): Boolean = mutableCoreSnapshots.value?.openingWalletStorage() == true
 
@@ -1347,6 +1350,9 @@ internal class V3RoundtableRepository(
         native.writeInvitation((seatNumber - 1).toUByte(), fileDescriptor)
     }
 
+    override suspend fun exportWatchOnlyToFileDescriptor(fileDescriptor: Int) = command(effectful = false, wake = emptySet()) {
+        requireSession().exportWatchOnly(fileDescriptor, now())
+    }
     override suspend fun exportRecoveryToFileDescriptor(fileDescriptor: Int) = command(effectful = false, wake = emptySet()) {
         requireSession().exportRecovery(fileDescriptor, now())
     }
@@ -3053,6 +3059,8 @@ internal class V3RoundtableRepository(
                     is RoundtableSessionMemberBitcoinKey.Hd -> RoundtableMemberBitcoinKey.Hd(
                         key.candidateId, key.publicKey, key.extendedPublicKey, key.masterFingerprint, key.derivationPath)
                     is RoundtableSessionMemberBitcoinKey.Frost -> RoundtableMemberBitcoinKey.Frost(key.candidateId, key.publicShare, key.groupPublicKey)
+                    is RoundtableSessionMemberBitcoinKey.PostQuantum -> RoundtableMemberBitcoinKey.PostQuantum(
+                        key.candidateId, key.deviceId, key.staticKeyFingerprint, key.identityKeyFingerprint)
                 }
             }) }
         val mySeat = native.mySlot.toInt() + 1
@@ -3094,7 +3102,9 @@ internal class V3RoundtableRepository(
             selectedTab = selectedTab, threshold = native.threshold.toInt(), participantCount = native.participantCount.toInt(),
             confirmedBalanceSats = native.confirmedBalanceSat.toLong(), pendingBalanceSats = native.pendingBalanceSat.toLong(),
             receiveAddress = requireNotNull(native.receiveAddress),
-            identity = RoundtableWalletIdentity(native.walletId, requireNotNull(native.externalDescriptorChecksum), requireNotNull(native.internalDescriptorChecksum),
+            identity = RoundtableWalletIdentity(native.walletId,
+                if (native.postQuantumKind()) native.externalDescriptorChecksum.orEmpty() else requireNotNull(native.externalDescriptorChecksum),
+                if (native.postQuantumKind()) native.internalDescriptorChecksum.orEmpty() else requireNotNull(native.internalDescriptorChecksum),
                 RoundtableFormationProof.Member(requireNotNull(native.draftCommitment))),
             sentAwaitingActivity = native.sentUnlisted,
             motions = summaries, selectedMotion = detail, proposalOverview = proposalOverview?.let(::proposalOverviewToApp),
@@ -3110,6 +3120,17 @@ internal class V3RoundtableRepository(
             walletUpdatesUnavailable = walletRefreshUnavailable,
             requiresReopen = requiresReopen,
             sendWaitingSeats = native.sendWaitingSeats.map { it.toInt() + 1 },
+            postQuantum = native.postQuantum?.let { pq ->
+                RoundtablePostQuantum(
+                    receivePosition = pq.receivePosition.toInt(),
+                    receiveMovedBySeat = pq.receiveMovedBy?.let { it.toInt() + 1 },
+                    signsStatefully = pq.signsStatefully,
+                    newKey = pq.newKey?.let { RoundtablePostQuantumNewKey.valueOf(it.name) },
+                    readOnly = pq.readOnly,
+                    sweepWanted = pq.sweepWanted,
+                    compromisedSeats = pq.compromisedSeats.map { it.toInt() + 1 },
+                )
+            },
             walletFreshness = if (walletRefreshFailedAtMs != null) walletFreshness?.stale() else walletFreshness,
             backendHealth = projectedBackendHealth(native.backendHealth),
             publicationRefused = native.publicationRefused, nativePendingWork = work, notificationWork = invitationNotices.work,

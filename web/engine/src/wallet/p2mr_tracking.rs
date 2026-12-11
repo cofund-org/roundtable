@@ -1155,6 +1155,29 @@ impl ChainFacts {
         self.coins.get(outpoint).is_some_and(Option::is_some)
             && !self.spenders.contains_key(outpoint)
     }
+
+    /// Whether the chain, a block or the mempool, holds the transaction `txid`.
+    pub fn holds(&self, txid: &Txid) -> bool {
+        self.heights.contains_key(txid)
+    }
+}
+
+/// The proposals to finalize and broadcast now: open ones with a verified signature from at
+/// least `threshold` seats for every input, which the chain as last read does not hold. A
+/// proposal sent earlier that the chain still does not hold is sent again.
+pub fn broadcast_due(
+    statuses: &[roundtable::table::member::P2mrProposalStatus],
+    chain: &ChainFacts,
+) -> Vec<Txid> {
+    statuses
+        .iter()
+        .filter(|status| {
+            status.state == roundtable::table::p2mr_state::ProposalState::Open
+                && status.signers.len() >= usize::from(status.threshold)
+                && !chain.holds(&status.txid)
+        })
+        .map(|status| status.txid)
+        .collect()
 }
 
 impl roundtable::table::seams::ChainView for ChainFacts {

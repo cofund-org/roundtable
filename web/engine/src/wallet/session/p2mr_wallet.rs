@@ -17,6 +17,13 @@
 //! - **Paid from the same send request.** A `PreparePayment` command on a Post-quantum table
 //!   builds and proposes the payment ([`relay_delivery::Context::p2mr_propose`]): nothing is
 //!   signed, and the proposal appears among the motions.
+//! - **Approved and declined from the same review.** Opening a proposal gives the page its
+//!   detail and a review that names the proposal ([`SessionState::p2mr_opening`]); the
+//!   `Approve` and `Decline` commands on that review journal the user's consent or decline
+//!   in the coordinator ([`relay_delivery::Context::p2mr_approve`],
+//!   [`relay_delivery::Context::p2mr_decline`]). Signing continues in the member's
+//!   background turns. Every chain read (an approval, a scheduled refresh) finalizes and
+//!   broadcasts the open proposals with k signatures that the chain does not hold yet.
 //!
 //! The session lock is held only to read the table and to hand results to the coordinator:
 //! chain reads run on their own database connection, with the lock released, as payment
@@ -105,6 +112,18 @@ pub struct BrowserTableP2mrProposal {
     /// Every signer stateful, and every signer stateless.
     pub expected_vsize: u64,
     pub worst_case_vsize: u64,
+}
+
+/// What this member decided about one Post-quantum proposal.
+pub(super) struct P2mrDecision {
+    /// Still open on this device.
+    pub(super) open: bool,
+    /// This member's consent is journaled.
+    pub(super) approved: bool,
+    /// This member declined it.
+    pub(super) declined: bool,
+    /// This member's signing is still in progress.
+    pub(super) signing: bool,
 }
 
 /// What the session keeps of a Post-quantum wallet between reads of the chain.
@@ -260,6 +279,46 @@ impl SessionState {
         }
         self.motions = motions;
         Ok(())
+    }
+
+    /// What this member decided about a Post-quantum proposal, from the coordinator's own
+    /// database: for reconciling an approval or decline after an interruption. `None` for a
+    /// proposal this device does not hold.
+    pub(super) fn p2mr_decision(
+        &mut self,
+        txid: &Txid,
+    ) -> Result<Option<P2mrDecision>, BrowserError> {
+        let chain = self.p2mr.chain.clone().unwrap_or_default();
+        let now = self.execution_now;
+        Ok(self
+            .member
+            .p2mr_proposal_statuses(&chain, now)
+            .map_err(core_error)?
+            .into_iter()
+            .find(|status| status.txid == *txid)
+            .map(|status| P2mrDecision {
+                open: status.state == ProposalState::Open,
+                approved: status.approved,
+                declined: status.state == ProposalState::Declined,
+                signing: status.signing,
+            }))
+    }
+
+    /// The table's proposals as the payments page's one window: the motions the snapshot
+    /// lists (open ones first, then the newest), with nothing before or after them.
+    pub(super) fn p2mr_window(&self) -> BrowserTableProposalWindow {
+        let cursors: Vec<String> = (1..=self.motions.len())
+            .map(|n| format!("p1:{n}"))
+            .collect();
+        BrowserTableProposalWindow {
+            motions: self.motions.clone(),
+            first_cursor: cursors.first().cloned(),
+            last_cursor: cursors.last().cloned(),
+            row_cursors: cursors,
+            has_previous: false,
+            has_next: false,
+            revision: self.revision,
+        }
     }
 
     /// The snapshot's Post-quantum facts; `None` for other kinds and before formation.
@@ -567,16 +626,23 @@ impl relay_delivery::Context {
                 .sync(&mut ElectrumSource::new(&client))
                 .map_err(tracking_error)?;
             client.check()?;
-            drop(client);
-            tracker
-                .note_synced(WallClock.now_unix())
-                .map_err(tracking_error)?;
+            let now = WallClock.now_unix();
+            tracker.note_synced(now).map_err(tracking_error)?;
             token.check()?;
+            let chain = LiveChain {
+                facts: tracker.chain_facts(true).map_err(tracking_error)?,
+                minimum: None,
+                client: &client,
+            };
             let mut state = self.lock()?;
             state
                 .member
                 .p2mr_note_used_positions(&report.used)
                 .map_err(core_error)?;
+            // Proposals with every signature they need are sent from the read that finds them.
+            state.p2mr_broadcast_due(&tracker, &chain, now)?;
+            drop(chain);
+            drop(client);
             state.p2mr_adopt(&tracker, parts.network, true)?;
             state.execution_snapshot()
         })();
@@ -708,6 +774,304 @@ impl relay_delivery::Context {
             expected_vsize: built.expected_weight_wu.div_ceil(4),
             worst_case_vsize: built.worst_case_weight_wu.div_ceil(4),
         })
+    }
+}
+
+/// The chain of an approval or a scheduled refresh: what a sync read just now, the live
+/// minimum fee rate when it was read, and the Electrum connection that sends a finalized
+/// transaction and reads back the backend's copy.
+struct LiveChain<'a, C> {
+    facts: ChainFacts,
+    minimum: Option<u64>,
+    client: &'a C,
+}
+
+impl<C: ElectrumApi> ChainView for LiveChain<'_, C> {
+    fn observe(&self, txid: &Txid) -> ChainSnapshot {
+        self.facts.observe(txid)
+    }
+    fn observe_inputs(&self, txid: &Txid, outpoints: &[OutPoint]) -> ChainSnapshot {
+        self.facts.observe_inputs(txid, outpoints)
+    }
+    fn inputs_actionable(&self, outpoints: &[OutPoint]) -> bool {
+        self.facts.inputs_actionable(outpoints)
+    }
+    fn broadcast(&self, transaction: &Transaction) -> BroadcastOutcome {
+        match self.client.transaction_broadcast(transaction) {
+            Ok(txid) if txid == transaction.compute_txid() => BroadcastOutcome::Accepted,
+            Ok(_) => BroadcastOutcome::Unknown,
+            Err(error) => crate::wallet::electrum_diagnostics::classify_broadcast_error(&error),
+        }
+    }
+    fn minimum_fee_rate_sat_per_kvb(&self) -> u64 {
+        // Nothing is approved without the live minimum: a refresh only broadcasts.
+        self.minimum.unwrap_or(u64::MAX)
+    }
+    fn transaction(&self, txid: &Txid) -> Option<Transaction> {
+        self.client.transaction_get(txid).ok()
+    }
+}
+
+/// The review commitment of a Post-quantum proposal: what the page's authority fingerprint
+/// and the command's request bind to. The txid commits to the whole unsigned transaction.
+fn p2mr_review_commitment(status: &P2mrProposalStatus) -> [u8; 32] {
+    let mut engine = sha256::Hash::engine();
+    engine.input(b"roundtable/p2mr-review/v1");
+    engine.input(&status.txid.to_byte_array());
+    engine.input(&[status.proposer]);
+    engine.input(status.memo.as_bytes());
+    sha256::Hash::from_engine(engine).to_byte_array()
+}
+
+/// Mark the command invoked in its journal before the coordinator changes anything, as every
+/// approval and decline does. The session lock is held, so the journal is only tried.
+fn mark_invoked(
+    state: &SessionState,
+    command: command_outcomes::RecordedCommand,
+    token: &ExecutionToken,
+) -> Result<crate::wallet::network_runtime::ExecutionPermit, BrowserError> {
+    let permit = token.begin()?;
+    let mut holder = state
+        .command_store
+        .try_lock()
+        .map_err(|error| match error {
+            std::sync::TryLockError::WouldBlock => BrowserError::Execution {
+                status: crate::wallet::BrowserExecutionStatus::Deferred,
+                details: "command outcome storage is in use".into(),
+            },
+            std::sync::TryLockError::Poisoned(_) => {
+                BrowserError::internal("command outcome storage is unavailable")
+            }
+        })?;
+    command.mark_invoked(&mut holder, token)?;
+    Ok(permit)
+}
+
+impl SessionState {
+    /// Finalize and broadcast every open proposal with k signatures that `chain` does not
+    /// hold. Each attempt is recorded before it is sent; one that fails is tried again from
+    /// the next chain read. Returns the proposals sent.
+    fn p2mr_broadcast_due<C: ElectrumApi>(
+        &mut self,
+        tracker: &P2mrTracker,
+        chain: &LiveChain<'_, C>,
+        now: u64,
+    ) -> Result<Vec<Txid>, BrowserError> {
+        let statuses = self
+            .member
+            .p2mr_proposal_statuses(chain, now)
+            .map_err(core_error)?;
+        let mut sent = Vec::new();
+        for txid in crate::wallet::p2mr_tracking::broadcast_due(&statuses, &chain.facts) {
+            match self.member.p2mr_broadcast(tracker, chain, &txid) {
+                Ok(_) => sent.push(txid),
+                // A storage failure stops; anything else waits for the next read.
+                Err(error @ roundtable::table::member::SpendError::Store(_)) => {
+                    return Err(core_error(error))
+                }
+                Err(_) => {}
+            }
+        }
+        if !sent.is_empty() {
+            self.revision = self.revision.saturating_add(1);
+        }
+        Ok(sent)
+    }
+
+    /// Open a Post-quantum proposal for the page: its detail and, while it is open and
+    /// reviews against this device's coins, a review naming it that `Approve` and `Decline`
+    /// act on. There is no BDK review: the coordinator reviews the proposal again from its
+    /// own database when the user approves.
+    pub(super) fn p2mr_opening(
+        &mut self,
+        txid: &str,
+        now: u64,
+    ) -> Result<BrowserTableProposalOpening, BrowserError> {
+        let id = parse_txid(txid)?;
+        let chain = self.p2mr.chain.clone().unwrap_or_default();
+        let read_only = self
+            .member
+            .p2mr_device_status()
+            .map_err(core_error)?
+            .read_only;
+        let status = self
+            .member
+            .p2mr_proposal_statuses(&chain, now)
+            .map_err(core_error)?
+            .into_iter()
+            .find(|status| status.txid == id)
+            .ok_or_else(|| invalid("proposal is unavailable"))?;
+        self.execution_now = now;
+        if status.state == ProposalState::Settled {
+            return Ok(BrowserTableProposalOpening {
+                txid: txid.into(),
+                settled: true,
+                detail: None,
+                review: None,
+                needs_wallet_refresh: false,
+            });
+        }
+        let network = mobile_network(self.context.identity.network)?.bitcoin();
+        let evidence = self.evidence.clone();
+        let payment = self
+            .member
+            .p2mr_review(&evidence, &chain, &id)
+            .ok()
+            .map(|review| p2mr_payment_facts(&id, &review, network));
+        let open = status.state == ProposalState::Open;
+        let commitment = p2mr_review_commitment(&status);
+        let (signers, approved) = (status.signers.clone(), status.approved);
+        let motion = p2mr_motion(
+            status,
+            payment.clone(),
+            &chain,
+            self.context.identity.my_slot,
+            read_only,
+        );
+        let detail = BrowserTableProposalDetail {
+            incarnation: 0,
+            lifecycle_generation: 0,
+            authority_fingerprint: if payment.is_some() {
+                hex(&commitment)
+            } else {
+                String::new()
+            },
+            member_decisions: (0..self.context.identity.members as u8)
+                .map(|slot| BrowserTableProposalMemberDecision {
+                    slot: u32::from(slot),
+                    preparation_received: false,
+                    own_contribution: if signers.contains(&slot) {
+                        BrowserTableOwnContribution::Complete
+                    } else {
+                        BrowserTableOwnContribution::None
+                    },
+                    declined: false,
+                })
+                .collect(),
+            comments: Vec::new(),
+            can_decline: open && !approved && payment.is_some(),
+            can_stop_work: false,
+            can_discard: false,
+            can_resume: false,
+            visible: open,
+            dismissed: false,
+            dismissed_new_activity: false,
+            pause_generation: 0,
+            overlap_count: 0,
+            overlap_fingerprint: None,
+            overlaps: Vec::new(),
+            delivery: None,
+            closure_reason: None,
+            last_broadcast_attempt: None,
+            motion,
+        };
+        // Only an open proposal that reviews against this device's coins can be acted on.
+        let review = match &payment {
+            Some(facts) if open => Some(Arc::new(BrowserTableReview {
+                review: Reviewed::PostQuantum {
+                    txid: id,
+                    commitment,
+                },
+                facts: facts.clone(),
+                detail: detail.clone(),
+            })),
+            _ => None,
+        };
+        Ok(BrowserTableProposalOpening {
+            txid: txid.into(),
+            settled: false,
+            needs_wallet_refresh: open && payment.is_none(),
+            detail: Some(detail),
+            review,
+        })
+    }
+}
+
+impl relay_delivery::Context {
+    /// Approve a Post-quantum proposal: read the chain for the table (the coordinator's gate
+    /// wants fresh facts for the inputs and the live minimum fee rate), mark the command
+    /// invoked, and hand the approval to the coordinator, which journals the consent and
+    /// signs, at once or over the table's relays in later turns. If this signature completes
+    /// the proposal, it is finalized and broadcast here. Returns whether the signatures were
+    /// released (`false` while the signing exchange runs in the background).
+    pub(super) fn p2mr_approve(
+        &self,
+        electrum_endpoint: &str,
+        txid: Txid,
+        command: command_outcomes::RecordedCommand,
+        token: &ExecutionToken,
+        until: NativeDeadline,
+        now: u64,
+    ) -> Result<bool, BrowserError> {
+        let parts = self.p2mr_read_parts()?;
+        let client = self.backend_client_until(
+            electrum_endpoint,
+            parts.network,
+            read_deadline(until)?,
+            token,
+        )?;
+        let mut tracker = open(&parts)?;
+        let mut source = ElectrumSource::new(&client);
+        let report = tracker.sync(&mut source).map_err(tracking_error)?;
+        client.check()?;
+        let minimum = source.minimum_fee_rate_sat_per_kvb();
+        drop(source);
+        tracker
+            .note_synced(WallClock.now_unix())
+            .map_err(tracking_error)?;
+        let chain = LiveChain {
+            facts: tracker.chain_facts(true).map_err(tracking_error)?,
+            minimum: Some(minimum),
+            client: &client,
+        };
+        token.check()?;
+        let mut state = self.lock()?;
+        state
+            .member
+            .p2mr_note_used_positions(&report.used)
+            .map_err(core_error)?;
+        let released = {
+            let _invoked = mark_invoked(&state, command, token)?;
+            let approval = state
+                .member
+                .p2mr_approve(&tracker, &chain, &txid, now)
+                .map_err(approve_spend_error)?;
+            state.execution_now = now;
+            state.revision = state.revision.saturating_add(1);
+            !approval.pending
+        };
+        // The approval is saved: a failed broadcast or projection is retried by the next
+        // chain read and does not undo it.
+        if released {
+            let _ = state.p2mr_broadcast_due(&tracker, &chain, now);
+        }
+        drop(chain);
+        drop(client);
+        let _ = state.p2mr_adopt(&tracker, parts.network, true);
+        Ok(released)
+    }
+
+    /// Decline a Post-quantum proposal this member has not approved: the command is marked
+    /// invoked, and the proposal closes on this device.
+    pub(super) fn p2mr_decline(
+        &self,
+        txid: Txid,
+        command: command_outcomes::RecordedCommand,
+        token: &ExecutionToken,
+        now: u64,
+    ) -> Result<(), BrowserError> {
+        token.check()?;
+        let mut state = self.lock()?;
+        {
+            let _invoked = mark_invoked(&state, command, token)?;
+            state.member.p2mr_decline(&txid, now).map_err(|error| {
+                BrowserError::protocol(&format!("decline.{}", spend_reason(error)))
+            })?;
+            state.execution_now = now;
+            state.revision = state.revision.saturating_add(1);
+        }
+        let _ = state.p2mr_project_motions();
+        Ok(())
     }
 }
 

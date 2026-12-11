@@ -68,11 +68,13 @@ class BrowserTableCreateJob private constructor(request: EngineRequest) : Engine
                     BrowserNetwork.REGTEST -> RoundtableInvitationNetwork.REGTEST
                     BrowserNetwork.SIGNET -> RoundtableInvitationNetwork.SIGNET
                     BrowserNetwork.MUTINYNET -> RoundtableInvitationNetwork.MUTINYNET
+                    BrowserNetwork.SHRINCSNET -> RoundtableInvitationNetwork.SHRINCSNET
                 },
                 when (walletKind) {
                     BrowserTableWalletKind.SCRIPT_MULTISIG -> RoundtableSessionWalletKind.SCRIPT_MULTISIG
                     BrowserTableWalletKind.MUSIG2 -> RoundtableSessionWalletKind.MUSIG2
                     BrowserTableWalletKind.FROST -> RoundtableSessionWalletKind.FROST
+                    BrowserTableWalletKind.POST_QUANTUM -> RoundtableSessionWalletKind.POST_QUANTUM
                 },
                 tableName, initialMemberName, participantCount, threshold, formationRelayUrls, walletRelayUrls), resources, now)
         }, homeDirectory, custody))
@@ -302,6 +304,8 @@ sealed class BrowserTableArchiveAction {
     object ExportRecovery : BrowserTableArchiveAction()
     object MatchRecovery : BrowserTableArchiveAction()
     object VerifyRecovery : BrowserTableArchiveAction()
+    /** A Post-quantum table's watch-only export, written only after the user acknowledged its warning. */
+    class ExportWatchOnly(val acknowledgedWarning: Boolean) : BrowserTableArchiveAction()
 }
 
 sealed class BrowserTableArchiveResult {
@@ -320,6 +324,7 @@ class BrowserTableArchiveJob(session: BrowserTableSession, action: BrowserTableA
             BrowserTableArchiveAction.ExportRecovery -> RoundtableArchiveAction.ExportRecovery
             BrowserTableArchiveAction.MatchRecovery -> RoundtableArchiveAction.MatchRecovery
             BrowserTableArchiveAction.VerifyRecovery -> RoundtableArchiveAction.VerifyRecovery
+            is BrowserTableArchiveAction.ExportWatchOnly -> RoundtableArchiveAction.ExportWatchOnly(action.acknowledgedWarning)
         }, now)
     },
     { body, _ -> when (val result = (body as? RoundtableEnvelopeResponseBody.Archive)?.result ?: mismatch()) {

@@ -6,6 +6,7 @@ import org.roundtable.EnvelopeJson.Budget
 import org.roundtable.EnvelopeJson.fields
 import org.roundtable.EnvelopeJson.text
 import org.roundtable.EnvelopeJson.u8
+import org.roundtable.EnvelopeJson.bool
 import org.roundtable.EnvelopeJson.variant
 import org.roundtable.EnvelopeJson.malformed
 import org.roundtable.EnvelopeJson.record
@@ -16,6 +17,9 @@ sealed interface RoundtableArchiveAction {
     data object ExportRecovery : RoundtableArchiveAction
     data object MatchRecovery : RoundtableArchiveAction
     data object VerifyRecovery : RoundtableArchiveAction
+    /** A Post-quantum table's watch-only export: it reveals every address of the table, so it is
+     * written only after the user acknowledged that warning. */
+    data class ExportWatchOnly(val acknowledgedWarning: Boolean) : RoundtableArchiveAction
 }
 sealed interface RoundtableArchiveResult {
     data class Matched(val sha256: String) : RoundtableArchiveResult { init { require(sha256.matches(Regex("[0-9a-f]{64}"))) } }
@@ -42,6 +46,8 @@ internal object RoundtableEnvelopeArchive {
         val (kind, data) = variant(value)
         return when (kind) {
             "WriteInvitation" -> RoundtableArchiveAction.WriteInvitation(u8(fields(data, "seat").getValue("seat")))
+            "ExportWatchOnly" -> RoundtableArchiveAction.ExportWatchOnly(
+                bool(fields(data, "acknowledged_warning").getValue("acknowledged_warning")))
             "ExportRecovery" -> { if (data != JsonNull) malformed(); RoundtableArchiveAction.ExportRecovery }
             "MatchRecovery" -> { if (data != JsonNull) malformed(); RoundtableArchiveAction.MatchRecovery }
             "VerifyRecovery" -> { if (data != JsonNull) malformed(); RoundtableArchiveAction.VerifyRecovery }
@@ -53,6 +59,8 @@ internal object RoundtableEnvelopeArchive {
         RoundtableArchiveAction.ExportRecovery -> text("ExportRecovery", b)
         RoundtableArchiveAction.MatchRecovery -> text("MatchRecovery", b)
         RoundtableArchiveAction.VerifyRecovery -> text("VerifyRecovery", b)
+        is RoundtableArchiveAction.ExportWatchOnly -> record(b, "ExportWatchOnly" to record(b,
+            "acknowledged_warning" to bool(value.acknowledgedWarning, b)))
     }
     fun readResult(value: JsonElement): RoundtableArchiveResult {
         if (value is JsonPrimitive) { if (text(value) != "Saved") malformed(); return RoundtableArchiveResult.Saved }

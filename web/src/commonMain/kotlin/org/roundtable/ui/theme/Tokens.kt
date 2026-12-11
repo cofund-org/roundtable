@@ -211,3 +211,6 @@ val RoundtableColors.musigHighlight: Color get() = Color(0xFF6A4BDC)
 val RoundtableColors.frostAccent: Color get() = if (isDark) Color(0xFF93D9FF) else Color(0xFF17628F)
 val RoundtableColors.frostSurface: Color get() = if (isDark) Color(0xFF12304A) else Color(0xFFE8F5FF)
 val RoundtableColors.frostHighlight: Color get() = if (isDark) Color(0xFF174B6B) else Color(0xFFD6ECFF)
+
+/** Post-quantum identity: a deep green, independent from success, waiting and failure colors. */
+val RoundtableColors.postQuantumAccent: Color get() = if (isDark) Color(0xFF8FE0B4) else Color(0xFF1F6B47)

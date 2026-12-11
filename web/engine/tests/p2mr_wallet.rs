@@ -989,3 +989,54 @@ fn a_refresh_projects_the_mempool_as_pending_and_never_offers_a_coin_it_spends()
         2
     );
 }
+
+#[test]
+fn a_proposal_is_broadcast_once_k_seats_signed_until_the_chain_holds_it() {
+    use roundtable::table::member::P2mrProposalStatus;
+    use roundtable::table::p2mr_state::ProposalState;
+    let mut tracker = tracker(&[]);
+    let t = tracker.table().clone();
+    let receive = script(&t, at(Keychain::Receive, 0, 0));
+    let outside = ScriptBuf::from_bytes([vec![0x00, 0x14], vec![0x42; 20]].concat());
+    let mut chain = Chain {
+        tip: 300,
+        ..Chain::default()
+    };
+    let funding = chain.pay(&[(&receive, 50_000)], &[], 290);
+    tracker.sync(&mut chain).unwrap();
+
+    let status = |txid: Txid, signers: Vec<u8>, state: ProposalState| P2mrProposalStatus {
+        txid,
+        proposer: 0,
+        memo: String::new(),
+        admitted_at: 1_000,
+        state,
+        closed_at: None,
+        approved: true,
+        signing: false,
+        signers,
+        threshold: 2,
+        broadcast: false,
+    };
+    let complete = Txid::from_byte_array([7; 32]);
+    let short = Txid::from_byte_array([8; 32]);
+    let declined = Txid::from_byte_array([9; 32]);
+    let statuses = vec![
+        status(complete, vec![0, 2], ProposalState::Open),
+        status(short, vec![1], ProposalState::Open),
+        status(declined, vec![0, 1], ProposalState::Declined),
+    ];
+    let facts = tracker.chain_facts(true).unwrap();
+    assert_eq!(
+        p2mr_tracking::broadcast_due(&statuses, &facts),
+        vec![complete]
+    );
+
+    // Once the chain holds the payment (here in the mempool), it is not sent again.
+    let sent = chain.pay(&[(&outside, 49_000)], &[OutPoint::new(funding, 0)], 0);
+    tracker.sync(&mut chain).unwrap();
+    let statuses = vec![status(sent, vec![0, 1], ProposalState::Open)];
+    let facts = tracker.chain_facts(true).unwrap();
+    assert!(facts.holds(&sent));
+    assert!(p2mr_tracking::broadcast_due(&statuses, &facts).is_empty());
+}

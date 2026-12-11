@@ -50,6 +50,7 @@ internal class BrowserPageBridge(
         canScanInvitationQr = invitationScan.pageCanScan,
         canInspectDeveloperLog = true,
         canCreateFrost = org.roundtable.engine.browserTableFrostAvailable(),
+        canCreatePostQuantum = host.network == RoundtableBitcoinNetwork.Shrincsnet || host.network == RoundtableBitcoinNetwork.Regtest,
         tallyResearchPreview = org.roundtable.engine.browserTableTallyPreview(),
     )))
 
@@ -182,6 +183,7 @@ internal class BrowserPageBridge(
             is RoundtableEffect.OpenRestorePicker -> choose(RoundtableFilePurpose.RESTORE, Choice.Restore(effect.requestId))
             is RoundtableEffect.ShareInvitation -> shareInvitation(effect)
             is RoundtableEffect.SaveRecoveryArchive -> saveRecovery(effect)
+            is RoundtableEffect.SaveWatchOnly -> saveWatchOnly(effect)
             is RoundtableEffect.SaveDeveloperLog -> saveDeveloperLog(effect)
             is RoundtableEffect.OpenInvitationQr ->
                 invitationQr.open(BrowserInvitationQr.Request(effect.seatNumber, effect.contextToken, effect.tableId))
@@ -216,6 +218,19 @@ internal class BrowserPageBridge(
         } catch (failure: Exception) {
             println("RoundTable host: invitation export failed after fileWritten=$fileWritten (${failure::class.simpleName})")
             model.invitationShareFailed(effect.tableId, fileWritten = fileWritten)
+        }
+    }
+
+    /** A Post-quantum table's watch-only file, offered as a download. Nothing reads it back. */
+    private suspend fun saveWatchOnly(effect: RoundtableEffect.SaveWatchOnly) {
+        try {
+            val bytes = written { model.writeWatchOnlyToFileDescriptor(it, effect.tableId) }
+            post(RoundtableHostToPage.SaveFile(effect.fileName, bytes))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            println("RoundTable host: watch-only export failed (${failure::class.simpleName})")
+            model.watchOnlyExportFailed()
         }
     }
 

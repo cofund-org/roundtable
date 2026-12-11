@@ -53,6 +53,8 @@ internal fun FormationSetupScreen(
         Box(Modifier.fillMaxWidth().padding(horizontal = if (wide) 48.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 960.dp).fillMaxWidth().testTag("formation_progress")) {
                 FormationSetupHeading(tableName, type, state, network, onAction, showProtocol = review == null)
+                if (type == RoundtableWalletType.POST_QUANTUM && progress != null && !progress.ownJoinSaved &&
+                    !state.stopped && !state.blocked) PostQuantumKeyGeneration()
                 if (state.step == FormationSetupStep.MEMBERS && progress != null && n > 0 && !state.stopped && !state.blocked) {
                     FormationMembershipWorkspace(type, progress, members, localSeat, creator, capabilities, onAction)
                     Spacer(Modifier.height(28.dp))
@@ -151,6 +153,7 @@ private fun FormationMembershipWorkspace(
         RoundtableWalletType.FROST -> colors.frostAccent
         RoundtableWalletType.MUSIG2 -> colors.musigAccent
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.accent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
     }
     val invitations = creator?.let(::formingSeats).orEmpty().associateBy { it.seat.seatNumber }
     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().testTag("formation_members")) {
@@ -310,6 +313,7 @@ private fun FormationSetupHeading(tableName: String, type: RoundtableWalletType?
         RoundtableWalletType.MUSIG2 -> colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.accent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
         null -> colors.ink(65)
     }
     if (wide) {
@@ -437,6 +441,7 @@ internal fun FormationStatusCard(
         RoundtableWalletType.MUSIG2 -> colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.accent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
         null -> colors.ink(65)
     }
     val branded = !state.stopped && !state.blocked
@@ -467,5 +472,28 @@ internal fun FormationStatusCard(
             Spacer(Modifier.height(18.dp))
             Text(state.instruction, style = RoundtableType.bodySub14, color = cardInk, modifier = Modifier.testTag("formation_instruction"))
         }
+    }
+}
+
+/**
+ * A Post-quantum seat generates its SHRINCS keys before it can join (design §4 "What the user
+ * sees"): 10 to 30 seconds in a browser, in steps, so the page stays responsive. The engine does
+ * not report how far it has got, so the bar is indeterminate; it shows until this seat's join is
+ * saved.
+ */
+@Composable
+private fun PostQuantumKeyGeneration() {
+    val colors = roundtableColors
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp).testTag("post_quantum_key_generation")) {
+        Text("Generating your post-quantum keys", style = RoundtableType.rowName15, color = colors.ink)
+        Spacer(Modifier.height(6.dp))
+        Text("This can take up to half a minute. Keep this page open.",
+            style = RoundtableType.bodySub13, color = colors.ink(65))
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.material3.LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().height(3.dp),
+            color = colors.postQuantumAccent,
+            trackColor = colors.ink(10),
+        )
     }
 }

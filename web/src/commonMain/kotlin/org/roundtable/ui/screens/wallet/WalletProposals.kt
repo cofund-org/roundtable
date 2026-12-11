@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.lerp
 import org.roundtable.ui.theme.LocalRoundtableColors
 import org.roundtable.ui.theme.RoundtableDarkColors
 import org.roundtable.ui.theme.frostAccent
+import org.roundtable.ui.theme.postQuantumAccent
 import org.roundtable.ui.theme.musigAccent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
@@ -397,7 +398,8 @@ private fun ProposalSurface(type: RoundtableWalletType, modifier: Modifier, expa
     val surface = if (loading) Modifier.clip(RoundedCornerShape(radius)).background(roundtableColors.proposalLoadingSurface) else when (type) {
         RoundtableWalletType.MUSIG2 -> Modifier.musigSurface(radius, animated = !expanded)
         RoundtableWalletType.FROST -> Modifier.frostSheenSurface(radius, animated = !expanded)
-        RoundtableWalletType.SCRIPT_MULTISIG -> Modifier.clip(RoundedCornerShape(radius)).background(roundtableColors.pend)
+        RoundtableWalletType.SCRIPT_MULTISIG, RoundtableWalletType.POST_QUANTUM ->
+            Modifier.clip(RoundedCornerShape(radius)).background(roundtableColors.pend)
     }
     Column(modifier.then(surface)) { content() }
 }
@@ -440,6 +442,7 @@ private fun ProposalHeader(motion: RoundtableMotionSummary, onAction: (Roundtabl
         RoundtableWalletType.MUSIG2 -> Color.White
         RoundtableWalletType.FROST -> colors.frostAccent
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.accent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
     }
     Column(
         Modifier.fillMaxWidth()
@@ -654,6 +657,7 @@ internal fun ExpandedProposal(snapshot: RoundtableSnapshot.Wallet, ui: Roundtabl
             )
             RoundtableWalletType.FROST -> colors.copy(accent = colors.frostAccent, minimumTextOpacity = 72)
             RoundtableWalletType.SCRIPT_MULTISIG -> colors
+            RoundtableWalletType.POST_QUANTUM -> colors.copy(accent = colors.postQuantumAccent, minimumTextOpacity = 72)
         }
     }
     val inset = if (LocalRoundtableLayout.current == RoundtableLayout.WIDE) 22.dp else 18.dp

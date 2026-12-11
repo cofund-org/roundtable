@@ -83,6 +83,11 @@ internal fun FormationReviewMember(member: RoundtableMemberSeat?, seat: Int, loc
                     BitcoinReviewField("Public signing share", key.publicShare, "formation_member_public_share_$seat"),
                     BitcoinReviewField("Shared group public key", key.groupPublicKey, "formation_member_group_key_$seat"),
                 )
+                is RoundtableMemberBitcoinKey.PostQuantum -> listOf(
+                    BitcoinReviewField("Device id", key.deviceId, "formation_member_device_id_$seat"),
+                    BitcoinReviewField("Static key fingerprint", key.staticKeyFingerprint, "formation_member_static_key_$seat"),
+                    BitcoinReviewField("Identity key fingerprint", key.identityKeyFingerprint, "formation_member_identity_key_$seat"),
+                )
             }
             Column(Modifier.fillMaxWidth().background(detailBackground, RoundedCornerShape(10.dp))
                 .padding(horizontal = 12.dp, vertical = 2.dp)) {

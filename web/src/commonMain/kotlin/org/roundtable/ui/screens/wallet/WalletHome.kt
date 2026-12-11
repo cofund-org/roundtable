@@ -145,6 +145,9 @@ fun LazyListScope.walletHome(
             }
         }
     }
+    if (snapshot.postQuantum != null) item(key = "wallet_post_quantum_alarms") {
+        PostQuantumAlarms(snapshot, Modifier.padding(top = 16.dp))
+    }
     item(key = "wallet_proposal_carousel") { ProposalCarousel(snapshot, onAction, walletUiState) }
     item(key = "proposals_not_sent") { ProposalsNotSent(snapshot, onAction) }
     // Design 1004 / 2808: what ended sits under the live rail and over ACTIVITY, not above the

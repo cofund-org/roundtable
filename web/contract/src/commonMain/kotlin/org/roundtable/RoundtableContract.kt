@@ -214,11 +214,38 @@ const val ROUNDTABLE_LOADED_TABLE_LIMIT = 5
     }
 }
 
+/** Why a Post-quantum device announces a new static key. */
+enum class RoundtablePostQuantumNewKey { RESTORE, ROLLBACK, EXHAUSTION }
+
+/**
+ * A Post-quantum table's own wallet facts (design §4, §6.8), for display only: no field grants
+ * signing. Seats are one-based, as everywhere on the page.
+ */
+@Serializable data class RoundtablePostQuantum(
+    val receivePosition: Int = 0,
+    /** The seat whose new key last moved the receive address; null while it is the table's first. */
+    val receiveMovedBySeat: Int? = null,
+    /** False after a restore, a detected rollback or clone, or exhaustion: signatures are larger. */
+    val signsStatefully: Boolean = true,
+    val newKey: RoundtablePostQuantumNewKey? = null,
+    /** Another installation announced a key for this seat: this one is read-only for the table. */
+    val readOnly: Boolean = false,
+    /** A rollback or clone was detected: the coins at the old key should move. */
+    val sweepWanted: Boolean = false,
+    /** Seats whose recovery words may be compromised. */
+    val compromisedSeats: List<Int> = emptyList(),
+) {
+    /** Larger, stateless signatures: explained once on the Members page. */
+    val signsStatelessly: Boolean get() = !signsStatefully || newKey != null
+}
+
 /** The spending mechanism a founder freezes before invitations. */
 enum class RoundtableWalletType {
     SCRIPT_MULTISIG,
     MUSIG2,
     FROST,
+    /** Experimental: SHRINCS-only P2MR multisig on Shrincsnet (design §6.1). */
+    POST_QUANTUM,
 }
 
 /** The quorums the create screen offers, in the design's order. */
@@ -241,12 +268,14 @@ enum class RoundtableQuorum(val members: Int, val threshold: Int, val label: Str
         val SCRIPT = listOf(TWO_OF_TWO, TWO_OF_THREE, THREE_OF_FIVE)
         val MUSIG2 = listOf(TWO_OF_TWO, THREE_OF_THREE, FIVE_OF_FIVE)
         val FROST = listOf(TWO_OF_TWO, TWO_OF_THREE, THREE_OF_FIVE)
+        val POST_QUANTUM = listOf(TWO_OF_TWO, TWO_OF_THREE, THREE_OF_FIVE)
         fun from(members: Int, threshold: Int): RoundtableQuorum? =
             entries.firstOrNull { it.members == members && it.threshold == threshold }
         fun offered(type: RoundtableWalletType): List<RoundtableQuorum> = when (type) {
             RoundtableWalletType.SCRIPT_MULTISIG -> SCRIPT
             RoundtableWalletType.MUSIG2 -> MUSIG2
             RoundtableWalletType.FROST -> FROST
+            RoundtableWalletType.POST_QUANTUM -> POST_QUANTUM
         }
         fun coerce(type: RoundtableWalletType, current: RoundtableQuorum): RoundtableQuorum {
             val options = offered(type)
@@ -379,6 +408,9 @@ fun optionalInitialMemberName(input: String?): String? = input?.takeUnless { val
 fun tableSlug(tableName: String): String =
     tableName.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "table" }
 
+/** A Post-quantum table's watch-only export: no seat, since every member's file is the same. */
+fun watchOnlyFileName(tableName: String): String = "${tableSlug(tableName)}-watch-only.watch"
+
 fun recoveryArchiveFileName(tableName: String, seatNumber: Int? = null, walletType: RoundtableWalletType? = null): String {
     if (walletType == RoundtableWalletType.FROST) return "${tableSlug(tableName)}.table"
     val seat = seatNumber?.takeIf { it > 0 }?.let { "-seat-$it" }.orEmpty()
@@ -420,6 +452,13 @@ fun invitationShareFileName(tableName: String?, seatNumber: Int): String {
         val derivationPath: String,
     ) : RoundtableMemberBitcoinKey
     @Serializable data class Frost(override val candidateId: String, val publicShare: String, val groupPublicKey: String) : RoundtableMemberBitcoinKey
+    /** A Post-quantum seat: the device id its static key belongs to and its SHRINCS key fingerprints. */
+    @Serializable data class PostQuantum(
+        override val candidateId: String,
+        val deviceId: String,
+        val staticKeyFingerprint: String,
+        val identityKeyFingerprint: String,
+    ) : RoundtableMemberBitcoinKey
 }
 
 fun String.shortPublicKey(): String = if (length > 20) "${take(10)}…${takeLast(6)}" else this
@@ -664,6 +703,8 @@ enum class RoundtableInvitationCheckReason { NONE, DEADLINE, HISTORY_PENDING, NE
     val canScanInvitationQr: Boolean = false,
     /** Native capability, never inferred from design fixtures or wallet type. */
     val canCreateFrost: Boolean = false,
+    /** Post-quantum tables form only on Shrincsnet, and on regtest for tests (design §6.2). */
+    val canCreatePostQuantum: Boolean = false,
     /** Host has an app-level persistent journal reader, independent of wallet sessions. */
     val canInspectDeveloperLog: Boolean = false,
     /** Actual native build capability; applies to setup and every payment review. */
@@ -1027,6 +1068,8 @@ enum class RoundtableFrostBackupState { REQUIRED, EXPORTING, VERIFYING, VERIFIED
         val sendWaitingSeats: List<Int> = emptyList(),
         /** Exact transactions the engine observed as sent before the wallet scan listed them. */
         val sentAwaitingActivity: List<String> = emptyList(),
+        /** A formed Post-quantum table's own facts; null for every other kind. */
+        val postQuantum: RoundtablePostQuantum? = null,
     ) : RoundtableSnapshot {
         /**
          * Observed wallet funds, including unconfirmed change and incoming payments from the
@@ -1124,6 +1167,11 @@ enum class RoundtableFrostBackupState { REQUIRED, EXPORTING, VERIFYING, VERIFIED
     @Serializable data object ConfirmSettingsSeedReveal : RoundtableAction
     @Serializable data object CloseSettingsSeed : RoundtableAction
     @Serializable data object CopyCoinEscapeDescriptor : RoundtableAction
+    /**
+     * A Post-quantum table's watch-only export. It reveals every address of the table, so the
+     * page sends it only after the person acknowledged that warning.
+     */
+    @Serializable data class ExportWatchOnly(val acknowledgedWarning: Boolean) : RoundtableAction
     /** The create screen's "Create invitations", with everything the founder chose. */
     @Serializable data class CreateTable(val draft: RoundtableTableDraft) : RoundtableAction
     @Serializable data class EditCreateDraft(val draft: RoundtableTableDraft) : RoundtableAction
@@ -1214,6 +1262,8 @@ sealed interface RoundtableEffect {
         val tableId: String? = null, val fileName: String, val requestId: Long, val selfCheck: Boolean = false,
     ) : RoundtableEffect
     data class CopyPlainText(val label: String, val text: String) : RoundtableEffect
+    /** Host save dialog for a Post-quantum table's watch-only export (`RTBLPQW1`). */
+    data class SaveWatchOnly(val tableId: String? = null, val fileName: String) : RoundtableEffect
     /** Native-created immutable diagnostics copy, exported independently of any wallet archive. */
     data class SaveDeveloperLog(val export: RoundtableDeveloperLogExport, val format: RoundtableDeveloperLogFormat) : RoundtableEffect
     data object OpenInvitationScanner : RoundtableEffect

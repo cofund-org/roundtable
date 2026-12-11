@@ -160,6 +160,13 @@ sealed interface RoundtableSessionMemberBitcoinKey {
         val publicShare: String,
         val groupPublicKey: String,
     ) : RoundtableSessionMemberBitcoinKey
+    /** A Post-quantum seat's SHRINCS keys as fingerprints, and the device id its static key belongs to. */
+    data class PostQuantum(
+        val candidateId: String,
+        val deviceId: String,
+        val staticKeyFingerprint: String,
+        val identityKeyFingerprint: String,
+    ) : RoundtableSessionMemberBitcoinKey
 }
 
 data class RoundtableSessionMemberSeat(
@@ -405,6 +412,24 @@ data class RoundtableSessionSnapshot(
     /** Payments this device's own chain reading has just seen sent that its wallet does not
      * list yet (txids). Advice for when to look at the wallet only. */
     val sentUnlisted: List<String> = emptyList(),
+    /** A formed Post-quantum table's own facts; absent for every other kind. Advice for display. */
+    val postQuantum: RoundtableSessionPostQuantum? = null,
+)
+
+/** Why a Post-quantum device announces a new static key. */
+enum class RoundtableSessionPostQuantumNewKey { RESTORE, ROLLBACK, EXHAUSTION }
+
+/** A Post-quantum table's own wallet facts (design §3, §4, §6.8). No field grants signing. */
+data class RoundtableSessionPostQuantum(
+    val receivePosition: UInt,
+    /** Zero-based seat whose new key last moved the receive address; null while it is the first. */
+    val receiveMovedBy: UInt? = null,
+    val signsStatefully: Boolean,
+    val newKey: RoundtableSessionPostQuantumNewKey? = null,
+    val readOnly: Boolean,
+    val sweepWanted: Boolean,
+    /** Zero-based seats whose recovery words may be compromised. */
+    val compromisedSeats: List<UInt> = emptyList(),
 )
 
 data class RoundtableSessionTallyAuthor(
@@ -473,7 +498,7 @@ data class RoundtableSessionWalletFreshness(
     val revision: ULong,
 )
 
-enum class RoundtableSessionWalletKind { SCRIPT_MULTISIG, MUSIG2, FROST }
+enum class RoundtableSessionWalletKind { SCRIPT_MULTISIG, MUSIG2, FROST, POST_QUANTUM }
 
 enum class RoundtableSessionWalletSyncState { NEVER_SYNCED, INCOMPLETE, COMPLETE, NEEDS_RECONCILE }
 

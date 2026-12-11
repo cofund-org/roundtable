@@ -1824,6 +1824,7 @@ internal class V3RoundtableWorkspace(
     override suspend fun driveNow() = onlyTable().driveNow()
     override suspend fun writeInvitationToFileDescriptor(seatNumber: Int, fileDescriptor: Int) = onlyTable().writeInvitationToFileDescriptor(seatNumber, fileDescriptor)
     override suspend fun exportRecoveryToFileDescriptor(fileDescriptor: Int) = onlyTable().exportRecoveryToFileDescriptor(fileDescriptor)
+    override suspend fun exportWatchOnlyToFileDescriptor(fileDescriptor: Int) = onlyTable().exportWatchOnlyToFileDescriptor(fileDescriptor)
     override suspend fun softwareCustodyWords() = onlyTable().softwareCustodyWords()
     override suspend fun publicDescriptors() = onlyTable().publicDescriptors()
     override suspend fun recoveryKitRecord() = onlyTable().recoveryKitRecord()

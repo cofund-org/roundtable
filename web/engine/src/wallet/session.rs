@@ -277,9 +277,47 @@ fn p2mr_key_fingerprint(key: &[u8; 49]) -> String {
 /// Exact native review capability retained until an explicit human approval.
 
 pub struct BrowserTableReview {
-    review: ReviewedPayment,
+    review: Reviewed,
     facts: BrowserTablePayment,
     detail: BrowserTableProposalDetail,
+}
+
+/// What a review holds: a BDK table's exact reviewed payment, or a Post-quantum proposal,
+/// which the coordinator reviews again from its own P2MR database at approval.
+enum Reviewed {
+    Payment(ReviewedPayment),
+    PostQuantum {
+        txid: Txid,
+        /// The SHA-256 of the stored proposal: the consent the coordinator journals.
+        commitment: [u8; 32],
+    },
+}
+
+impl Reviewed {
+    fn txid(&self) -> Txid {
+        match self {
+            Self::Payment(review) => review.txid(),
+            Self::PostQuantum { txid, .. } => *txid,
+        }
+    }
+
+    /// The BDK review; a Post-quantum proposal has none.
+    fn payment(&self) -> Result<&ReviewedPayment, BrowserError> {
+        match self {
+            Self::Payment(review) => Ok(review),
+            Self::PostQuantum { .. } => {
+                Err(invalid("a Post-quantum proposal has no BDK review"))
+            }
+        }
+    }
+
+    /// A Post-quantum proposal's txid; `None` for a BDK review.
+    fn post_quantum(&self) -> Option<Txid> {
+        match self {
+            Self::Payment(_) => None,
+            Self::PostQuantum { txid, .. } => Some(*txid),
+        }
+    }
 }
 
 impl BrowserTableReview {
@@ -1451,6 +1489,7 @@ impl BrowserTableSession {
         );
         let mut delivery_token = None;
         let mut result: Result<BrowserTableApprovalReceipt, BrowserError> = (|| {
+            let payment = review.review.payment()?;
             let operation_started = Instant::now();
             let token = captured
                 .cloned()
@@ -1477,7 +1516,7 @@ impl BrowserTableSession {
                 remaining_requests: Cell::new(256),
                 input_facts: Default::default(),
             };
-            let chain = ObservedChain::for_approval(&reader, &review.review)
+            let chain = ObservedChain::for_approval(&reader, payment)
                 .ok_or_else(|| invalid("fresh Bitcoin input evidence is unavailable"))?;
             client.check()?;
             let evidence_epoch = client.evidence_epoch();
@@ -1490,7 +1529,7 @@ impl BrowserTableSession {
 
             state
                 .member
-                .tally_approval_preflight(&evidence, &review.review)
+                .tally_approval_preflight(&evidence, payment)
                 .map_err(approve_spend_error)?;
             let _approval = self.begin_recorded_command(&token, command)?;
             let current_time_seconds =
@@ -1499,14 +1538,14 @@ impl BrowserTableSession {
 
             let consent_was_saved = state
                 .member
-                .approval_saved_for_review(&review.review)
+                .approval_saved_for_review(payment)
                 .map_err(core_error)?;
             state.require_synced_spend_view(&token)?;
             let expected_slot = state.context.identity.my_slot;
             let committed = state.member.approve_with_wallet(
                 &evidence,
                 &chain,
-                &review.review,
+                payment,
                 ack,
                 current_time_seconds,
                 |request| wallet.sign_reviewed_script(request, expected_slot),
@@ -1526,7 +1565,7 @@ impl BrowserTableSession {
                 ) if state.member.policy().is_none()
                     && state
                         .member
-                        .approval_saved_for_review(&review.review)
+                        .approval_saved_for_review(payment)
                         .map_err(core_error)? =>
                 {
                     review.review.txid()
@@ -1542,7 +1581,7 @@ impl BrowserTableSession {
                     state
                         .member
                         .retain_pending_tally_approval(
-                            &review.review,
+                            payment,
                             phase_deadline,
                             tally_storage::original_admission(
                                 token.clone(),
@@ -1566,7 +1605,7 @@ impl BrowserTableSession {
                 }
                 if !state
                     .member
-                    .approval_saved_for_review(&review.review)
+                    .approval_saved_for_review(payment)
                     .map_err(core_error)?
                 {
                     return Err(invalid("approval consent was not durably saved"));

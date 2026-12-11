@@ -19,12 +19,14 @@ internal object RoundtableEnvelopeInvitationValues {
         "Regtest" -> RoundtableInvitationNetwork.REGTEST
         "Signet" -> RoundtableInvitationNetwork.SIGNET
         "Mutinynet" -> RoundtableInvitationNetwork.MUTINYNET
+        "Shrincsnet" -> RoundtableInvitationNetwork.SHRINCSNET
         else -> malformed()
     }
     fun writeReferenceNetwork(value: RoundtableInvitationNetwork, b: Budget): JsonElement = text(when (value) {
         RoundtableInvitationNetwork.REGTEST -> "Regtest"
         RoundtableInvitationNetwork.SIGNET -> "Signet"
         RoundtableInvitationNetwork.MUTINYNET -> "Mutinynet"
+        RoundtableInvitationNetwork.SHRINCSNET -> "Shrincsnet"
     }, b)
     fun readInvitationDecision(value: JsonElement): RoundtableInvitationDecisionValue = when (text(value)) {
         "Undecided" -> RoundtableInvitationDecisionValue.UNDECIDED

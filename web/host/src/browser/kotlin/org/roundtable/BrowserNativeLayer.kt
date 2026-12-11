@@ -8,4 +8,5 @@ internal fun BrowserTableWalletKind.toSessionValue(): RoundtableSessionWalletKin
     BrowserTableWalletKind.SCRIPT_MULTISIG -> RoundtableSessionWalletKind.SCRIPT_MULTISIG
     BrowserTableWalletKind.MUSIG2 -> RoundtableSessionWalletKind.MUSIG2
     BrowserTableWalletKind.FROST -> RoundtableSessionWalletKind.FROST
+    BrowserTableWalletKind.POST_QUANTUM -> RoundtableSessionWalletKind.POST_QUANTUM
 }

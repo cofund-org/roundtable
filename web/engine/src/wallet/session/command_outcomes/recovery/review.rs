@@ -270,7 +270,7 @@ fn restore(source: Arc<Source>, id: String, work: Restoration) -> Result<Restore
     Ok(Restored::Done(Some(Ready {
         _lease: lease,
         review: Arc::new(BrowserTableReview {
-            review,
+            review: Reviewed::Payment(review),
             facts,
             detail,
         }),

@@ -74,7 +74,7 @@ fn review_with_receipt(
         .map(|bytes| hex(bytes));
     detail.overlap_count = count_u32(review.overlap_count());
     Ok(Arc::new(BrowserTableReview {
-        review,
+        review: Reviewed::Payment(review),
         facts,
         detail,
     }))
@@ -117,6 +117,15 @@ pub(super) fn refresh(
     mut completed: Completed,
     mut admit: impl FnMut(Effect) -> Result<(), BrowserError>,
 ) -> Result<Ready, BrowserError> {
+    // A Post-quantum table's proposals live in its own P2MR database.
+    if state.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+        let value = state.p2mr_opening(txid, now)?;
+        return Ok(Ready {
+            completed,
+            revision: state.revision,
+            value,
+        });
+    }
     let id = parse_txid(txid)?;
     if state
         .member

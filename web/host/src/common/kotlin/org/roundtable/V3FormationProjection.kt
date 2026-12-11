@@ -7,12 +7,14 @@ internal fun RoundtableSessionWalletKind.toApp() = when (this) {
     RoundtableSessionWalletKind.SCRIPT_MULTISIG -> RoundtableWalletType.SCRIPT_MULTISIG
     RoundtableSessionWalletKind.MUSIG2 -> RoundtableWalletType.MUSIG2
     RoundtableSessionWalletKind.FROST -> RoundtableWalletType.FROST
+    RoundtableSessionWalletKind.POST_QUANTUM -> RoundtableWalletType.POST_QUANTUM
 }
 
 internal fun RoundtableWalletType.toNative() = when (this) {
     RoundtableWalletType.SCRIPT_MULTISIG -> BrowserTableWalletKind.SCRIPT_MULTISIG
     RoundtableWalletType.MUSIG2 -> BrowserTableWalletKind.MUSIG2
     RoundtableWalletType.FROST -> BrowserTableWalletKind.FROST
+    RoundtableWalletType.POST_QUANTUM -> BrowserTableWalletKind.POST_QUANTUM
 }
 
 internal fun RoundtableSessionExecution.toApp() = RoundtableExecution(

@@ -368,6 +368,26 @@ impl SessionState {
         freshness: impl FnOnce() -> Result<BrowserTableWalletFreshness, BrowserError>,
         mut admit: impl FnMut(screen_projection::Effect) -> Result<(), BrowserError>,
     ) -> Result<BrowserTableProjection, BrowserError> {
+        // A Post-quantum table's proposals live in its own P2MR database, not in the
+        // proposal index: its window is its motions, and the selected one is opened there.
+        if self.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            let selected_detail = match selected_txid.as_deref() {
+                Some(txid) => self
+                    .p2mr_opening(txid, current_time_seconds)
+                    .ok()
+                    .and_then(|opening| opening.detail),
+                None => None,
+            };
+            admit(screen_projection::Effect::Snapshot)?;
+            let snapshot = self.execution_snapshot()?;
+            return Ok(BrowserTableProjection {
+                overview: self.proposal_overview_native()?,
+                window: self.p2mr_window(),
+                wallet_freshness: freshness()?,
+                selected_detail,
+                snapshot,
+            });
+        }
         let focus = selected_txid.as_deref().map(parse_txid).transpose()?;
         let interest = self
             .member
@@ -458,6 +478,9 @@ impl SessionState {
         mut admit: impl FnMut(proposal_queries::Effect) -> Result<(), BrowserError>,
     ) -> Result<BrowserTableProposalWindow, BrowserError> {
         self.execution_now = current_time_seconds;
+        if self.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            return Ok(self.p2mr_window());
+        }
         admit(proposal_queries::Effect::Maintenance)?;
         self.maintain_proposal_projection(current_time_seconds)?;
         let window = self
@@ -1208,7 +1231,7 @@ impl BrowserTableSession {
             let operation = operation_digest(&operation_id)?;
             state
                 .member
-                .decline_motion(&evidence, &review.review, operation, now)
+                .decline_motion(&evidence, review.review.payment()?, operation, now)
                 .map_err(|error| {
                     BrowserError::protocol(&format!("decline.{}", spend_reason(error)))
                 })?;
@@ -1269,7 +1292,7 @@ impl BrowserTableSession {
             remaining_requests: Cell::new(256),
             input_facts: Default::default(),
         };
-        let chain = ObservedChain::for_approval(&reader, &review.review)
+        let chain = ObservedChain::for_approval(&reader, review.review.payment()?)
             .ok_or_else(|| invalid("fresh Bitcoin input evidence is unavailable"))?;
         client.check()?;
         let evidence_epoch = client.evidence_epoch();
@@ -1287,7 +1310,7 @@ impl BrowserTableSession {
             .resume_motion_with_operation(
                 &evidence,
                 &chain,
-                &review.review,
+                review.review.payment()?,
                 ack,
                 operation,
                 current_time_seconds,

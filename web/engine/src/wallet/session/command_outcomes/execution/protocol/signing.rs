@@ -126,7 +126,7 @@ impl Source {
             remaining_requests: Cell::new(256),
             input_facts: Default::default(),
         };
-        let chain = ObservedChain::for_approval(&reader, &captured.request.review.review)
+        let chain = ObservedChain::for_approval(&reader, captured.request.review.review.payment()?)
             .ok_or_else(|| invalid("fresh Bitcoin input evidence is unavailable"))?;
 
         let tally = captured
@@ -193,7 +193,7 @@ impl Acquired {
             }
             let preflight = _state
                 .member
-                .tally_approval_preflight(&_state.evidence, &self.request.review.review);
+                .tally_approval_preflight(&_state.evidence, self.request.review.review.payment()?);
             #[cfg(debug_assertions)]
             if std::env::var_os("MDK_TALLY_TRACE").is_some() {
                 eprintln!(
@@ -224,7 +224,7 @@ impl Acquired {
     ) -> Result<Mutation, BrowserError> {
         self.current()?;
         let evidence = state.evidence.clone();
-        let review = &self.request.review.review;
+        let review = self.request.review.review.payment()?;
 
         let consent_was_saved = self.request.approval
             && state
@@ -391,7 +391,7 @@ impl Source {
         }
         if !state
             .member
-            .approval_saved_for_review(&pending.request.review.review)
+            .approval_saved_for_review(pending.request.review.review.payment()?)
             .map_err(core_error)?
         {
             return Err(invalid("approval consent was not durably saved"));

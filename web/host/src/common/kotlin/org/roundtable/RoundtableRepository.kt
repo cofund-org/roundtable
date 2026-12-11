@@ -86,6 +86,10 @@ internal interface RoundtableRepository {
     suspend fun exportRecoveryToFileDescriptor(fileDescriptor: Int) {
         throw UnsupportedOperationException()
     }
+    /** Write a Post-quantum table's watch-only export; the person acknowledged its warning. */
+    suspend fun exportWatchOnlyToFileDescriptor(fileDescriptor: Int) {
+        throw UnsupportedOperationException("Watch-only export is unavailable")
+    }
     /** Reopen and authenticate the actual saved artifact before reporting success. */
     suspend fun verifyRecoveryFromFileDescriptor(fileDescriptor: Int): Unit =
         throw UnsupportedOperationException("Recovery verification is unavailable")
