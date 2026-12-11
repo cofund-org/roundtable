@@ -18,6 +18,10 @@ mod proposal_repair;
 mod threshold_dispatch;
 mod frost_session;
 mod musig2_spend;
+pub(crate) mod p2mr_spend;
+#[cfg(test)]
+mod p2mr_spend_tests;
+pub use p2mr_spend::{P2mrApproval, P2mrBroadcast, P2mrPaymentRequest, P2mrProposalStatus};
 mod spending;
 pub use frost_session::FrostStatus;
 mod delivery_read;
@@ -541,6 +545,7 @@ pub struct Member {
     /// proof is accepted. The durable cursor remains the restart authority.
     receive_retry_at: Option<u64>,
     spend_cache: spending::SpendCache,
+    p2mr: p2mr_spend::Slot,
     delivery_seals: signing_delivery::DeliverySealCache,
     /// The configuration this seat sealed its setup on. It is read once:
     /// sealed setup never changes again.
@@ -994,7 +999,12 @@ impl Member {
                 Ok((stream, courier))
             });
             match restored {
-                Ok((stream, courier)) => {
+                Ok((stream, mut courier)) => {
+                    if self.plane == Plane::Table
+                        && matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. }))
+                    {
+                        courier.enable_tally_index();
+                    }
                     self.stream = stream;
                     self.courier = courier;
                 }
@@ -1066,6 +1076,20 @@ impl Member {
         }
         self.ledger.expire_signing_delivery(now)?;
         self.gate_proposal_sends(now.max(self.runtime.now_unix()))?;
+        // A Post-quantum table's device records and background signing take one bounded
+        // step each turn. Only storage failures stop the turn; anything else is retried.
+        for step in [
+            self.p2mr_maintain_devices(now),
+            self.p2mr_retry_held(wallet, now),
+            self.p2mr_drive_signing(wallet, now),
+        ] {
+            if let Err(SpendError::Store(error)) = step {
+                return Err(error.into());
+            }
+        }
+        // A Post-quantum table's wraps are owed from its own P2MR database, which the member
+        // store's outbox and its send gate do not know: hand them back for this turn's pump.
+        self.p2mr_publish_owed()?;
         // Local maintenance and table I/O have separate bounded work budgets.
         // A cold DNS/TCP/TLS/WebSocket handshake cannot span courier turns, so
         // repeated expensive local work must not shorten every connection try.
@@ -1300,7 +1324,7 @@ impl Member {
             draft: self.formation.draft(),
             table_root_known: self.table_root.is_some(),
             descriptor: display_policy
-                .map(|policy| policy.descriptor(Keychain::External).to_owned()),
+                .and_then(|policy| policy.descriptor(Keychain::External).map(str::to_owned)),
             address: display_policy
                 .filter(|_| !reopen_required && self.formation.may_show_address())
                 .and_then(|policy| policy.address(Keychain::External, 0))

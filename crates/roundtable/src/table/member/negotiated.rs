@@ -266,6 +266,7 @@ impl Member {
             receive_retry_at: None,
             delivery_seals: Default::default(),
             spend_cache: spending::SpendCache::default(),
+            p2mr: Default::default(),
             formed_configuration: std::cell::OnceCell::new(),
             advisory_snapshot: std::cell::RefCell::new(None),
         })
@@ -633,6 +634,10 @@ impl Member {
                 now,
             )
             .map_err(|_| DriveError::Seal)?;
+            if matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. })) {
+                // Its state checkpoints share the table's stream under a `c` tag, as Tally's do.
+                courier.enable_tally_index();
+            }
             reseed_outbox_at(
                 &self.ledger,
                 &mut courier,

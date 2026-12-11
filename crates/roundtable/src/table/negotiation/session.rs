@@ -101,6 +101,24 @@ struct Snapshot {
     /// where a refusal or a split view still stops setup as it always did.
     #[serde(default)]
     sealed: Option<Id>,
+    /// A Post-quantum seat's device id, drawn from the platform CSPRNG and stored before its
+    /// Offer is built (`docs/p2mr-multisig-spec.md` §4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    p2mr_device: Option<[u8; 20]>,
+    /// The seat's own P2MR key binding for that device id, as its custody gave it.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "snapshot_optional_bytes"
+    )]
+    p2mr_binding: Option<Vec<u8>>,
+    /// The static key's tree cache, so signing need not regenerate the tree.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "snapshot_optional_bytes"
+    )]
+    p2mr_cache: Option<Vec<u8>>,
 }
 impl Snapshot {
     fn persist(
@@ -150,6 +168,9 @@ impl Snapshot {
             restored: false,
             frost_backup_verified: false,
             sealed: None,
+            p2mr_device: None,
+            p2mr_binding: None,
+            p2mr_cache: None,
         }
     }
 
@@ -1221,6 +1242,69 @@ impl Session {
         next.intake(&claim)?;
         next.intake(&wire)?;
         next.drain_pending()?;
+        self.commit(ledger, next, None)
+    }
+    /// This Post-quantum seat's device id, drawn and stored first if it has none, so the id
+    /// is durable before any Offer is built from it.
+    pub(crate) fn p2mr_device(
+        &mut self,
+        ledger: &mut Ledger,
+        entropy: &mut impl Entropy,
+        now: u64,
+    ) -> Result<[u8; 20], Error> {
+        if let Some(device) = self.state.p2mr_device {
+            return Ok(device);
+        }
+        if self.state.hold || self.decided() || self.state.restored {
+            return Err(Error::Decision);
+        }
+        let mut device = [0; 20];
+        entropy.fill(&mut device).ok_or(Error::Unsupported)?;
+        let mut next = self.state.clone();
+        next.tick(now);
+        next.p2mr_device = Some(device);
+        self.commit(ledger, next, None)?;
+        Ok(device)
+    }
+    /// This seat's stored P2MR key binding, once its custody has given it.
+    pub(crate) fn p2mr_binding(&self) -> Result<Option<KeyBinding>, Error> {
+        self.state
+            .p2mr_binding
+            .as_ref()
+            .map(|raw| KeyBinding::parse(&super::codec::decode(raw, 4096)?))
+            .transpose()
+    }
+    /// The stored tree cache of this seat's static key.
+    pub(crate) fn p2mr_cache(&self) -> Option<&[u8]> {
+        self.state.p2mr_cache.as_deref()
+    }
+    /// Store this seat's P2MR binding for its stored device id, with the static key's tree
+    /// cache. A seat's binding never changes once stored.
+    pub(crate) fn store_p2mr_keys(
+        &mut self,
+        ledger: &mut Ledger,
+        binding: &KeyBinding,
+        cache: Vec<u8>,
+        now: u64,
+    ) -> Result<(), Error> {
+        let KeyBinding::P2mr { device, .. } = binding else {
+            return Err(Error::Malformed);
+        };
+        if self.state.p2mr_device != Some(*device) {
+            return Err(Error::Unauthorized);
+        }
+        let raw = super::codec::encode(&binding.value());
+        if let Some(stored) = &self.state.p2mr_binding {
+            return if *stored == raw {
+                Ok(())
+            } else {
+                Err(Error::Decision)
+            };
+        }
+        let mut next = self.state.clone();
+        next.tick(now);
+        next.p2mr_binding = Some(raw);
+        next.p2mr_cache = Some(cache);
         self.commit(ledger, next, None)
     }
     pub(crate) fn receive(

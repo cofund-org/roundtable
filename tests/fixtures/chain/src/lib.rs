@@ -119,6 +119,7 @@ pub const ELECTRS_ENV: &str = "ROUNDTABLE_ELECTRS";
 pub struct ChainBinaries {
     bitcoind: PathBuf,
     electrs: Option<PathBuf>,
+    extra_args: Vec<String>,
 }
 
 impl ChainBinaries {
@@ -133,7 +134,27 @@ impl ChainBinaries {
         Some(Self {
             electrs: located(ELECTRS_ENV, "electrs"),
             bitcoind,
+            extra_args: Vec::new(),
         })
+    }
+
+    /// A node binary named directly, with no index, such as a fork's `bitcoind`
+    /// for tests of its own rules.
+    #[must_use]
+    pub fn at(bitcoind: PathBuf) -> Self {
+        Self {
+            bitcoind,
+            electrs: None,
+            extra_args: Vec::new(),
+        }
+    }
+
+    /// Extra arguments for every node started from these binaries, such as
+    /// `-testactivationheight=p2mr@1`.
+    #[must_use]
+    pub fn with_args(mut self, args: &[&str]) -> Self {
+        self.extra_args = args.iter().map(|a| (*a).to_owned()).collect();
+        self
     }
 
     /// The node binary.
@@ -362,6 +383,7 @@ impl CoreNode {
             // transaction it did not itself watch for.
             .arg("-txindex=1")
             .arg("-printtoconsole=0")
+            .args(&binaries.extra_args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -804,7 +826,9 @@ impl Miner {
 
     /// Resolve the recipient value, fee and input count using the node's transaction index.
     pub fn payment_amounts(
-        &self, txid: &str, recipient: &str,
+        &self,
+        txid: &str,
+        recipient: &str,
     ) -> Result<(u64, u64, usize), ChainError> {
         use bdk_bitcoind_rpc::bitcoincore_rpc::bitcoin::{Address, Network, Txid};
         let fail = |error: String| ChainError::Rpc(error);

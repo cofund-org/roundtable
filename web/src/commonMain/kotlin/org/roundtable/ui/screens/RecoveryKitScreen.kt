@@ -62,6 +62,7 @@ fun RecoveryKitScreen(
         RoundtableWalletType.MUSIG2 -> colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.accent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
     }
     val navigate: (RoundtableAction) -> Unit = { action -> if (!kit.backupBusy) onAction(action) }
     CompositionLocalProvider(LocalFormationRecoveryKit provides kit) {

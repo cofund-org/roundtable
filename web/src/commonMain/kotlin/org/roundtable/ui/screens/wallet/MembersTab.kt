@@ -15,6 +15,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -135,6 +140,10 @@ fun LazyListScope.membersTab(
                 MemberRow(member = snapshot.memberSeats.firstOrNull { it.seatNumber == seat } ?: RoundtableMemberSeat(seat), localSeat = snapshot.mySeatNumber,
                     awaited = seat in snapshot.sendWaitingSeats)
             }
+            snapshot.postQuantum?.let { facts ->
+                PostQuantumSigningNote(walletKey, facts)
+                PostQuantumAlarms(snapshot, Modifier.padding(top = 14.dp))
+            }
         }
     }
 
@@ -144,8 +153,13 @@ fun LazyListScope.membersTab(
             Spacer(Modifier.height(if (isWide()) 38.dp else 30.dp))
             Kicker("Wallet")
             FactRow(key = "Wallet id", value = snapshot.identity.walletId, stacked = true)
-            FactRow(key = "External descriptor", value = "#${snapshot.identity.externalDescriptorChecksum}")
-            FactRow(key = "Internal descriptor", value = "#${snapshot.identity.internalDescriptorChecksum}")
+            val postQuantum = snapshot.postQuantum
+            if (snapshot.walletType == RoundtableWalletType.POST_QUANTUM) {
+                FactRow(key = "Receive address position", value = (postQuantum?.receivePosition ?: 0).toString())
+            } else {
+                FactRow(key = "External descriptor", value = "#${snapshot.identity.externalDescriptorChecksum}")
+                FactRow(key = "Internal descriptor", value = "#${snapshot.identity.internalDescriptorChecksum}")
+            }
         }
     }
 
@@ -170,14 +184,37 @@ fun LazyListScope.membersTab(
                     onClick = { onAction(RoundtableAction.RevealSettingsSeed) },
                     testTag = "members_reveal_seed",
                 )
-            BackupRow(
+            if (snapshot.walletType == RoundtableWalletType.POST_QUANTUM) {
+                var warning by rememberSaveable(walletKey) { mutableStateOf(false) }
+                BackupRow(
+                    label = "Watch-only file",
+                    action = "Export",
+                    onClick = { warning = true },
+                    testTag = "members_export_watch_only",
+                )
+                if (warning) org.roundtable.ui.components.NoteBox(Modifier.padding(vertical = 10.dp), gap = 6.dp,
+                    testTag = "members_watch_only_warning") {
+                    Text("This file reveals every address of this table",
+                        style = RoundtableType.rowName14, color = colors.ink)
+                    Text("Anyone holding it can see the table’s balance and payments, now and later. It cannot spend.",
+                        style = RoundtableType.footnote12, color = colors.ink(65))
+                    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                        org.roundtable.ui.components.TextPill("Export anyway", {
+                            warning = false
+                            onAction(RoundtableAction.ExportWatchOnly(acknowledgedWarning = true))
+                        }, testTag = "members_watch_only_confirm")
+                        org.roundtable.ui.components.TextPill("Cancel", { warning = false },
+                            testTag = "members_watch_only_cancel")
+                    }
+                }
+            } else BackupRow(
                 label = "Wallet descriptors",
                 action = RecoveryKitCopy.CopyDescriptor,
                 onClick = { onAction(RoundtableAction.CopyCoinEscapeDescriptor) },
                 testTag = "members_copy_descriptor",
             )
             Text(
-                text = if (snapshot.walletType == RoundtableWalletType.FROST) "The first line watches receive addresses and the second watches change. Restoring your seat requires your recovery phrase and a valid table file. ${RecoveryKitCopy.FrostMissingFileNote}" else "Restoring your seat requires your recovery phrase and the table file. Import both descriptors to watch this wallet. The first line is for receive addresses and the second is for change.",
+                text = if (snapshot.walletType == RoundtableWalletType.POST_QUANTUM) "Restoring your seat requires your recovery phrase and the table file. Save the file again whenever a member’s key changes. The watch-only file lets another wallet watch this table without spending." else if (snapshot.walletType == RoundtableWalletType.FROST) "The first line watches receive addresses and the second watches change. Restoring your seat requires your recovery phrase and a valid table file. ${RecoveryKitCopy.FrostMissingFileNote}" else "Restoring your seat requires your recovery phrase and the table file. Import both descriptors to watch this wallet. The first line is for receive addresses and the second is for change.",
                 style = deviceNote(wide),
                 color = colors.ink(32),
             )
@@ -296,6 +333,7 @@ private fun MembersHero(
         RoundtableWalletType.MUSIG2 -> "P2TR · MuSig2 · all seats. Every member must approve a payment."
         RoundtableWalletType.FROST -> "P2TR · FROST. ${org.roundtable.frostSigningRule(threshold, seats)}."
         RoundtableWalletType.SCRIPT_MULTISIG -> "$seats keys, $threshold needed to spend. Every member holds their own."
+        RoundtableWalletType.POST_QUANTUM -> "P2MR · SHRINCS. $seats keys, $threshold needed to spend. Experimental, test coins only."
     }
     Column(Modifier.fillMaxWidth()) {
         Kicker("The table")
@@ -427,6 +465,16 @@ private fun MemberRow(member: RoundtableMemberSeat, localSeat: Int?, awaited: Bo
                     .copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
                 color = colors.ink(32),
                 modifier = Modifier.testTag("member_key_$seat"),
+            )
+        }
+        (member.bitcoinKey as? org.roundtable.RoundtableMemberBitcoinKey.PostQuantum)?.let { key ->
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Device ${key.deviceId.take(12)} · Key ${key.staticKeyFingerprint}",
+                style = (if (wide) RoundtableType.monoStatus12 else RoundtableType.monoDevice11)
+                    .copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+                color = colors.ink(45),
+                modifier = Modifier.testTag("member_post_quantum_key_$seat"),
             )
         }
         if (member.nameConflict) Text("Conflicting names received; this key identifies the seat.",

@@ -1265,6 +1265,7 @@ dependencies = [
  "nostr",
  "roundtable-chain-fixture",
  "roundtable-core",
+ "roundtable-p2mr",
  "roundtable-relay-fixture",
  "rusqlite",
  "rustix",
@@ -1304,10 +1305,24 @@ dependencies = [
  "musig2",
  "nostr",
  "rand_core 0.6.4",
+ "roundtable-p2mr",
  "serde",
  "serde_json",
  "thiserror",
  "url",
+ "zeroize",
+]
+
+[[package]]
+name = "roundtable-p2mr"
+version = "0.1.0"
+dependencies = [
+ "bdk_bitcoind_rpc",
+ "bitcoin",
+ "chacha20poly1305",
+ "hex",
+ "roundtable-chain-fixture",
+ "roundtable-shrincs",
  "zeroize",
 ]
 
@@ -1328,6 +1343,14 @@ dependencies = [
 [[package]]
 name = "roundtable-relay-fixture"
 version = "0.1.0"
+
+[[package]]
+name = "roundtable-shrincs"
+version = "0.1.0"
+dependencies = [
+ "bitcoin_hashes 0.14.101",
+ "serde_json",
+]
 
 [[package]]
 name = "rsqlite-vfs"

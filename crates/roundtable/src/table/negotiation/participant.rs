@@ -101,6 +101,9 @@ pub struct Review {
     pub next_wake: Option<u64>,
     /// FROST-specific cryptographic and recovery checkpoints.
     pub frost: Option<FrostFormationReview>,
+    /// For a Post-quantum candidate, the first receive address of every lane in seat order,
+    /// for the members to compare before approving. Empty for every other profile.
+    pub first_addresses: Vec<String>,
 }
 struct Transport {
     opened_at: u64,
@@ -311,6 +314,8 @@ pub struct Participant {
     pub(super) expected_chain: Chain,
     pub(super) frost_host:
         Option<std::sync::Arc<dyn crate::wallet_signer::formation::FrostParticipant>>,
+    /// The wallet holding a Post-quantum seat's recovery words.
+    p2mr_custody: Option<std::sync::Arc<dyn crate::wallet_signer::p2mr::P2mrCustody>>,
     runtime: Runtime,
     transport: Option<Transport>,
     quiet_until: Option<u64>,
@@ -373,6 +378,22 @@ fn network(chain: &Chain) -> Result<bitcoin::Network, Error> {
         _ => return Err(Error::Malformed),
     })
 }
+/// Whether the Post-quantum type runs on this chain: Shrincsnet, or regtest for tests.
+fn p2mr_chain(chain: &Chain) -> bool {
+    matches!(
+        crate::Network::from_negotiation_chain(chain),
+        Some(crate::Network::Shrincsnet | crate::Network::Regtest)
+    )
+}
+/// The Post-quantum type's fixed limits (`docs/p2mr-multisig-spec.md` §7): at most 30 inputs,
+/// or 20 for 3-of-5, and 32 outputs. Spends are checked against them again at review.
+fn p2mr_limits(intent: &IntentCore) -> Limits {
+    Limits {
+        inputs: roundtable_p2mr::weight::max_inputs(intent.threshold, intent.members) as u16,
+        outputs: roundtable_p2mr::weight::MAX_OUTPUTS as u16,
+        ..Limits::CEILINGS
+    }
+}
 /// Why this seat cannot operate the exact selected candidate. A bounded local
 /// fact derived from the candidate already in hand; it is never sent to a peer,
 /// never journaled, and never a reason to refuse anything by itself. It exists
@@ -399,8 +420,16 @@ fn candidate_compatibility(
     own: &KeyBinding,
     seat: usize,
     chain: &Chain,
+    root: Option<Id>,
 ) -> Admission {
-    match candidate_incompatibility(&selected.configuration, &selected.policy, own, seat, chain) {
+    match candidate_incompatibility(
+        &selected.configuration,
+        &selected.policy,
+        own,
+        seat,
+        chain,
+        root,
+    ) {
         None => Admission::Accepted,
         Some(_) => Admission::Incompatible,
     }
@@ -415,8 +444,12 @@ fn candidate_incompatibility(
     own: &KeyBinding,
     seat: usize,
     chain: &Chain,
+    root: Option<Id>,
 ) -> Option<Incompatibility> {
     let c = configuration;
+    if c.choice.p2mr() {
+        return p2mr_first_addresses(c, projection, own, seat, chain, root).err();
+    }
     if c.choice != Choice::P2wshHd && !c.choice.musig2() {
         return Some(Incompatibility::PolicyChoice);
     }
@@ -444,6 +477,28 @@ fn candidate_incompatibility(
         }
     }
     None
+}
+/// A Post-quantum candidate's checks, in order: this seat's own stored binding, a chain the
+/// type runs on, every seat's keys validated together (spec §1.4, by the table), and the first
+/// receive address of every lane, computed by the table and again from the members' keys
+/// (`docs/p2mr-multisig-spec.md` §4). Returns those addresses for the members to compare.
+fn p2mr_first_addresses(
+    configuration: &Configuration,
+    projection: &ThresholdPolicy,
+    own: &KeyBinding,
+    seat: usize,
+    chain: &Chain,
+    root: Option<Id>,
+) -> Result<Vec<bitcoin::Address>, Incompatibility> {
+    if configuration.members.get(seat).map(|(_, k)| k) != Some(own) {
+        return Err(Incompatibility::OwnKeyMismatch);
+    }
+    if !p2mr_chain(chain) {
+        return Err(Incompatibility::Chain);
+    }
+    let net = network(chain).map_err(|_| Incompatibility::Chain)?;
+    let root = root.ok_or(Incompatibility::UnsupportedPolicy)?;
+    super::operating::p2mr_first_addresses(configuration, net, projection.threshold(), &root)
 }
 impl Participant {
     /// Adopt one immutable logical-owner capability for subsequent relay work.
@@ -680,6 +735,10 @@ impl Participant {
                 now,
             );
         }
+        // The Post-quantum type runs only on the chains whose rules it implements.
+        if setup.choice.p2mr() && !p2mr_chain(&setup.chain) {
+            return Err(Error::Unsupported);
+        }
         let formation_secret = random32(&mut entropy)?;
         let root = random32(&mut entropy)?;
         let invitations = (1..setup.members)
@@ -795,7 +854,10 @@ impl Participant {
         if &core.chain != expected_chain
             || claim.coordination != public_key(coordination)
             || claim.publisher != public_key(&publisher(coordination, core.id())?)
-            || *key != binding(account)
+            // A Post-quantum seat's binding holds SHRINCS keys, not this account's: the
+            // coordination key above authenticates the seat, and its keys come from the same
+            // recovery words through its P2MR custody once that is attached.
+            || (!matches!(key, KeyBinding::P2mr { .. }) && *key != binding(account))
             || !matches!(approvals.get(usize::from(seat)), Some(Wire::Approval { seat: own, configuration: id, .. }) if *own == seat && *id == configuration.id())
         {
             return Err(Error::Unauthorized);
@@ -877,6 +939,7 @@ impl Participant {
             account,
             expected_chain,
             frost_host: None,
+            p2mr_custody: None,
             runtime: Runtime::production(),
             transport: None,
             quiet_until: None,
@@ -891,7 +954,10 @@ impl Participant {
             core.wallet_routes.clone(),
         )
         .is_err();
-        if core.chain != result.expected_chain || unsupported_routes {
+        if core.chain != result.expected_chain
+            || unsupported_routes
+            || (core.choice.p2mr() && !p2mr_chain(&core.chain))
+        {
             if !result.session.decided() {
                 result.session.reject(
                     &mut result.ledger,
@@ -917,11 +983,19 @@ impl Participant {
         if self.session.decided() || !matches!(self.session.outcome()?, Outcome::Pending) {
             return Ok(());
         }
-        let Some(account) = &self.account else {
-            return Ok(());
-        };
         let intent = self.session.intent()?;
         let core = intent.intent()?;
+        let (key, limits, recipients) = if core.choice.p2mr() {
+            let Some(key) = self.p2mr_binding(now)? else {
+                return Ok(());
+            };
+            (key, p2mr_limits(core), vec![0, 1, 2, 3, 4, 5])
+        } else {
+            let Some(account) = &self.account else {
+                return Ok(());
+            };
+            (binding(account), Limits::CEILINGS, vec![0, 1, 2, 3, 4])
+        };
         self.session.enroll(
             &mut self.ledger,
             &self.coordination,
@@ -935,10 +1009,10 @@ impl Participant {
                 required_recipients: vec![],
                 option: Some(PolicyOption {
                     choice: core.choice,
-                    key: binding(account),
+                    key,
                     peer_origins: PeerOrigins::Any,
-                    limits: Limits::CEILINGS,
-                    recipients: vec![0, 1, 2, 3, 4],
+                    limits,
+                    recipients,
                 }),
             },
             now,
@@ -981,9 +1055,9 @@ impl Participant {
                 )?;
             }
         }
-        let Some(account) = &self.account else {
+        if self.own_binding()?.is_none() {
             return Ok(());
-        };
+        }
         if matches!(
             self.session.candidate_selected(),
             Err(Error::Unauthorized | Error::Unsupported)
@@ -1003,16 +1077,17 @@ impl Participant {
     }
 
     fn admit_candidate(&mut self, now: u64) -> Result<(), Error> {
-        let account = self.account.as_ref().ok_or(Error::Dependency)?;
-        let own = binding(account);
+        let own = self.own_binding()?.ok_or(Error::Dependency)?;
         let seat = self.session.seat() as usize;
         let chain = self.expected_chain.clone();
-        let admitted = self.session.admit(
-            &mut self.ledger,
-            &self.coordination,
-            |selected| candidate_compatibility(selected, &own, seat, &chain),
-            now,
-        );
+        let admitted = self.p2mr_root().and_then(|root| {
+            self.session.admit(
+                &mut self.ledger,
+                &self.coordination,
+                |selected| candidate_compatibility(selected, &own, seat, &chain, root),
+                now,
+            )
+        });
         match admitted {
             Ok(Admission::Accepted) => {
                 self.admitted = self.session.candidate()?.and_then(|w| match w {
@@ -1036,6 +1111,122 @@ impl Participant {
             Err(e) => return Err(e),
         }
         Ok(())
+    }
+    /// Attach the wallet holding this Post-quantum seat's recovery words, then derive the
+    /// seat's keys and resume durable formation. Fails without building an Offer if the
+    /// wallet's keys are not valid in their roles.
+    pub fn enable_p2mr(
+        &mut self,
+        custody: impl crate::wallet_signer::p2mr::P2mrCustody + 'static,
+        now: u64,
+    ) -> Result<(), Error> {
+        if !self.session.intent()?.intent()?.choice.p2mr() {
+            return Err(Error::Unsupported);
+        }
+        self.p2mr_custody = Some(std::sync::Arc::new(custody));
+        self.enroll(now)?;
+        self.advance(now)
+    }
+    /// Whether this is a Post-quantum seat whose keys are not stored yet: its custody is still
+    /// generating them (or none is attached). False for every other kind.
+    pub(crate) fn p2mr_keys_pending(&self) -> bool {
+        let p2mr = self
+            .session
+            .intent()
+            .ok()
+            .and_then(|intent| intent.intent().ok().map(|intent| intent.choice.p2mr()))
+            .unwrap_or(false);
+        p2mr && !matches!(self.session.p2mr_binding(), Ok(Some(_)))
+    }
+    /// The key this seat brings to the candidate: its stored P2MR binding, or its HD account.
+    fn own_binding(&self) -> Result<Option<KeyBinding>, Error> {
+        if self.session.intent()?.intent()?.choice.p2mr() {
+            return self.session.p2mr_binding();
+        }
+        Ok(self.account.as_ref().map(binding))
+    }
+    /// This Post-quantum seat's binding: the stored one, or else one derived by its custody
+    /// for a device id that is drawn and stored first (`docs/p2mr-multisig-spec.md` §4).
+    /// `None` while no custody is attached.
+    fn p2mr_binding(&mut self, now: u64) -> Result<Option<KeyBinding>, Error> {
+        if let Some(binding) = self.session.p2mr_binding()? {
+            return Ok(Some(binding));
+        }
+        let Some(custody) = self.p2mr_custody.clone() else {
+            return Ok(None);
+        };
+        let device = self
+            .session
+            .p2mr_device(&mut self.ledger, &mut OsEntropy, now)?;
+        let setup = self.session.intent()?.intent()?.id();
+        let keys = custody.keys(setup, device).map_err(|_| Error::Dependency)?;
+        let binding = KeyBinding::P2mr {
+            rules_version: roundtable_core::negotiation::P2MR_RULES_VERSION,
+            device,
+            static_key: keys.static_key,
+            identity_key: keys.identity_key,
+        };
+        // Each key in its role, and the two distinct, before anything leaves this seat.
+        if KeyBinding::parse(&binding.value()).as_ref() != Ok(&binding)
+            || keys.static_key == keys.identity_key
+        {
+            return Err(Error::Malformed);
+        }
+        self.session
+            .store_p2mr_keys(&mut self.ledger, &binding, keys.cache, now)?;
+        Ok(Some(binding))
+    }
+    /// This Post-quantum seat's signing material: the custody holding its recovery words, the
+    /// setup id, its own stored binding (with the device id this seat drew) and the static
+    /// key's tree cache. `None` until custody is attached and the keys are stored.
+    pub(crate) fn p2mr_signing(
+        &self,
+    ) -> Result<
+        Option<(
+            std::sync::Arc<dyn crate::wallet_signer::p2mr::P2mrCustody>,
+            Id,
+            KeyBinding,
+            Vec<u8>,
+        )>,
+        Error,
+    > {
+        let (Some(custody), Some(binding), Some(cache)) = (
+            self.p2mr_custody.clone(),
+            self.session.p2mr_binding()?,
+            self.session.p2mr_cache(),
+        ) else {
+            return Ok(None);
+        };
+        let setup = self.session.intent()?.intent()?.id();
+        Ok(Some((custody, setup, binding, cache.to_vec())))
+    }
+    /// This Post-quantum seat's custody and setup id, once custody is attached. A restored
+    /// seat has no stored binding or tree cache ([`Self::p2mr_signing`] is `None`): it signs
+    /// its old keys statelessly through the custody alone, and draws a new device id.
+    pub(crate) fn p2mr_custody(
+        &self,
+    ) -> Result<Option<(std::sync::Arc<dyn crate::wallet_signer::p2mr::P2mrCustody>, Id)>, Error>
+    {
+        let Some(custody) = self.p2mr_custody.clone() else {
+            return Ok(None);
+        };
+        Ok(Some((custody, self.session.intent()?.intent()?.id())))
+    }
+    /// The table root a Post-quantum candidate's addresses derive from: the one this seat
+    /// holds, or else the one its box in the candidate opens to. `None` for other profiles
+    /// and before a candidate.
+    fn p2mr_root(&self) -> Result<Option<Id>, Error> {
+        let intent = self.session.intent()?;
+        if !intent.intent()?.choice.p2mr() {
+            return Ok(None);
+        }
+        if let Some(root) = self.session.root() {
+            return Ok(Some(root));
+        }
+        let Some(candidate) = self.session.candidate()? else {
+            return Ok(None);
+        };
+        carrier::open_root(&intent, &candidate, self.session.seat(), &self.coordination).map(Some)
     }
     /// Export one seat's confidential invitation after durable setup creation.
     pub fn invitation(&self, seat: u8) -> Result<PrivateInvitation, Error> {
@@ -1156,19 +1347,40 @@ impl Participant {
             }
             _ => None,
         };
-        let incompatibility = match (&reviewed, &self.account) {
-            (Some((configuration, policy)), Some(account))
+        let own = self.own_binding()?;
+        let root = match &reviewed {
+            Some(_) => self.p2mr_root().ok().flatten(),
+            None => None,
+        };
+        let incompatibility = match (&reviewed, &own) {
+            (Some((configuration, policy)), Some(own))
                 if self.admitted != Some(configuration.id()) =>
             {
                 candidate_incompatibility(
                     configuration,
                     policy,
-                    &binding(account),
+                    own,
                     self.session.seat() as usize,
                     &self.expected_chain,
+                    root,
                 )
             }
             _ => None,
+        };
+        let first_addresses = match (&reviewed, &own) {
+            (Some((configuration, policy)), Some(own)) if configuration.choice.p2mr() => {
+                p2mr_first_addresses(
+                    configuration,
+                    policy,
+                    own,
+                    self.session.seat() as usize,
+                    &self.expected_chain,
+                    root,
+                )
+                .map(|addresses| addresses.iter().map(ToString::to_string).collect())
+                .unwrap_or_default()
+            }
+            _ => Vec::new(),
         };
         let candidate = selected.map(|s| s.configuration).or(retained);
         let originals = self.session.observe_originals()?;
@@ -1188,6 +1400,7 @@ impl Participant {
             service_deadline: self.session.service_deadline(),
             next_wake: self.transport_wake(now),
             frost: None,
+            first_addresses,
         })
     }
     /// Explicitly approve the exact configuration currently displayed to the user.
@@ -1242,6 +1455,15 @@ impl Participant {
         // else folds its write-ahead file back into the database.
         self.ledger.maintain_wal().map_err(|_| Error::Storage)?;
         self.session.observe_time(&mut self.ledger, now)?;
+        // A Post-quantum seat whose custody was still generating its keys when it was
+        // attached (a static key takes seconds) enrolls in the first turn after they are ready.
+        if self.p2mr_custody.is_some() && self.session.p2mr_binding()?.is_none() {
+            match self.enroll(now) {
+                // Keys not ready yet, or this seat may no longer enroll.
+                Ok(()) | Err(Error::Dependency | Error::Decision) => {}
+                Err(error) => return Err(error),
+            }
+        }
         let foreground = self.foreground_authority.clone();
         if !self.session.delivery_allowed(now, foreground.as_ref()) {
             self.transport = None;
@@ -1450,6 +1672,16 @@ impl Participant {
                 OperatingPolicy::KeyPath(crate::motion::key_path::KeyPathPolicy::Frost(p))
             });
         }
+        if configuration.choice.p2mr() {
+            let root = self.session.root().ok_or(Error::Dependency)?;
+            return OperatingPolicy::from_p2mr(
+                configuration,
+                network(&self.expected_chain)?,
+                intent.threshold,
+                &root,
+            )
+            .map_err(|_| Error::Unsupported);
+        }
         OperatingPolicy::from_hd(
             configuration,
             network(&self.expected_chain)?,
@@ -1479,3 +1711,7 @@ mod network_tests;
 #[cfg(test)]
 #[path = "participant_socket_tests.rs"]
 mod socket_tests;
+
+#[cfg(test)]
+#[path = "participant_p2mr_tests.rs"]
+mod p2mr_tests;

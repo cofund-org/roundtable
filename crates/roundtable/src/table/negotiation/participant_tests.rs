@@ -201,7 +201,10 @@ fn software_seats_form_a_musig2_table_and_recover_tr_descriptors() {
         OperatingPolicy::KeyPath(crate::motion::key_path::KeyPathPolicy::Musig2(_))
     ));
     let peer = recovered_policy(&joiner).unwrap().unwrap();
-    assert!(policy.descriptor(Keychain::External).starts_with("tr("));
+    assert!(policy
+        .descriptor(Keychain::External)
+        .unwrap()
+        .starts_with("tr("));
     assert_eq!(
         policy.address(Keychain::External, 0).unwrap(),
         peer.address(Keychain::External, 0).unwrap()

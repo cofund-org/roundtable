@@ -170,6 +170,7 @@ fun WalletHeader(
     attention: Int? = null,
     titleTestTag: String? = null,
     onMembers: (() -> Unit)? = null,
+    netColor: androidx.compose.ui.graphics.Color? = null,
 ) {
     val colors = roundtableColors
     val switchable = LocalRoundtableWorkspace.current.supportsMultipleTables
@@ -193,7 +194,19 @@ fun WalletHeader(
                     CountBadge(attention, testTag = "wallet_attention_badge")
                 }
             }
-            Text("$quorum · $netLabel", style = RoundtableType.monoQuorum12, color = colors.ink(55))
+            if (netColor == null) {
+                Text("$quorum · $netLabel", style = RoundtableType.monoQuorum12, color = colors.ink(55))
+            } else {
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append("$quorum · ")
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = netColor))
+                        append(netLabel)
+                        pop()
+                    },
+                    style = RoundtableType.monoQuorum12, color = colors.ink(55),
+                )
+            }
         }
         if (onMembers != null) Box(Modifier.heightIn(min = 44.dp)
             .rtClickable(onMembers, testTag = "navigation_table", contentDescription = "Members")

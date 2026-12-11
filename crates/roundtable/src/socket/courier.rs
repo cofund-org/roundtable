@@ -2615,4 +2615,9 @@ impl<L: RelayLink> Courier<crate::addressing::TableStream, L> {
     pub(crate) fn enable_tally_index(&mut self) {
         self.addressing.enable_tally_index();
     }
+    /// The table stream this courier admits events by.
+    #[cfg(test)]
+    pub(crate) fn addressing(&self) -> &crate::addressing::TableStream {
+        &self.addressing
+    }
 }

@@ -81,6 +81,7 @@ import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.roundtableColors
 import org.roundtable.ui.theme.musigAccent
 import org.roundtable.ui.theme.frostAccent
+import org.roundtable.ui.theme.postQuantumAccent
 
 /** Invitation review shares the formation layout, but joining is still a separate, explicit decision. */
 fun LazyListScope.invitationScreen(
@@ -114,6 +115,7 @@ private fun InvitationReview(
         RoundtableWalletType.MUSIG2 -> colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.accent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
     }
     Box(Modifier.fillMaxWidth().padding(horizontal = if (wide) 48.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = 960.dp).fillMaxWidth()) {
@@ -134,6 +136,7 @@ private fun InvitationReview(
                     RoundtableWalletType.FROST -> "FROST"
                     RoundtableWalletType.MUSIG2 -> "MuSig2"
                     RoundtableWalletType.SCRIPT_MULTISIG -> "Script multisig"
+                    RoundtableWalletType.POST_QUANTUM -> "Post-quantum (experimental)"
                 }
                 ReviewFactRow("Wallet type", walletType, colors.ink, secondary, "invitation_wallet_type")
                 ReviewFactRow("Spending policy", "${facts.threshold} of ${facts.participantCount} signatures",

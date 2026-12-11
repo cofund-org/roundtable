@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * second worker on the same origin and network fails to construct the workspace.
  */
 internal class BrowserHost(
-    network: RoundtableBitcoinNetwork,
+    val network: RoundtableBitcoinNetwork,
     relayUrls: String,
     electrumEndpoint: String,
     /** The relays tables form over; none means the app's own defaults. */

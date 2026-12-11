@@ -7,6 +7,8 @@ mod common;
 pub mod frost;
 pub mod musig2;
 pub mod negotiated;
+#[cfg(feature = "experimental-p2mr")]
+pub mod p2mr;
 pub mod tr;
 pub mod wsh;
 

@@ -31,7 +31,8 @@ pub struct Selected {
     pub offers: Vec<Id>,
     /// Exact script/descriptor projection owned by the Bitcoin mechanism.
     pub policy: ThresholdPolicy,
-    /// Serialized fully contributed sizing fixture at all-seat required minima.
+    /// Serialized fully contributed sizing fixture at all-seat required minima; 0 for a P2MR
+    /// table, which has none.
     pub minimum_psbt_bytes: usize,
 }
 
@@ -56,6 +57,9 @@ pub fn project_policy(
     if keys.len() != intent.members as usize {
         return Err(Error::Unsupported);
     }
+    if choice.p2mr() {
+        return p2mr_policy(intent, keys);
+    }
     let keys = keys
         .iter()
         .map(|key| match key {
@@ -64,7 +68,7 @@ pub fn project_policy(
                 fingerprint,
                 origin,
             } => Ok(Cosigner::new(*fingerprint, origin.clone(), *xpub)),
-            KeyBinding::Frost { .. } => Err(Error::Unsupported),
+            KeyBinding::Frost { .. } | KeyBinding::P2mr { .. } => Err(Error::Unsupported),
         })
         .collect::<Result<Vec<_>, _>>()?;
     if choice.musig2() {
@@ -79,6 +83,48 @@ pub fn project_policy(
         }
         _ => Err(Error::Unsupported),
     }
+}
+
+/// A Post-quantum table's keys, validated together (`docs/p2mr-multisig-spec.md` §1.4): every
+/// seat a P2MR binding at this build's rules version, distinct device ids, each key in its role
+/// and no key repeated anywhere, at one of the type's quorums on one of its chains.
+#[cfg(feature = "experimental-p2mr")]
+fn p2mr_policy(intent: &IntentCore, keys: &[KeyBinding]) -> Result<ThresholdPolicy, Error> {
+    use roundtable_p2mr::{keys::check_member_keys, P2mrKey};
+    if !matches!((intent.threshold, intent.members), (2, 2) | (2, 3) | (3, 5))
+        || !matches!(
+            crate::Network::from_negotiation_chain(&intent.chain),
+            Some(crate::Network::Shrincsnet | crate::Network::Regtest)
+        )
+    {
+        return Err(Error::Unsupported);
+    }
+    let mut devices = BTreeSet::new();
+    let mut pairs = Vec::with_capacity(keys.len());
+    for key in keys {
+        let KeyBinding::P2mr {
+            rules_version,
+            device,
+            static_key,
+            identity_key,
+        } = key
+        else {
+            return Err(Error::Unsupported);
+        };
+        if *rules_version != P2MR_RULES_VERSION || !devices.insert(*device) {
+            return Err(Error::Unsupported);
+        }
+        let parse = |k: &[u8; 49]| P2mrKey::from_slice(k).map_err(|_| Error::Unsupported);
+        pairs.push((parse(static_key)?, parse(identity_key)?));
+    }
+    check_member_keys(&pairs).map_err(|_| Error::Unsupported)?;
+    Ok(ThresholdPolicy::P2mr {
+        threshold: intent.threshold,
+    })
+}
+#[cfg(not(feature = "experimental-p2mr"))]
+fn p2mr_policy(_: &IntentCore, _: &[KeyBinding]) -> Result<ThresholdPolicy, Error> {
+    Err(Error::Unsupported)
 }
 
 /// Select deterministically; unauthenticated/malformed input is an error, never a veto.
@@ -140,7 +186,7 @@ pub fn select(intent: &Wire, claims: &[Wire], offers: &[Wire]) -> Result<Selecti
             }
         }
     }
-    let mut recipients = (0..=4).collect::<BTreeSet<u8>>();
+    let mut recipients = (0..=ic.choice.max_recipient()).collect::<BTreeSet<u8>>();
     let mut limits = Limits::CEILINGS;
     for option in &options {
         recipients.retain(|r| option.recipients.contains(r));
@@ -157,17 +203,26 @@ pub fn select(intent: &Wire, claims: &[Wire], offers: &[Wire]) -> Result<Selecti
     {
         return Ok(Selection::Incompatible(RejectReason::NoCommonOffer));
     }
-    if [0, 1].iter().any(|b| {
-        policy
-            .descriptor(*b)
-            .map_or(true, |d| d.len() > limits.descriptor_bytes as usize)
-    }) {
+    // A P2MR table has no descriptor and no PSBT sizing fixture: its spends are checked
+    // against the type's fixed limits at review (`spend_verification::script::p2mr`).
+    let p2mr = ic.choice.p2mr();
+    if !p2mr
+        && [0, 1].iter().any(|b| {
+            policy
+                .descriptor(*b)
+                .map_or(true, |d| d.len() > limits.descriptor_bytes as usize)
+        })
+    {
         return Ok(Selection::Incompatible(RejectReason::NoCommonOffer));
     }
     let recipients = recipients.into_iter().collect::<Vec<_>>();
-    let minimum_psbt_bytes = sizing_fixture(&policy, minimums, &recipients)?
-        .serialize()
-        .len();
+    let minimum_psbt_bytes = if p2mr {
+        0
+    } else {
+        sizing_fixture(&policy, minimums, &recipients)?
+            .serialize()
+            .len()
+    };
     if minimum_psbt_bytes > limits.psbt_bytes as usize {
         return Ok(Selection::Incompatible(RejectReason::NoCommonOffer));
     }
@@ -208,6 +263,10 @@ pub fn select(intent: &Wire, claims: &[Wire], offers: &[Wire]) -> Result<Selecti
 }
 
 /// Recognize a permitted external recipient script, independently of wallet custody.
+///
+/// Code 5 is a witness v2 output with a 32-byte program (P2MR). Only the Post-quantum
+/// profile can agree it ([`Choice::max_recipient`]), so every other table, whose agreed set
+/// never holds 5, keeps refusing witness v2 recipients.
 pub fn recipient_type(script: &bitcoin::Script) -> Option<u8> {
     if script.is_p2pkh() {
         Some(0)
@@ -219,9 +278,18 @@ pub fn recipient_type(script: &bitcoin::Script) -> Option<u8> {
         Some(3)
     } else if script.is_p2tr() {
         Some(4)
+    } else if is_p2mr(script) {
+        Some(5)
     } else {
         None
     }
+}
+/// `OP_2 <32 bytes>`: a P2MR output.
+fn is_p2mr(script: &bitcoin::Script) -> bool {
+    let bytes = script.as_bytes();
+    bytes.len() == 34
+        && bytes[0] == bitcoin::opcodes::all::OP_PUSHNUM_2.to_u8()
+        && bytes[1] == bitcoin::opcodes::all::OP_PUSHBYTES_32.to_u8()
 }
 fn recipient_template(kind: u8) -> Result<ScriptBuf, Error> {
     use bitcoin::opcodes::all::*;
@@ -245,6 +313,7 @@ fn recipient_template(kind: u8) -> Result<ScriptBuf, Error> {
             .push_int(1)
             .push_x_only_key(&crate::spend_verification::script::tr::nums_internal_key())
             .into_script(),
+        5 => builder.push_int(2).push_slice([0; 32]).into_script(),
         _ => return Err(Error::Malformed),
     })
 }

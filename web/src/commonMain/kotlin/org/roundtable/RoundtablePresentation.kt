@@ -349,7 +349,7 @@ class RoundtablePresentation(
                 return
             }
             is RoundtableAction.EditCreateDraft -> { createForm = createForm.edited(action.draft); return }
-            is RoundtableAction.EditRestoreWords, RoundtableAction.SubmitRestore, RoundtableAction.CancelRestore, is RoundtableAction.ClearMatchedRestoreFile, RoundtableAction.RevealRecoveryWords, RoundtableAction.ConfirmRecoveryWords, RoundtableAction.SaveRecoveryFile, RoundtableAction.CopyRecoveryDescriptor, RoundtableAction.OpenFormedWallet, RoundtableAction.ReexportRecoveryKit, RoundtableAction.RevealSettingsSeed, RoundtableAction.ConfirmSettingsSeedReveal, RoundtableAction.CloseSettingsSeed, RoundtableAction.CopyCoinEscapeDescriptor -> return
+            is RoundtableAction.EditRestoreWords, RoundtableAction.SubmitRestore, RoundtableAction.CancelRestore, is RoundtableAction.ClearMatchedRestoreFile, RoundtableAction.RevealRecoveryWords, RoundtableAction.ConfirmRecoveryWords, RoundtableAction.SaveRecoveryFile, RoundtableAction.CopyRecoveryDescriptor, RoundtableAction.OpenFormedWallet, RoundtableAction.ReexportRecoveryKit, RoundtableAction.RevealSettingsSeed, RoundtableAction.ConfirmSettingsSeedReveal, RoundtableAction.CloseSettingsSeed, RoundtableAction.CopyCoinEscapeDescriptor, is RoundtableAction.ExportWatchOnly -> return
             RoundtableAction.SubmitCreateTable -> {
                 val previous = createForm; createForm = previous.submitted()
                 if (previous.canCreate) dispatch(RoundtableAction.CreateTable(previous.draft.copy(initialMemberName = optionalInitialMemberName(previous.draft.initialMemberName))))

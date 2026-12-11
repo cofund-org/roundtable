@@ -35,6 +35,7 @@ impl Timing {
     pub fn for_chain(chain: &Chain, regtest: Option<Self>) -> Result<Self, Error> {
         let value = match Network::from_negotiation_chain(chain).ok_or(Error::Unsupported)? {
             Network::Mutinynet => Self::from_interval(30)?,
+            Network::Shrincsnet => Self::from_interval(150)?,
             Network::Bitcoin | Network::Testnet | Network::Testnet4 | Network::Signet => {
                 Self::from_interval(600)?
             }

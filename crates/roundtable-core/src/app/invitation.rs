@@ -10,6 +10,8 @@ pub enum ReferenceNetwork {
     Regtest,
     Signet,
     Mutinynet,
+    /// Shrincsnet's custom Signet, for Post-quantum tables only.
+    Shrincsnet,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]

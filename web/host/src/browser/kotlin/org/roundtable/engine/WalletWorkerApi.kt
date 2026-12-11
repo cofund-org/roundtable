@@ -24,7 +24,7 @@ sealed class BrowserException(private val text: String) : Exception() {
     class WrongRoundtableFile(val foundTable: Boolean) : BrowserException("foundTable=$foundTable")
 }
 
-enum class BrowserTableWalletKind { SCRIPT_MULTISIG, MUSIG2, FROST }
+enum class BrowserTableWalletKind { SCRIPT_MULTISIG, MUSIG2, FROST, POST_QUANTUM }
 
 /** Told when a relay has work for the host. */
 interface BrowserTableRelayWakeListener {

@@ -172,6 +172,7 @@ private fun OpenSavedTable(
         RoundtableWalletType.FROST -> "Taproot · FROST"
         RoundtableWalletType.MUSIG2 -> "Taproot · MuSig2"
         RoundtableWalletType.SCRIPT_MULTISIG -> "Script multisig"
+        RoundtableWalletType.POST_QUANTUM -> "Post-quantum · P2MR"
         null -> null
     }
     Column(Modifier.fillMaxWidth().hairline(hairlineColor(), top = false, bottom = true)) {

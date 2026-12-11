@@ -16,9 +16,50 @@ pub const MAX_NEGOTIATED_INVITATION_BYTES: usize = 8_448;
 /// Existing complete FROST recovery-file limit, including magic and version.
 pub const MAX_FROST_RECOVERY_BYTES: usize = 65_535;
 
+/// The Post-quantum type's own file limit (`docs/p2mr-multisig-spec.md` §6): a 1 MiB recovery
+/// file, plus the magic and address secret a watch-only export adds. Every other file keeps
+/// [`MAX_ATTACHMENT_BYTES`].
+pub const MAX_P2MR_FILE_BYTES: usize = (1 << 20) + 8 + 32;
+
 const SEALED_MAGIC: &[u8; 8] = b"RTBLRCV1";
 const FROST_MAGIC: &[u8; 8] = b"RTBLF445";
 const FROST_VERSION: u8 = 1;
+const P2MR_RECOVERY_MAGIC: &[u8; 8] = b"RTBLPQ03";
+const P2MR_WATCH_ONLY_MAGIC: &[u8; 8] = b"RTBLPQW1";
+
+/// A Post-quantum recovery file (`RTBLPQ03`) by its magic. Not authenticated.
+#[must_use]
+pub fn is_p2mr_recovery(bytes: &[u8]) -> bool {
+    bytes.starts_with(P2MR_RECOVERY_MAGIC)
+}
+
+/// A Post-quantum watch-only export (`RTBLPQW1`) by its magic. Not authenticated.
+#[must_use]
+pub fn is_p2mr_watch_only(bytes: &[u8]) -> bool {
+    bytes.starts_with(P2MR_WATCH_ONLY_MAGIC)
+}
+
+/// The size bound of a file that starts with `prefix`: the Post-quantum type's own limit for
+/// its recovery file and watch-only export, [`MAX_ATTACHMENT_BYTES`] for everything else.
+#[must_use]
+pub fn bound_for(prefix: &[u8]) -> usize {
+    if is_p2mr_recovery(prefix) || is_p2mr_watch_only(prefix) {
+        MAX_P2MR_FILE_BYTES
+    } else {
+        MAX_ATTACHMENT_BYTES
+    }
+}
+
+/// Like [`content_len`], with the bound [`bound_for`] gives the file's first bytes.
+pub fn content_len_for(prefix: &[u8], len: u64) -> Result<usize, FileError> {
+    if len == 0 {
+        return Err(FileError::Empty);
+    }
+    if len > bound_for(prefix) as u64 {
+        return Err(FileError::TooLarge);
+    }
+    usize::try_from(len).map_err(|_| FileError::TooLarge)
+}
 
 /// Closed structural errors. No input bytes or platform details are retained.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -84,7 +125,7 @@ pub fn is_frost_recovery(bytes: &[u8]) -> bool {
 
 #[must_use]
 pub fn table_prefix(bytes: &[u8]) -> bool {
-    is_sealed_recovery(bytes) || is_frost_recovery(bytes)
+    is_sealed_recovery(bytes) || is_frost_recovery(bytes) || is_p2mr_recovery(bytes)
 }
 
 /// Preserve wrong-file precedence and call the supplied exact invitation

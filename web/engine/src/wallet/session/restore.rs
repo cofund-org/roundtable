@@ -2,7 +2,18 @@
 use super::*;
 
 pub(super) const RECIPE_FILE: &str = "restore-recipe.v3";
-pub(super) const MAX_RECIPE_BYTES: usize = MAX_ATTACHMENT_BYTES + 8192;
+/// A recipe holds one archive: up to the Post-quantum type's own 1 MiB file limit; every other
+/// archive stays within `MAX_ATTACHMENT_BYTES`, which `prepare` and `read` check by kind.
+pub(super) const MAX_RECIPE_BYTES: usize =
+    larger(MAX_ATTACHMENT_BYTES, app_files::MAX_P2MR_FILE_BYTES) + 8192;
+
+const fn larger(a: usize, b: usize) -> usize {
+    if a > b {
+        a
+    } else {
+        b
+    }
+}
 
 mod bridge;
 mod jobs;
@@ -63,13 +74,24 @@ fn validate(
     if frost::is_recovery(wrapped) {
         return frost::validate_restore(custody, wrapped);
     }
-    let archive_bytes = recovery::unwrap(&custody, wrapped).map_err(|error| {
-        if resuming {
-            invalid("saved recovery recipe is inconsistent")
-        } else {
-            error
-        }
-    })?;
+    // A Post-quantum recovery file is not encrypted: its Agreement and device records are
+    // public, each authenticated by its own signatures (`docs/p2mr-multisig-spec.md` §6).
+    let p2mr = app_files::is_p2mr_recovery(wrapped);
+    let archive_bytes = if p2mr {
+        Zeroizing::new(
+            crate::wallet::p2mr_tracking::decode_recovery_file(wrapped, None)
+                .map_err(|_| invalid("recovery file is unreadable"))?
+                .agreement,
+        )
+    } else {
+        Zeroizing::new(recovery::unwrap(&custody, wrapped).map_err(|error| {
+            if resuming {
+                invalid("saved recovery recipe is inconsistent")
+            } else {
+                error
+            }
+        })?)
+    };
     let archive = roundtable::table::negotiation::PublicArchive::decode(&archive_bytes)
         .map_err(core_error)?
         .into_wire();
@@ -118,16 +140,41 @@ fn validate(
         name: intent.name.clone(),
         initial_member_name: None,
         wallet_kind: match configuration.choice {
-            Choice::P2wshHd => BrowserTableWalletKind::ScriptMultisig,
-            Choice::Musig2Tally => BrowserTableWalletKind::Musig2,
+            Choice::P2wshHd if !p2mr => BrowserTableWalletKind::ScriptMultisig,
+            Choice::Musig2Tally if !p2mr => BrowserTableWalletKind::Musig2,
+            Choice::P2mrShrincs if p2mr => BrowserTableWalletKind::PostQuantum,
             _ => return Err(invalid("unsupported recovery wallet type")),
         },
+    };
+    if p2mr {
+        // The file's network code must name the Agreement's chain.
+        let code = match mobile {
+            BrowserNetwork::Shrincsnet => roundtable_p2mr::NETWORK_SHRINCSNET,
+            BrowserNetwork::Regtest => roundtable_p2mr::NETWORK_REGTEST,
+            _ => return Err(invalid("unsupported Bitcoin network")),
+        };
+        crate::wallet::p2mr_tracking::decode_recovery_file(wrapped, Some(code))
+            .map_err(|_| invalid("the recovery file belongs to a different Bitcoin network"))?;
+    }
+    // The seat's SHRINCS custody, attached before the restored seat first turns.
+    let p2mr_custody = if p2mr {
+        Some(seeded_custody::p2mr_custody(&custody.bytes)?)
+    } else {
+        None
     };
     Ok(ValidatedArchive {
         context,
         participant: Box::new(move |layout, now| {
-            Participant::restore(layout, archive, seat, seal, account, chain, now)
-                .map_err(core_error)
+            let mut participant =
+                Participant::restore(layout, archive, seat, seal, account, chain, now)
+                    .map_err(core_error)?;
+            if let Some(custody) = p2mr_custody {
+                match participant.enable_p2mr(custody, now) {
+                    Ok(()) | Err(roundtable::table::negotiation::Error::Dependency) => {}
+                    Err(error) => return Err(core_error(error)),
+                }
+            }
+            Ok(participant)
         }),
     })
 }
@@ -194,6 +241,10 @@ pub(super) fn validate_installed(
         {
             frost::decode_recovery(wrapped)?.to_vec()
         }
+    } else if app_files::is_p2mr_recovery(wrapped) {
+        crate::wallet::p2mr_tracking::decode_recovery_file(wrapped, None)
+            .map_err(|_| invalid("saved recovery recipe is inconsistent"))?
+            .agreement
     } else {
         recovery::unwrap(custody, wrapped)
             .map_err(|_| invalid("saved recovery recipe is inconsistent"))?
@@ -206,6 +257,7 @@ pub(super) fn validate_installed(
             match configuration.choice {
                 Choice::P2wshHd => BrowserTableWalletKind::ScriptMultisig,
                 Choice::Musig2Tally => BrowserTableWalletKind::Musig2,
+                Choice::P2mrShrincs => BrowserTableWalletKind::PostQuantum,
                 _ => return Err(invalid("saved restore wallet type is invalid")),
             },
         ),
@@ -259,7 +311,7 @@ pub(super) fn prepare(
         }
         return Ok(());
     }
-    if wrapped.is_empty() || wrapped.len() > MAX_ATTACHMENT_BYTES {
+    if wrapped.is_empty() || wrapped.len() > app_files::bound_for(wrapped) {
         return Err(invalid("recovery archive exceeds its bound"));
     }
     let mut payload = minicbor::Encoder::new(Vec::new());
@@ -369,7 +421,7 @@ pub(super) fn read(home: &Path, custody: &Custody) -> Result<Option<Vec<u8>>, Br
     }
     let archive = decoder.bytes().map_err(core_error)?;
     if archive.is_empty()
-        || archive.len() > MAX_ATTACHMENT_BYTES
+        || archive.len() > app_files::bound_for(archive)
         || decoder.position() != payload.len()
     {
         return Err(invalid("restore recipe archive is invalid"));

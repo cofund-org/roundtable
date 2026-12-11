@@ -8,6 +8,7 @@ impl From<BrowserNetwork> for shared::ReferenceNetwork {
             BrowserNetwork::Regtest => Self::Regtest,
             BrowserNetwork::Signet => Self::Signet,
             BrowserNetwork::Mutinynet => Self::Mutinynet,
+            BrowserNetwork::Shrincsnet => Self::Shrincsnet,
         }
     }
 }
@@ -17,6 +18,7 @@ impl From<shared::ReferenceNetwork> for BrowserNetwork {
             shared::ReferenceNetwork::Regtest => Self::Regtest,
             shared::ReferenceNetwork::Signet => Self::Signet,
             shared::ReferenceNetwork::Mutinynet => Self::Mutinynet,
+            shared::ReferenceNetwork::Shrincsnet => Self::Shrincsnet,
         }
     }
 }

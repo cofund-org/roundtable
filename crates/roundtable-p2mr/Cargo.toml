@@ -1,0 +1,18 @@
+[package]
+name = "roundtable-p2mr"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "The SHRINCS-only P2MR multisig of RoundTable's Post-quantum wallet type: keys, addresses, signatures and records"
+
+[dependencies]
+roundtable-shrincs = { path = "../roundtable-shrincs" }
+bitcoin = { version = "0.32.8", default-features = false, features = ["std"] }
+chacha20poly1305 = { version = "=0.10.1", default-features = false, features = ["alloc"] }
+zeroize = { version = "1" }
+
+[dev-dependencies]
+hex = { version = "0.4" }
+roundtable-chain-fixture = { path = "../../tests/fixtures/chain" }
+bdk_bitcoind_rpc = { version = "=0.22.0" }

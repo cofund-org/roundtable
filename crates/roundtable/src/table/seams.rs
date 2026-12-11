@@ -147,6 +147,20 @@ pub trait ChainView {
     /// mempool, and treating it as "not sent" is how a wallet signs a second
     /// spend of the same coins.
     fn broadcast(&self, transaction: &Transaction) -> BroadcastOutcome;
+
+    /// The live minimum fee rate, in satoshis per 1,000 vbytes: the larger of the minimum
+    /// relay fee and the mempool minimum (Electrum `mempool.get_info`, or
+    /// `blockchain.relayfee`). Post-quantum tables price their worst-case size at it. An
+    /// adapter without a live value reports the default relay minimum, 1 sat/vB.
+    fn minimum_fee_rate_sat_per_kvb(&self) -> u64 {
+        1_000
+    }
+
+    /// The backend's own copy of a transaction it holds, read back after a broadcast so the
+    /// wallet shows the fee rate of what the network actually has. `None` if unknown.
+    fn transaction(&self, _txid: &Txid) -> Option<Transaction> {
+        None
+    }
 }
 
 /// What a broadcast attempt told us.

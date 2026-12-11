@@ -27,6 +27,12 @@ pub enum ThresholdPolicy {
     P2wsh(RangedP2wsh),
     /// An n-of-n MuSig2 key-path wallet.
     Musig2(RangedMusig2),
+    /// A Post-quantum P2MR table: one k-of-n SHRINCS leaf. Its addresses need the table's
+    /// address secret, which selection does not hold, so only the threshold is projected.
+    P2mr {
+        /// Signatures needed to spend.
+        threshold: u8,
+    },
 }
 
 /// Public script and key origins at one wallet address.
@@ -110,6 +116,7 @@ impl ThresholdPolicy {
         let threshold = match self {
             Self::P2wsh(wallet) => wallet.threshold(),
             Self::Musig2(wallet) => wallet.threshold(),
+            Self::P2mr { threshold } => u16::from(*threshold),
         };
         u8::try_from(threshold).expect("wallet policies admit at most twenty seats")
     }
@@ -120,6 +127,7 @@ impl ThresholdPolicy {
         Ok(match self {
             Self::P2wsh(wallet) => wallet.descriptor(chain),
             Self::Musig2(wallet) => wallet.descriptor(chain),
+            Self::P2mr { .. } => return Err(PolicyError::Invalid),
         })
     }
 
@@ -185,6 +193,7 @@ impl ThresholdPolicy {
                     key_path_internal: Some(internal),
                 })
             }
+            Self::P2mr { .. } => Err(PolicyError::Derivation),
         }
     }
 }

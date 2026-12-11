@@ -492,6 +492,7 @@ mod tests {
 
                 wallet,
                 roster: &roster,
+                p2mr: None,
                 context: Some(&to.context),
                 my_slot: Some(to.identity.my_slot),
                 own_account: Some(to.account.cosigner().account_xpub()),

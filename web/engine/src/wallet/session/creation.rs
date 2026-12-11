@@ -74,6 +74,19 @@ fn software_context(
     if draft.kind == BrowserTableWalletKind::Frost {
         seeded_custody::words_from_blob(&input.custody.bytes)?;
     }
+    if draft.kind == BrowserTableWalletKind::PostQuantum {
+        // Post-quantum tables run on Shrincsnet, or on regtest for tests
+        // (`docs/post-quantum-multisig.md` §6.2), from twelve recovery words.
+        if !matches!(
+            input.network,
+            BrowserNetwork::Shrincsnet | BrowserNetwork::Regtest
+        ) {
+            return Err(invalid("Post-quantum tables run on Shrincsnet only"));
+        }
+        seeded_custody::p2mr_custody(&input.custody.bytes)?;
+    } else if input.network == BrowserNetwork::Shrincsnet {
+        return Err(invalid("only Post-quantum tables run on Shrincsnet"));
+    }
     if crate::wallet::os::exists(input.home.join(METADATA_FILE)) {
         let context = read_context(&input.home, &input.custody)?;
         if context.identity.my_slot != 0

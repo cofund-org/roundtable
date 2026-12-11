@@ -94,12 +94,13 @@ fun abbreviateTxid(txid: String): String =
 
 /**
  * Public-network explorer for an exact transaction. Regtest has no public explorer.
- * Mutinynet uses its own site; the other public networks use mempool.space.
+ * Mutinynet and Shrincsnet use their own sites; the other public networks use mempool.space.
  */
 fun explorerTransactionUrl(network: String, txid: String): String? {
     if (txid.isBlank()) return null
     return when (network.trim().lowercase()) {
         "mutinynet" -> "https://mutinynet.com/tx/$txid"
+        "shrincsnet" -> "https://mempool.shrincsnet.com/tx/$txid"
         "signet" -> "https://mempool.space/signet/tx/$txid"
         "testnet", "testnet3", "testnet4" -> "https://mempool.space/testnet/tx/$txid"
         "mainnet", "bitcoin" -> "https://mempool.space/tx/$txid"
@@ -107,9 +108,13 @@ fun explorerTransactionUrl(network: String, txid: String): String? {
     }
 }
 
+/** The page where Shrincsnet gives test coins; "Get test coins" copies the address and opens it. */
+const val SHRINCSNET_FAUCET_URL = "https://faucet.shrincsnet.com"
+
 /** Title on the explorer pill, or null when [explorerTransactionUrl] would hide it. */
 fun explorerTransactionLabel(network: String): String? = when (network.trim().lowercase()) {
     "mutinynet" -> "Open in Mutinynet"
+    "shrincsnet" -> "Open in Shrincsnet"
     "signet", "testnet", "testnet3", "testnet4", "mainnet", "bitcoin" -> "Open in explorer"
     else -> null
 }

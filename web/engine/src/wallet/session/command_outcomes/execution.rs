@@ -523,6 +523,13 @@ fn inspect(
     if let Some(txid) = snapshot.saved.outcome.txid.as_deref() {
         let txid = parse_txid(txid)?;
         let signed = source.state.try_lock().ok().and_then(|mut state| {
+            // A Post-quantum approval signed once its signing is no longer pending.
+            if state.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+                return match state.member.p2mr_signing_pending(&txid) {
+                    Ok(false) => Some(true),
+                    Ok(true) | Err(_) => None,
+                };
+            }
             let evidence = state.evidence.clone();
             match state.member.observe_approval_signature(&evidence, &txid) {
                 Ok(Poll::Ready(signed)) => Some(signed),

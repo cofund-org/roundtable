@@ -1196,7 +1196,7 @@ internal class RoundtableViewModel(
                 engine.acknowledgeProposalClosures(action.highWater)
             }
             is RoundtableAction.LoadProposalOverlaps -> loadProposalOverlaps(action.motionId, action.reset)
-            RoundtableAction.OpenRestore, RoundtableAction.PickRestoreFile, is RoundtableAction.EditRestoreWords, RoundtableAction.SubmitRestore, RoundtableAction.CancelRestore, is RoundtableAction.ClearMatchedRestoreFile, RoundtableAction.RevealRecoveryWords, RoundtableAction.ConfirmRecoveryWords, RoundtableAction.SaveRecoveryFile, RoundtableAction.CopyRecoveryDescriptor, RoundtableAction.OpenFormedWallet, RoundtableAction.ReexportRecoveryKit, RoundtableAction.RevealSettingsSeed, RoundtableAction.ConfirmSettingsSeedReveal, RoundtableAction.CloseSettingsSeed, RoundtableAction.CopyCoinEscapeDescriptor -> Unit
+            RoundtableAction.OpenRestore, RoundtableAction.PickRestoreFile, is RoundtableAction.EditRestoreWords, RoundtableAction.SubmitRestore, RoundtableAction.CancelRestore, is RoundtableAction.ClearMatchedRestoreFile, RoundtableAction.RevealRecoveryWords, RoundtableAction.ConfirmRecoveryWords, RoundtableAction.SaveRecoveryFile, RoundtableAction.CopyRecoveryDescriptor, RoundtableAction.OpenFormedWallet, RoundtableAction.ReexportRecoveryKit, RoundtableAction.RevealSettingsSeed, RoundtableAction.ConfirmSettingsSeedReveal, RoundtableAction.CloseSettingsSeed, RoundtableAction.CopyCoinEscapeDescriptor, is RoundtableAction.ExportWatchOnly -> Unit
             RoundtableAction.BrowseProposals -> {
                 dismissWalletPage()
                 updateWalletUi { it.copy(browseProposals = true, browseDismissedProposals = false) }
@@ -1538,7 +1538,10 @@ internal class RoundtableViewModel(
                         reviewLoading = true, reviewPreview = null)
                     publishOwner(owner)
                     var waits = 0
-                    while (!completed.reviewReady && owner.attached && visibleOwner === owner &&
+                    // A Post-quantum payment has no review step: it is proposed at once, and the
+                    // motion is opened by its txid below.
+                    val noReview = visibleWallet(owner.walletId)?.walletType == RoundtableWalletType.POST_QUANTUM
+                    while (!noReview && !completed.reviewReady && owner.attached && visibleOwner === owner &&
                         owner.navigation == reviewNavigation && waits++ < 10) {
                         delay(250)
                         completed = withContext(Dispatchers.IO) { checkNotNull(owner.engine.preparationOutcome(request.id)) }
@@ -2677,6 +2680,7 @@ internal class RoundtableViewModel(
                 _settingsSeed.value = null
             }
             RoundtableAction.CopyCoinEscapeDescriptor -> copyDescriptor(engine, kit)
+            is RoundtableAction.ExportWatchOnly -> if (action.acknowledgedWarning) exportWatchOnly(engine, targetTableId)
             else -> return false
         }
         return true
@@ -2726,6 +2730,22 @@ internal class RoundtableViewModel(
         val name = wallet?.tableName ?: _recoveryKit.value?.tableName ?: return
         val seat = wallet?.mySeatNumber ?: (selectedEngine().snapshots.value as? RoundtableSnapshot.Wallet)?.mySeatNumber
         startRecoveryExport(engine, targetTableId ?: _recoveryKit.value?.tableId, recoveryArchiveFileName(name, seat, wallet?.walletType ?: _recoveryKit.value?.walletType), null)
+    }
+
+    /** The page asked only after the person acknowledged that the file reveals every address. */
+    private fun exportWatchOnly(engine: RoundtableRepository, targetTableId: String?) {
+        val wallet = engine.snapshots.value as? RoundtableSnapshot.Wallet ?: return
+        if (wallet.walletType != RoundtableWalletType.POST_QUANTUM) return
+        _message.value = null
+        _effects.tryEmit(RoundtableEffect.SaveWatchOnly(targetTableId, watchOnlyFileName(wallet.tableName)))
+    }
+
+    suspend fun writeWatchOnlyToFileDescriptor(fileDescriptor: Int, tableId: String? = null) {
+        shareEngine(tableId).exportWatchOnlyToFileDescriptor(fileDescriptor)
+    }
+
+    fun watchOnlyExportFailed() {
+        _message.value = "The watch-only file could not be saved"
     }
 
     private fun copyDescriptor(engine: RoundtableRepository, kit: RoundtableRecoveryKit?) {

@@ -1,5 +1,6 @@
 // Minimal Chrome DevTools Protocol client for the local regtest flows.
-export async function connect(target) {
+// `onEvent`, if given, receives each protocol event (a message without an id).
+export async function connect(target, onEvent) {
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, { once: true });
@@ -9,6 +10,7 @@ export async function connect(target) {
   const pending = new Map();
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(data);
+    if (message.id === undefined) return void onEvent?.(message);
     const call = pending.get(message.id);
     if (!call) return;
     pending.delete(message.id);

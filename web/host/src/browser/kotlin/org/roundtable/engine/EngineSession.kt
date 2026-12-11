@@ -40,7 +40,7 @@ typealias BrowserTableCommand = org.roundtable.RoundtableSessionCommand
 typealias BrowserTableCommandOutcome = org.roundtable.RoundtableSessionCommandOutcome
 typealias BrowserTableCommandFailure = org.roundtable.RoundtableCommandFailure
 
-enum class BrowserNetwork { REGTEST, SIGNET, MUTINYNET }
+enum class BrowserNetwork { REGTEST, SIGNET, MUTINYNET, SHRINCSNET }
 enum class BrowserTablePageDirection { AFTER, BEFORE }
 
 /** Names one operation and its parent in the engine’s developer log. */

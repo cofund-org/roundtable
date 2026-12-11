@@ -27,6 +27,11 @@ pub(super) const RECIPE_TEMP_PREFIX: &str = "restore-recipe-";
 pub(super) const SCRIPT_WALLET_STORE: &str = "wallet-v3.sqlite3";
 pub(super) const MUSIG2_WALLET_STORE: &str = "wallet-v3-musig2.sqlite3";
 pub(super) const FROST_WALLET_STORE: &str = "wallet-v3-frost.sqlite3";
+/// The Post-quantum wallet's own database, written by hand (`wallet::p2mr_tracking`).
+pub(super) const P2MR_WALLET_STORE: &str = crate::wallet::p2mr_tracking::WALLET_STORE;
+/// The coordinator's per-table P2MR database beside the member store
+/// (`roundtable::table::p2mr_state`): reservations, signatures, device records, checkpoints.
+pub(super) const P2MR_MEMBER_STORE: &str = "member-v3-p2mr.sqlite3";
 
 /// A folder lists at most this many entries.
 const MAX_ENTRIES: usize = 256;
@@ -179,12 +184,18 @@ fn temporary(name: &str, prefix: &str) -> bool {
 }
 
 fn wallet_store(name: &str) -> bool {
-    [SCRIPT_WALLET_STORE, MUSIG2_WALLET_STORE, FROST_WALLET_STORE]
-        .iter()
-        .any(|db| {
-            name == *db
-                || ["-wal", "-shm", "-journal"]
-                    .iter()
-                    .any(|s| name == format!("{db}{s}"))
-        })
+    [
+        SCRIPT_WALLET_STORE,
+        MUSIG2_WALLET_STORE,
+        FROST_WALLET_STORE,
+        P2MR_WALLET_STORE,
+        P2MR_MEMBER_STORE,
+    ]
+    .iter()
+    .any(|db| {
+        name == *db
+            || ["-wal", "-shm", "-journal"]
+                .iter()
+                .any(|s| name == format!("{db}{s}"))
+    })
 }

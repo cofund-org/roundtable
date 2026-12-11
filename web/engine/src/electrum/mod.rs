@@ -377,9 +377,12 @@ impl Connection {
             return Err(Error::Version);
         }
         if self.version != Some(Protocol::Modern)
-            && commands
-                .iter()
-                .any(|c| matches!(c, Command::EstimateFee { mode: Some(_), .. }))
+            && commands.iter().any(|c| {
+                matches!(
+                    c,
+                    Command::EstimateFee { mode: Some(_), .. } | Command::MempoolInfo
+                )
+            })
         {
             return Err(Error::Version);
         }

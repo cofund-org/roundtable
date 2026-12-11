@@ -91,6 +91,9 @@ internal interface V3RoundtableSession : AutoCloseable {
     suspend fun exportRecovery(fileDescriptor: Int, now: ULong) {
         error("Recovery export is unavailable")
     }
+    suspend fun exportWatchOnly(fileDescriptor: Int, now: ULong) {
+        error("Watch-only export is unavailable")
+    }
     suspend fun matchRecovery(fileDescriptor: Int, now: ULong): String = error("Recovery matching unavailable")
     suspend fun verifyRecovery(fileDescriptor: Int, now: ULong): RoundtableSessionSnapshot
     suspend fun softwareCustodyWords(): List<String> {

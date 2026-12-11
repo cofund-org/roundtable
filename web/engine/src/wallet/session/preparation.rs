@@ -386,7 +386,7 @@ impl Source {
                         let detail = state.proposal_detail_native(&review.txid(), now)?;
                         let completed = Completed {
                             review: Arc::new(BrowserTableReview {
-                                review,
+                                review: Reviewed::Payment(review),
                                 facts,
                                 detail,
                             }),

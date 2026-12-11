@@ -1339,6 +1339,7 @@ dependencies = [
  "nix",
  "nostr",
  "roundtable-core",
+ "roundtable-p2mr",
  "rusqlite",
  "rustix",
  "rustls",
@@ -1369,6 +1370,7 @@ dependencies = [
  "musig2",
  "nostr",
  "rand_core 0.6.4",
+ "roundtable-p2mr",
  "serde",
  "serde_json",
  "thiserror",
@@ -1396,6 +1398,7 @@ dependencies = [
  "rand_core 0.6.4",
  "roundtable",
  "roundtable-core",
+ "roundtable-p2mr",
  "rsqlite-vfs",
  "rusqlite",
  "serde",
@@ -1405,6 +1408,23 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "zeroize",
+]
+
+[[package]]
+name = "roundtable-p2mr"
+version = "0.1.0"
+dependencies = [
+ "bitcoin",
+ "chacha20poly1305",
+ "roundtable-shrincs",
+ "zeroize",
+]
+
+[[package]]
+name = "roundtable-shrincs"
+version = "0.1.0"
+dependencies = [
+ "bitcoin_hashes 0.14.101",
 ]
 
 [[package]]

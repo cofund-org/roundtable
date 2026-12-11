@@ -36,6 +36,7 @@ private fun BrowserNetwork.reference() = when (this) {
     BrowserNetwork.REGTEST -> RoundtableInvitationNetwork.REGTEST
     BrowserNetwork.SIGNET -> RoundtableInvitationNetwork.SIGNET
     BrowserNetwork.MUTINYNET -> RoundtableInvitationNetwork.MUTINYNET
+    BrowserNetwork.SHRINCSNET -> RoundtableInvitationNetwork.SHRINCSNET
 }
 
 private fun invitationResult(body: RoundtableEnvelopeResponseBody): RoundtableInvitationResult =

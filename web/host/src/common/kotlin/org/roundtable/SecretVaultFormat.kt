@@ -11,6 +11,8 @@ internal const val ROUNDTABLE_SECRET_VAULT_TAG_BYTES = 16
 internal enum class RoundtableBitcoinNetwork(val wireName: String) {
     Signet("signet"),
     Mutinynet("mutinynet"),
+    /** Shrincsnet's custom Signet, for Post-quantum tables only (design §6.2). */
+    Shrincsnet("shrincsnet"),
     Regtest("regtest"),
 }
 

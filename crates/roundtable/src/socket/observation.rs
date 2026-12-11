@@ -626,6 +626,28 @@ fn payload_facts(payload: &crate::envelope::payload::Payload) -> ProtocolObserva
             facts.declines = Some(declines.len());
             Some(unsigned_txid)
         }
+        Payload::P2mrSignatures {
+            unsigned_txid,
+            fragment,
+            ..
+        } => {
+            facts.payload = Some("p2mr_signatures");
+            if let Ok(fragment) = crate::table::p2mr_wire::Fragment::decode(fragment) {
+                facts.author_seat = Some(fragment.seat + 1);
+                facts.fragment_index = Some(fragment.index + 1);
+            }
+            Some(unsigned_txid)
+        }
+        Payload::P2mrDeviceRecord { record, .. } => {
+            facts.payload = Some("p2mr_device_record");
+            // The record's seat, after its version and setup id.
+            facts.author_seat = record.get(33).map(|seat| seat + 1);
+            None
+        }
+        Payload::P2mrCheckpoint { .. } => {
+            facts.payload = Some("p2mr_checkpoint");
+            None
+        }
     };
     facts.txid = txid.map(ToString::to_string);
     facts
@@ -952,6 +974,26 @@ fn contents(logical_id: &[u8; 32], payload: &crate::envelope::payload::Payload) 
             "txid": unsigned_txid.to_string(),
             "origin_stamp": origin_stamp.as_deref().map(hex),
             "declines": declines.iter().map(|decline| hex(decline)).collect::<Vec<_>>(),
+        }),
+        Payload::P2mrSignatures {
+            wallet_id,
+            unsigned_txid,
+            fragment,
+        } => serde_json::json!({
+            "message": "p2mr_signatures",
+            "wallet_id": hex(wallet_id),
+            "txid": unsigned_txid.to_string(),
+            "fragment": hex(fragment),
+        }),
+        Payload::P2mrDeviceRecord { wallet_id, record } => serde_json::json!({
+            "message": "p2mr_device_record",
+            "wallet_id": hex(wallet_id),
+            "record": hex(record),
+        }),
+        Payload::P2mrCheckpoint { wallet_id, sealed } => serde_json::json!({
+            "message": "p2mr_checkpoint",
+            "wallet_id": hex(wallet_id),
+            "sealed": hex(sealed),
         }),
         Payload::FixedSigning {
             wallet_id,

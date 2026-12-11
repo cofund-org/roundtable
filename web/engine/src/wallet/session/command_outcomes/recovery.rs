@@ -313,13 +313,17 @@ fn inspect(
             }
             Err(_) => return Err(stopped()),
         };
-        let Some(state) = wait else {
+        let Some(mut state) = wait else {
             continue;
         };
         // No command-journal guard is held while consulting the original Member.
 
         source.current()?;
-        let result = reconcile(&state, &mut snapshot.saved);
+        let result = if state.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            reconcile_p2mr(&mut state, &mut snapshot.saved)
+        } else {
+            reconcile(&state, &mut snapshot.saved)
+        };
         drop(state);
         source.current()?;
         match result {
@@ -346,6 +350,45 @@ fn complete(saved: &mut SavedCommand) {
     saved.outcome.status = AppCommandStatus::Completed;
     saved.outcome.invocation = AppCommandInvocation::Completed;
     saved.outcome.refresh_pending = true;
+}
+/// A Post-quantum table's approval or decline that may have started: the coordinator's own
+/// P2MR database says whether the consent or the decline was saved. Preparations are
+/// proposals already listed among the motions; nothing else is reconciled here.
+fn reconcile_p2mr(
+    state: &mut SessionState,
+    saved: &mut SavedCommand,
+) -> Result<bool, BrowserError> {
+    let (Some(txid), AppCommandInvocation::MayHaveStarted) =
+        (saved.outcome.txid.as_deref(), saved.outcome.invocation)
+    else {
+        return Ok(false);
+    };
+    let txid = parse_txid(txid)?;
+    let Some(decision) = state.p2mr_decision(&txid)? else {
+        return Ok(false);
+    };
+    match &saved.command {
+        Some(AppCommand::Approve { .. }) if decision.approved => {
+            complete(saved);
+            saved.outcome.signed = (!decision.signing).then_some(true);
+            Ok(true)
+        }
+        Some(AppCommand::Approve { .. }) if decision.open => {
+            saved.outcome.status = AppCommandStatus::ApprovalNotSaved;
+            saved.outcome.refresh_pending = false;
+            Ok(true)
+        }
+        Some(AppCommand::Decline) if decision.declined => {
+            complete(saved);
+            Ok(true)
+        }
+        Some(AppCommand::Decline) if decision.open && !decision.approved => {
+            saved.outcome.status = AppCommandStatus::DeclineNotSaved;
+            saved.outcome.refresh_pending = false;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
 }
 fn reconcile(state: &SessionState, saved: &mut SavedCommand) -> Result<bool, BrowserError> {
     if let Some(txid) = saved.outcome.txid.as_deref() {

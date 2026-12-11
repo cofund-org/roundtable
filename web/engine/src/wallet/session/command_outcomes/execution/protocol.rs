@@ -129,7 +129,12 @@ impl Source {
                             let evidence = state.evidence.clone();
                             state
                                 .member
-                                .decline_motion(&evidence, &review.review, operation, self.now)
+                                .decline_motion(
+                                    &evidence,
+                                    review.review.payment()?,
+                                    operation,
+                                    self.now,
+                                )
                                 .map_err(|error| {
                                     BrowserError::protocol(&format!(
                                         "decline.{}",
@@ -221,7 +226,18 @@ enum Task {
     Project(native_task::Task<Result<Receipt, BrowserError>>, Receipt),
 }
 type Flow = shared::Sequence<Work, Task, Receipt, BrowserError>;
+/// A Post-quantum proposal's approval or decline: the coordinator's own P2MR path
+/// (`crate::wallet::session::p2mr_wallet`), on a review that names the proposal and holds
+/// no BDK review. The BDK flow does not run.
+enum P2mr {
+    /// A BDK review: the BDK flow runs.
+    No,
+    /// Not started yet.
+    Ready(Txid),
+    Running(native_task::Task<Result<Receipt, BrowserError>>),
+}
 pub(super) struct Job {
+    p2mr: P2mr,
     stop: StopOnDrop,
     flow: Flow,
     source: Arc<Source>,
@@ -281,7 +297,17 @@ impl Job {
             now,
         });
         let flow = Flow::new(active.ready.saved_owner(), active.ready.work_bound(), work);
+        let p2mr = match active
+            .ready
+            .review
+            .as_ref()
+            .and_then(|review| review.review.post_quantum())
+        {
+            Some(txid) => P2mr::Ready(txid),
+            None => P2mr::No,
+        };
         Self {
+            p2mr,
             stop,
             flow,
             source,
@@ -303,22 +329,117 @@ impl Job {
                 .and_then(signing::Completion::saved);
         }
     }
+    /// A Post-quantum proposal's approval or decline: `None` for a BDK review.
+    fn poll_p2mr(
+        &mut self,
+        session: &BrowserTableSession,
+    ) -> Option<Poll<Result<Receipt, BrowserError>>> {
+        let txid = match &mut self.p2mr {
+            P2mr::No => return None,
+            P2mr::Running(task) => {
+                return Some(match task.poll() {
+                    Poll::Pending => Poll::Pending,
+                    Poll::Ready(result) => Poll::Ready(result.and_then(|result| result)),
+                })
+            }
+            P2mr::Ready(txid) => *txid,
+        };
+        if let Err(error) = self.active.ready.current(session) {
+            return Some(Poll::Ready(Err(error)));
+        }
+        // Admission opened the journal: service its readiness before the worker marks the
+        // command invoked, as the BDK mutation does.
+        match try_guard(&self.source.commands) {
+            Ok(Some(mut holder)) => match holder
+                .advance(&self.source.state)
+                .and_then(|_| holder.ready().map(|_| ()))
+            {
+                Ok(()) => {}
+                Err(BrowserError::Execution {
+                    status: crate::wallet::BrowserExecutionStatus::Deferred,
+                    ..
+                }) => return Some(Poll::Pending),
+                Err(error) => return Some(Poll::Ready(Err(error))),
+            },
+            Ok(None) => return Some(Poll::Pending),
+            Err(error) => return Some(Poll::Ready(Err(error))),
+        }
+        let context = crate::wallet::session::relay_delivery::Context::capture(session);
+        let source = self.source.clone();
+        let command = self.active.ready.command.clone();
+        let task = native_task::Task::spawn("p2mr-proposal-command", move || {
+            source.current()?;
+            match command {
+                AppCommand::Approve {
+                    endpoint,
+                    acknowledgement,
+                } => {
+                    crate::wallet::validate_electrum_endpoint(&endpoint)?;
+                    let released = context.p2mr_approve(
+                        &endpoint,
+                        txid,
+                        acknowledgement.as_deref(),
+                        source.recorded,
+                        &source.token,
+                        source.deadline,
+                        source.now,
+                    )?;
+                    Ok(Receipt {
+                        txid,
+                        deliver: false,
+                        approval: true,
+                        // The signing exchange continues in the background turns.
+                        refresh_pending: !released,
+                    })
+                }
+                AppCommand::Decline => {
+                    context.p2mr_decline(txid, source.recorded, &source.token, source.now)?;
+                    Ok(Receipt {
+                        txid,
+                        deliver: false,
+                        approval: false,
+                        refresh_pending: true,
+                    })
+                }
+                _ => Err(invalid(
+                    "this command does not apply to a Post-quantum proposal",
+                )),
+            }
+        });
+        match task {
+            Ok(task) => {
+                self.p2mr = P2mr::Running(task);
+                Some(Poll::Pending)
+            }
+            Err(BrowserError::Execution {
+                status: crate::wallet::BrowserExecutionStatus::Limited,
+                ..
+            }) => Some(Poll::Pending),
+            Err(error) => Some(Poll::Ready(Err(error))),
+        }
+    }
     pub(super) fn poll(
         &mut self,
         session: &BrowserTableSession,
     ) -> Poll<Result<Receipt, BrowserError>> {
-        self.collect_approval_receipt();
-        let result = self.flow.poll(&mut Adapter {
-            session,
-            active: &self.active,
-            source: &self.source,
-            stop: &self.stop.0,
-            completed: &mut self.completed,
+        let result = match self.poll_p2mr(session) {
+            Some(result) => result,
+            None => {
+                self.collect_approval_receipt();
+                let result = self.flow.poll(&mut Adapter {
+                    session,
+                    active: &self.active,
+                    source: &self.source,
+                    stop: &self.stop.0,
+                    completed: &mut self.completed,
 
-            approval_receipt: &mut self.approval_receipt,
-        });
+                    approval_receipt: &mut self.approval_receipt,
+                });
 
-        self.collect_approval_receipt();
+                self.collect_approval_receipt();
+                result
+            }
+        };
         match result {
             Poll::Pending => Poll::Pending,
             Poll::Ready(result) => {

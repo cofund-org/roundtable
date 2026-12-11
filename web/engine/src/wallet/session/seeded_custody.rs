@@ -57,6 +57,19 @@ pub(super) fn encode_software(
     Ok(blob)
 }
 
+/// A Post-quantum seat's SHRINCS custody: the account key `m/360'/1'/0'` of the table's
+/// recovery words (`docs/p2mr-multisig-spec.md` §1.1). Only the twelve-word software record.
+pub(super) fn p2mr_custody(
+    bytes: &[u8; CUSTODY_BYTES],
+) -> Result<crate::wallet::signers::p2mr::P2mrSeedCustody, BrowserError> {
+    let seed = account_master_seed(bytes)?;
+    let seed: &[u8; 64] = seed
+        .as_slice()
+        .try_into()
+        .map_err(|_| invalid("the recovery words give no 64-byte seed"))?;
+    Ok(crate::wallet::signers::p2mr::P2mrSeedCustody::from_bip39_seed(seed))
+}
+
 /// FROST only accepts the existing twelve-word software record. Its DKG host
 /// key has its own derivation domain and never depends on a threshold share.
 

@@ -121,3 +121,167 @@ pub mod formation {
         ) -> Result<[u8; 64], Refused>;
     }
 }
+
+pub mod p2mr {
+    //! A Post-quantum seat's SHRINCS key custody (`docs/p2mr-multisig-spec.md` §1).
+    //!
+    //! The table's recovery words stay with the wallet, which derives the seat's keys from
+    //! them. The coordinator draws and stores the device id, asks for the public keys and the
+    //! static key's tree cache, and keeps the cache with the seat's formation state so signing
+    //! need not regenerate the tree.
+    use super::Refused;
+
+    /// A seat's public P2MR keys for one device id, and the static key's tree cache.
+    pub struct P2mrKeys {
+        /// `0x01 ‖ SHRINCS public key` of the static key for the device id.
+        pub static_key: [u8; 49],
+        /// `0x01 ‖ SHRINCS public key` of the provably stateless identity key.
+        pub identity_key: [u8; 49],
+        /// The static key's tree cache: public hashes, bound to the key's root.
+        pub cache: Vec<u8>,
+    }
+
+    /// The wallet holding one seat's table recovery words.
+    pub trait P2mrCustody: Send + Sync {
+        /// The identity key and the static key for `device` at the setup `setup`. Generating a
+        /// static key costs seconds.
+        fn keys(&self, setup: [u8; 32], device: [u8; 20]) -> Result<P2mrKeys, Refused>;
+        /// Sign a P2MR signature hash with the static key of `device`, rebuilt from its stored
+        /// tree `cache`, on `path`. The result carries its hash type and verifies against the
+        /// key; the caller checks it again before release. A stateful `path` is used only after
+        /// the coordinator reserved the position in every state record.
+        fn sign(
+            &self,
+            setup: [u8; 32],
+            device: [u8; 20],
+            cache: &[u8],
+            sighash: &[u8; 32],
+            path: roundtable_p2mr::SigningPath,
+        ) -> Result<Vec<u8>, Refused>;
+        /// Sign a P2MR signature hash statelessly with `static_key`, the static key of
+        /// `device`, rebuilt from the recovery words and the public key alone: no tree and no
+        /// cache. This is how a restored seat signs for coins at a device id it may have used
+        /// on another installation, which it must never use statefully again. Refused if
+        /// `static_key` is not this seat's key for `device`.
+        fn sign_stateless(
+            &self,
+            setup: [u8; 32],
+            device: [u8; 20],
+            static_key: &[u8; 49],
+            sighash: &[u8; 32],
+        ) -> Result<Vec<u8>, Refused>;
+        /// Encrypt a state checkpoint of `device` for the relays, under keys from the
+        /// recovery words (`docs/p2mr-multisig-spec.md` §5). `nonce` is fresh randomness.
+        fn seal_checkpoint(
+            &self,
+            setup: [u8; 32],
+            seat: u8,
+            device: [u8; 20],
+            checkpoint: &roundtable_p2mr::Checkpoint,
+            nonce: [u8; 12],
+        ) -> Result<Vec<u8>, Refused>;
+        /// Authenticate and decrypt a sealed state checkpoint of `device`.
+        fn open_checkpoint(
+            &self,
+            setup: [u8; 32],
+            seat: u8,
+            device: [u8; 20],
+            sealed: &[u8],
+        ) -> Result<roundtable_p2mr::Checkpoint, Refused>;
+        /// Sign a device record of this seat statelessly with the identity key of the setup
+        /// `setup` (`docs/p2mr-multisig-spec.md` §3). Returns the record's wire form: its body
+        /// followed by the signature.
+        fn sign_device_record(
+            &self,
+            setup: [u8; 32],
+            record: &roundtable_p2mr::DeviceRecord,
+        ) -> Result<Vec<u8>, Refused>;
+    }
+
+    /// Software custody of the account key `m/360'/1'/0'` of the table's recovery words.
+    impl P2mrCustody for roundtable_p2mr::AccountKey {
+        fn keys(&self, setup: [u8; 32], device: [u8; 20]) -> Result<P2mrKeys, Refused> {
+            let static_key = self.static_key(&setup, &roundtable_p2mr::DeviceId(device));
+            Ok(P2mrKeys {
+                static_key: *static_key.key().as_bytes(),
+                identity_key: *self.identity_key(&setup).key().as_bytes(),
+                cache: static_key.cache_bytes(),
+            })
+        }
+
+        fn sign(
+            &self,
+            setup: [u8; 32],
+            device: [u8; 20],
+            cache: &[u8],
+            sighash: &[u8; 32],
+            path: roundtable_p2mr::SigningPath,
+        ) -> Result<Vec<u8>, Refused> {
+            let key = roundtable_p2mr::StaticKey::with_stored_cache(
+                self,
+                &setup,
+                &roundtable_p2mr::DeviceId(device),
+                cache,
+            )
+            .map_err(|_| Refused)?;
+            roundtable_p2mr::signing::sign(&key, sighash, path).map_err(|_| Refused)
+        }
+
+        fn sign_stateless(
+            &self,
+            setup: [u8; 32],
+            device: [u8; 20],
+            static_key: &[u8; 49],
+            sighash: &[u8; 32],
+        ) -> Result<Vec<u8>, Refused> {
+            let public = roundtable_p2mr::P2mrKey::from_slice(static_key).map_err(|_| Refused)?;
+            let key = roundtable_p2mr::StaticKey::stateless_only(
+                self,
+                &setup,
+                &roundtable_p2mr::DeviceId(device),
+                &public,
+            )
+            .map_err(|_| Refused)?;
+            roundtable_p2mr::signing::sign(&key, sighash, roundtable_p2mr::SigningPath::Stateless)
+                .map_err(|_| Refused)
+        }
+
+        fn seal_checkpoint(
+            &self,
+            setup: [u8; 32],
+            seat: u8,
+            device: [u8; 20],
+            checkpoint: &roundtable_p2mr::Checkpoint,
+            nonce: [u8; 12],
+        ) -> Result<Vec<u8>, Refused> {
+            checkpoint
+                .seal(self, &setup, seat, &roundtable_p2mr::DeviceId(device), nonce)
+                .map_err(|_| Refused)
+        }
+
+        fn open_checkpoint(
+            &self,
+            setup: [u8; 32],
+            seat: u8,
+            device: [u8; 20],
+            sealed: &[u8],
+        ) -> Result<roundtable_p2mr::Checkpoint, Refused> {
+            roundtable_p2mr::Checkpoint::open(
+                sealed,
+                self,
+                &setup,
+                seat,
+                &roundtable_p2mr::DeviceId(device),
+            )
+            .map_err(|_| Refused)
+        }
+
+        fn sign_device_record(
+            &self,
+            setup: [u8; 32],
+            record: &roundtable_p2mr::DeviceRecord,
+        ) -> Result<Vec<u8>, Refused> {
+            record.sign(&self.identity_key(&setup)).map_err(|_| Refused)
+        }
+    }
+}

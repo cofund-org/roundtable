@@ -124,6 +124,7 @@ internal fun formationProtocolLabel(type: RoundtableWalletType): String = when (
     RoundtableWalletType.MUSIG2 -> "Taproot · MuSig2"
     RoundtableWalletType.SCRIPT_MULTISIG -> "Script multisig · P2WSH"
     RoundtableWalletType.FROST -> "Taproot · FROST"
+    RoundtableWalletType.POST_QUANTUM -> "Post-quantum · P2MR · SHRINCS"
 }
 
 /** Counts alone never authorize consent or establish completion. Those are native decisions. */

@@ -29,9 +29,17 @@ impl Clock for At {
 pub(crate) struct Bus {
     events: BTreeMap<String, serde_json::Value>,
 }
+impl Bus {
+    /// Every event the relay holds.
+    #[cfg(test)]
+    pub(crate) fn events(&self) -> Vec<serde_json::Value> {
+        self.events.values().cloned().collect()
+    }
+}
 struct Link {
     bus: Arc<Mutex<Bus>>,
-    subscriptions: BTreeMap<String, serde_json::Value>,
+    /// Each open request's filters: an event matches a request that any of them matches.
+    subscriptions: BTreeMap<String, Vec<serde_json::Value>>,
     sent: BTreeSet<(String, String)>,
     initialized: BTreeSet<String>,
     incoming: VecDeque<Vec<u8>>,
@@ -52,12 +60,18 @@ impl RelayLink for Link {
                 let sub = v[1].as_str().unwrap().to_owned();
                 self.sent.retain(|(held, _)| *held != sub);
                 self.initialized.remove(&sub);
-                self.subscriptions.insert(sub.clone(), v[2].clone());
+                let filters = v.as_array().unwrap()[2..].to_vec();
+                // Each filter's limit bounds its own initial page (NIP-01).
+                let more = {
+                    let bus = self.bus.lock().unwrap();
+                    filters.iter().any(|f| {
+                        f["limit"].as_u64().is_some_and(|limit| {
+                            bus.events.values().filter(|e| matches(f, e)).count() > limit as usize
+                        })
+                    })
+                };
+                self.subscriptions.insert(sub.clone(), filters);
                 self.emit();
-                let total = self.sent.iter().filter(|(held, _)| *held == sub).count();
-                let more = v[2]["limit"]
-                    .as_u64()
-                    .is_some_and(|limit| total > limit as usize);
                 self.incoming.push_back(
                     serde_json::to_vec(&serde_json::json!([
                         "EOSE",
@@ -85,48 +99,70 @@ impl RelayLink for Link {
             .map_or(LinkStep::Quiet, LinkStep::Message))
     }
 }
+/// Whether one NIP-01 filter matches an event.
+fn matches(f: &serde_json::Value, event: &serde_json::Value) -> bool {
+    f["authors"]
+        .as_array()
+        .is_none_or(|a| a.contains(&event["pubkey"]))
+        && f["kinds"]
+            .as_array()
+            .is_none_or(|k| k.contains(&event["kind"]))
+        && f["ids"]
+            .as_array()
+            .is_none_or(|ids| ids.contains(&event["id"]))
+        && f["since"]
+            .as_u64()
+            .is_none_or(|since| event["created_at"].as_u64().unwrap() >= since)
+        && f["until"]
+            .as_u64()
+            .is_none_or(|until| event["created_at"].as_u64().unwrap() <= until)
+        && f["#c"].as_array().is_none_or(|slots| {
+            event["tags"]
+                .as_array()
+                .is_some_and(|tags| tags.iter().any(|t| t[0] == "c" && slots.contains(&t[1])))
+        })
+}
 impl Link {
     fn emit(&mut self) {
         let bus = self.bus.lock().unwrap();
-        for (sub, f) in &self.subscriptions {
-            let mut events = bus
-                .events
-                .iter()
-                .filter(|(id, event)| {
-                    !self.sent.contains(&(sub.clone(), (*id).clone()))
-                        && f["authors"]
-                            .as_array()
-                            .is_none_or(|a| a.contains(&event["pubkey"]))
-                        && f["kinds"]
-                            .as_array()
-                            .is_none_or(|k| k.contains(&event["kind"]))
-                        && f["ids"]
-                            .as_array()
-                            .is_none_or(|ids| ids.contains(&event["id"]))
-                        && f["since"]
-                            .as_u64()
-                            .is_none_or(|since| event["created_at"].as_u64().unwrap() >= since)
-                        && f["until"]
-                            .as_u64()
-                            .is_none_or(|until| event["created_at"].as_u64().unwrap() <= until)
-                })
-                .collect::<Vec<_>>();
+        for (sub, filters) in &self.subscriptions {
+            let initial = self.initialized.insert(sub.clone());
+            let mut selected = BTreeMap::new();
+            for f in filters {
+                let mut events = bus
+                    .events
+                    .iter()
+                    .filter(|(id, event)| {
+                        !self.sent.contains(&(sub.clone(), (*id).clone())) && matches(f, event)
+                    })
+                    .collect::<Vec<_>>();
+                events.sort_by(|(aid, a), (bid, b)| {
+                    b["created_at"]
+                        .as_u64()
+                        .cmp(&a["created_at"].as_u64())
+                        .then_with(|| aid.cmp(bid))
+                });
+                // A limit applies to the initial descending historical page.
+                if initial {
+                    if let Some(limit) = f["limit"].as_u64() {
+                        events.truncate(limit as usize);
+                    }
+                }
+                selected.extend(events.into_iter().map(|(id, e)| (id.clone(), e.clone())));
+            }
+            // Older unselected history cannot leak out as live events on the next step.
+            for (id, event) in &bus.events {
+                if filters.iter().any(|f| matches(f, event)) {
+                    self.sent.insert((sub.clone(), id.clone()));
+                }
+            }
+            let mut events = selected.into_iter().collect::<Vec<_>>();
             events.sort_by(|(aid, a), (bid, b)| {
                 b["created_at"]
                     .as_u64()
                     .cmp(&a["created_at"].as_u64())
                     .then_with(|| aid.cmp(bid))
             });
-            // A limit applies to the initial descending historical page. Older
-            // unselected history cannot leak out as live events on the next step.
-            for (id, _) in &events {
-                self.sent.insert((sub.clone(), (*id).clone()));
-            }
-            if self.initialized.insert(sub.clone()) {
-                if let Some(limit) = f["limit"].as_u64() {
-                    events.truncate(limit as usize);
-                }
-            }
             for (_, event) in events {
                 self.incoming.push_back(
                     serde_json::to_vec(&serde_json::json!(["EVENT", sub, event])).unwrap(),
@@ -280,7 +316,7 @@ impl TestFormation {
         seats: Vec<(SecretKey, AccountKey)>,
         choice: Choice,
     ) -> Self {
-        Self::with_optional_frost_hosts(threshold, seats, choice, None, 1_802_000_000)
+        Self::with_optional_frost_hosts(threshold, seats, choice, None, None, 1_802_000_000)
     }
     /// Form a P2WSH table on a caller-controlled test clock.
     pub fn script_with_identities_at(
@@ -288,7 +324,7 @@ impl TestFormation {
         seats: Vec<(SecretKey, AccountKey)>,
         at: u64,
     ) -> Self {
-        Self::with_optional_frost_hosts(threshold, seats, Choice::P2wshHd, None, at)
+        Self::with_optional_frost_hosts(threshold, seats, Choice::P2wshHd, None, None, at)
     }
     /// Negotiate FROST with synthetic per-seat host keys over the same offline bus.
     /// The caller approves the candidate and verifies recovery separately.
@@ -309,6 +345,26 @@ impl TestFormation {
             seats,
             Choice::FrostTally,
             Some(hosts),
+            None,
+            1_802_000_000,
+        )
+    }
+    /// Negotiate a Post-quantum table on regtest, each seat's keys held by its `custody`.
+    pub fn with_p2mr(threshold: u8, custody: Vec<FixedP2mr>) -> Self {
+        let seats = (0..custody.len() as u8)
+            .map(|i| {
+                (
+                    if i == 0 { key(43) } else { key(60 + (i - 1)) },
+                    seat_account(i),
+                )
+            })
+            .collect();
+        Self::with_optional_frost_hosts(
+            threshold,
+            seats,
+            Choice::P2mrShrincs,
+            None,
+            Some(custody),
             1_802_000_000,
         )
     }
@@ -317,6 +373,7 @@ impl TestFormation {
         seats: Vec<(SecretKey, AccountKey)>,
         choice: Choice,
         frost_hosts: Option<Vec<SecretKey>>,
+        p2mr: Option<Vec<FixedP2mr>>,
         start: u64,
     ) -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -340,6 +397,10 @@ impl TestFormation {
         if let Some(hosts) = &frost_hosts {
             assert_eq!(hosts.len(), peers.len() + 1);
             founder.enable_frost(hosts[0], start).unwrap();
+        }
+        if let Some(custody) = &p2mr {
+            assert_eq!(custody.len(), peers.len() + 1);
+            founder.enable_p2mr(custody[0].clone(), start).unwrap();
         }
         founder.runtime = runtime(bus.clone(), now.clone());
         let invitations = (1..=peers.len() as u8)
@@ -370,6 +431,9 @@ impl TestFormation {
                 .unwrap();
                 if let Some(hosts) = &frost_hosts {
                     joiner.enable_frost(hosts[i + 1], start).unwrap();
+                }
+                if let Some(custody) = &p2mr {
+                    joiner.enable_p2mr(custody[i + 1].clone(), start).unwrap();
                 }
                 joiner.runtime = runtime(bus.clone(), now.clone());
                 Member::negotiate(
@@ -462,6 +526,237 @@ impl TestFormation {
 /// spend and a distinct software account for each seat.
 pub fn software_formation(threshold: u8, members: u8) -> TestFormation {
     TestFormation::new(threshold, (0..members).map(seat_account).collect())
+}
+
+/// Test custody of a Post-quantum seat: real keys, generated once per test run for one fixed
+/// setup and device id, and given out for any setup and device. Real keys cost seconds each.
+///
+/// The first device id it is asked for gets the seat's first key; a second, different device
+/// id (a new device id after a rollback, say) gets the seat's second key, generated on first
+/// use and shared by every test. Each clone starts with no device ids seen.
+pub struct FixedP2mr {
+    /// The static key.
+    pub static_key: [u8; 49],
+    /// The identity key.
+    pub identity_key: [u8; 49],
+    cache: Arc<Vec<u8>>,
+    /// The account key the keys came from.
+    account: [u8; 32],
+    /// The setup and device id the keys were generated for.
+    generated: ([u8; 32], [u8; 20]),
+    /// Which fixture seat this is.
+    seat: usize,
+    /// Device ids asked for so far, in order: the first has the first key, the second the
+    /// second key.
+    seen: Arc<Mutex<Vec<[u8; 20]>>>,
+}
+impl Clone for FixedP2mr {
+    fn clone(&self) -> Self {
+        Self {
+            static_key: self.static_key,
+            identity_key: self.identity_key,
+            cache: self.cache.clone(),
+            account: self.account,
+            generated: self.generated,
+            seat: self.seat,
+            seen: Arc::default(),
+        }
+    }
+}
+impl FixedP2mr {
+    fn account(&self) -> roundtable_p2mr::AccountKey {
+        roundtable_p2mr::AccountKey::from_bytes(self.account)
+    }
+    /// The static key's tree cache.
+    pub fn cache_bytes(&self) -> Vec<u8> {
+        self.cache.as_ref().clone()
+    }
+    /// The generation device id of the key `device` maps to, recording `device` if new.
+    fn generation(
+        &self,
+        device: [u8; 20],
+        record: bool,
+    ) -> Result<[u8; 20], crate::wallet_signer::Refused> {
+        let mut seen = self.seen.lock().unwrap();
+        let index = match seen.iter().position(|d| *d == device) {
+            Some(index) => index,
+            None if record => {
+                seen.push(device);
+                seen.len() - 1
+            }
+            None => 0,
+        };
+        match index {
+            0 => Ok(self.generated.1),
+            1 | 2 => Ok(later_device(self.seat, index)),
+            _ => Err(crate::wallet_signer::Refused),
+        }
+    }
+    /// This seat's custody on a fresh installation restored from the same words, after the
+    /// seat used `devices` (in order, the formation's first): those map to their keys, and
+    /// the next device id asked for gets the next key.
+    pub fn restored(&self, devices: &[[u8; 20]]) -> Self {
+        let restored = self.clone();
+        restored.seen.lock().unwrap().extend_from_slice(devices);
+        restored
+    }
+}
+/// The device id a fixture seat's `n`th key (1 or 2) is generated for.
+fn later_device(seat: usize, n: usize) -> [u8; 20] {
+    [0x80 + 0x10 * (n as u8 - 1) + seat as u8; 20]
+}
+/// A fixture seat's `n`th static key (1 or 2) and cache, generated once per test run.
+fn later_key(seat: usize, n: usize) -> ([u8; 49], Arc<Vec<u8>>) {
+    static KEYS: [[std::sync::OnceLock<([u8; 49], Arc<Vec<u8>>)>; 3]; 2] =
+        [const { [const { std::sync::OnceLock::new() }; 3] }; 2];
+    KEYS[n - 1][seat]
+        .get_or_init(|| {
+            let account = roundtable_p2mr::AccountKey::from_bytes([seat as u8 + 1; 32]);
+            let key = account.static_key(
+                &[0x50; 32],
+                &roundtable_p2mr::DeviceId(later_device(seat, n)),
+            );
+            (*key.key().as_bytes(), Arc::new(key.cache_bytes()))
+        })
+        .clone()
+}
+impl crate::wallet_signer::p2mr::P2mrCustody for FixedP2mr {
+    fn keys(
+        &self,
+        _: [u8; 32],
+        device: [u8; 20],
+    ) -> Result<crate::wallet_signer::p2mr::P2mrKeys, crate::wallet_signer::Refused> {
+        let generation = self.generation(device, true)?;
+        if generation == self.generated.1 {
+            return Ok(crate::wallet_signer::p2mr::P2mrKeys {
+                static_key: self.static_key,
+                identity_key: self.identity_key,
+                cache: self.cache.as_ref().clone(),
+            });
+        }
+        let n = if generation == later_device(self.seat, 1) {
+            1
+        } else {
+            2
+        };
+        let (static_key, cache) = later_key(self.seat, n);
+        Ok(crate::wallet_signer::p2mr::P2mrKeys {
+            static_key,
+            identity_key: self.identity_key,
+            cache: cache.as_ref().clone(),
+        })
+    }
+    // Signs with the key it gave out for `device`, whatever setup it is asked for.
+    fn sign(
+        &self,
+        _: [u8; 32],
+        device: [u8; 20],
+        cache: &[u8],
+        sighash: &[u8; 32],
+        path: roundtable_p2mr::SigningPath,
+    ) -> Result<Vec<u8>, crate::wallet_signer::Refused> {
+        let setup = self.generated.0;
+        let device = self.generation(device, false)?;
+        self.account().sign(setup, device, cache, sighash, path)
+    }
+    fn sign_stateless(
+        &self,
+        _: [u8; 32],
+        device: [u8; 20],
+        static_key: &[u8; 49],
+        sighash: &[u8; 32],
+    ) -> Result<Vec<u8>, crate::wallet_signer::Refused> {
+        let device = self.generation(device, false)?;
+        self.account()
+            .sign_stateless(self.generated.0, device, static_key, sighash)
+    }
+    fn sign_device_record(
+        &self,
+        _: [u8; 32],
+        record: &roundtable_p2mr::DeviceRecord,
+    ) -> Result<Vec<u8>, crate::wallet_signer::Refused> {
+        self.account().sign_device_record(self.generated.0, record)
+    }
+    fn seal_checkpoint(
+        &self,
+        setup: [u8; 32],
+        seat: u8,
+        device: [u8; 20],
+        checkpoint: &roundtable_p2mr::Checkpoint,
+        nonce: [u8; 12],
+    ) -> Result<Vec<u8>, crate::wallet_signer::Refused> {
+        self.account()
+            .seal_checkpoint(setup, seat, device, checkpoint, nonce)
+    }
+    fn open_checkpoint(
+        &self,
+        setup: [u8; 32],
+        seat: u8,
+        device: [u8; 20],
+        sealed: &[u8],
+    ) -> Result<roundtable_p2mr::Checkpoint, crate::wallet_signer::Refused> {
+        self.account().open_checkpoint(setup, seat, device, sealed)
+    }
+}
+/// One of three fixed Post-quantum seat custodies, generated together on first use.
+pub fn p2mr_custody(seat: usize) -> FixedP2mr {
+    static KEYS: std::sync::OnceLock<Vec<FixedP2mr>> = std::sync::OnceLock::new();
+    let custody = KEYS.get_or_init(|| {
+        std::thread::scope(|scope| {
+            let seats = (0..3u8)
+                .map(|i| {
+                    scope.spawn(move || {
+                        let account = roundtable_p2mr::AccountKey::from_bytes([i + 1; 32]);
+                        let setup = [0x50; 32];
+                        let key = account.static_key(&setup, &roundtable_p2mr::DeviceId([i; 20]));
+                        FixedP2mr {
+                            static_key: *key.key().as_bytes(),
+                            identity_key: *account.identity_key(&setup).key().as_bytes(),
+                            cache: Arc::new(key.cache_bytes()),
+                            account: [i + 1; 32],
+                            generated: (setup, [i; 20]),
+                            seat: usize::from(i),
+                            seen: Arc::default(),
+                        }
+                    })
+                })
+                .collect::<Vec<_>>();
+            seats.into_iter().map(|s| s.join().unwrap()).collect()
+        })
+    })[seat]
+        .clone();
+    custody
+}
+
+/// Restore a Post-quantum fixture seat on fresh stores from the table's public Agreement, as
+/// the wallet does from the seat's recovery words and the table's recovery file, with
+/// `custody` attached.
+pub fn restore_p2mr_seat(seat: u8, agreement: &[u8], custody: FixedP2mr, at: u64) -> Member {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let archive = crate::table::negotiation::PublicArchive::decode(agreement)
+        .unwrap()
+        .into_wire();
+    let coordination = if seat == 0 { key(43) } else { key(60 + (seat - 1)) };
+    let mut participant = Participant::restore(
+        &layout(&format!("p2mr-restored-{n}-f")),
+        archive,
+        seat,
+        coordination,
+        seat_account(seat),
+        chain(),
+        at,
+    )
+    .unwrap();
+    participant.enable_p2mr(custody, at).unwrap();
+    Member::negotiate(
+        &layout(&format!("p2mr-restored-{n}-w")),
+        participant,
+        layout(&format!("p2mr-restored-{n}-r")),
+        crate::Network::Regtest,
+        at,
+    )
+    .unwrap()
 }
 
 /// Every authenticated refusal reason one seat holds, in the order recorded.

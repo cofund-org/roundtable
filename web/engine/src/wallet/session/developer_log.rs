@@ -70,6 +70,7 @@ fn scheme(kind: super::BrowserTableWalletKind) -> &'static str {
         super::BrowserTableWalletKind::ScriptMultisig => "script",
         super::BrowserTableWalletKind::Musig2 => "musig2",
         super::BrowserTableWalletKind::Frost => "frost",
+        super::BrowserTableWalletKind::PostQuantum => "p2mr",
     }
 }
 

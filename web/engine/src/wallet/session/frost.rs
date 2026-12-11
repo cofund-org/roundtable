@@ -20,7 +20,7 @@ impl BrowserTableSession {
     pub fn export_frost_recovery(&self, file_descriptor: i32) -> Result<(), BrowserError> {
         {
             let bytes = {
-                let state = self.lock()?;
+                let mut state = self.lock()?;
                 if state.context.wallet_kind != BrowserTableWalletKind::Frost {
                     return Err(invalid("this session is not a FROST table"));
                 }

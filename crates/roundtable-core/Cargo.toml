@@ -7,8 +7,9 @@ license = "MIT"
 
 [features]
 test-support = []
-default = ["experimental-frost", "experimental-tally"]
+default = ["experimental-frost", "experimental-tally", "experimental-p2mr"]
 experimental-tally = []
+experimental-p2mr = ["dep:roundtable-p2mr"]
 experimental-frost = ["dep:chilldkg-rs"]
 
 [dependencies]
@@ -27,6 +28,7 @@ k256 = { version = "=0.13.4", default-features = false, features = ["alloc", "ar
 zeroize = { version = "1", features = ["derive"] }
 thiserror = { version = "2" }
 rand_core = { version = "0.6" }
+roundtable-p2mr = { path = "../roundtable-p2mr", optional = true }
 
 [target.'cfg(any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64"))'.dependencies]
 bitcoin_hashes = { version = "=1.2.0", default-features = false, features = ["cpufeatures"] }

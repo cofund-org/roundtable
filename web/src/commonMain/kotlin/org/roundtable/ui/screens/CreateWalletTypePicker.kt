@@ -48,12 +48,19 @@ import org.roundtable.ui.components.rtSelectable
 import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.frostAccent
 import org.roundtable.ui.theme.musigAccent
+import org.roundtable.ui.theme.postQuantumAccent
+import org.roundtable.ui.theme.postQuantumBadgeSurface
+import org.roundtable.ui.theme.postQuantumHairline
+import org.roundtable.ui.theme.postQuantumIcon
+import org.roundtable.ui.theme.postQuantumTileBottom
+import org.roundtable.ui.theme.postQuantumTileTop
 import org.roundtable.ui.theme.roundtableColors
 
 private val RoundtableWalletType.pickerLabel: String get() = when (this) {
     RoundtableWalletType.SCRIPT_MULTISIG -> "Script multisig"
     RoundtableWalletType.MUSIG2 -> "Taproot · MuSig2"
     RoundtableWalletType.FROST -> "Taproot · FROST"
+    RoundtableWalletType.POST_QUANTUM -> "Post-quantum"
 }
 
 /** Keep the seat count where supported, and never carry a script-only signer into Taproot. */
@@ -71,6 +78,7 @@ internal fun CreateWalletTypePicker(
     enabled: Boolean,
     canCreateFrost: Boolean,
     wide: Boolean,
+    canCreatePostQuantum: Boolean = false,
 ) {
     val colors = roundtableColors
     var open by remember(enabled) { mutableStateOf(false) }
@@ -122,7 +130,8 @@ internal fun CreateWalletTypePicker(
             Spacer(Modifier.height(10.dp))
             Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val types = listOf(RoundtableWalletType.SCRIPT_MULTISIG, RoundtableWalletType.MUSIG2) +
-                    if (canCreateFrost) listOf(RoundtableWalletType.FROST) else emptyList()
+                    (if (canCreateFrost) listOf(RoundtableWalletType.FROST) else emptyList()) +
+                    if (canCreatePostQuantum) listOf(RoundtableWalletType.POST_QUANTUM) else emptyList()
                 types.forEach { type ->
                     WalletTypeOption(type, selected = draft.walletType == type) { choose(type) }
                 }
@@ -140,6 +149,7 @@ private fun WalletTypeOption(type: RoundtableWalletType, selected: Boolean, onCl
         RoundtableWalletType.SCRIPT_MULTISIG -> "create_wallet_script"
         RoundtableWalletType.MUSIG2 -> "create_wallet_musig2"
         RoundtableWalletType.FROST -> "create_wallet_frost"
+        RoundtableWalletType.POST_QUANTUM -> "create_wallet_post_quantum"
     }
     Row(
         Modifier.fillMaxWidth()
@@ -165,6 +175,15 @@ private fun WalletTypeOption(type: RoundtableWalletType, selected: Boolean, onCl
                         modifier = Modifier.border(1.dp, tone.copy(alpha = .45f), RoundedCornerShape(5.dp))
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                     )
+                } else if (type == RoundtableWalletType.POST_QUANTUM) {
+                    // Ember accent: orange text on its own warm ground, inside a hairline.
+                    Text(
+                        "Experimental", style = RoundtableType.sideNet, color = colors.postQuantumAccent,
+                        modifier = Modifier
+                            .background(colors.postQuantumBadgeSurface, RoundedCornerShape(5.dp))
+                            .border(1.dp, colors.postQuantumHairline, RoundedCornerShape(5.dp))
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                    )
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -173,6 +192,7 @@ private fun WalletTypeOption(type: RoundtableWalletType, selected: Boolean, onCl
                     RoundtableWalletType.SCRIPT_MULTISIG -> "Spending reveals the signing rule and public keys on-chain."
                     RoundtableWalletType.MUSIG2 -> "All members sign. Looks like a single-key spend on-chain."
                     RoundtableWalletType.FROST -> "M-of-N signing. Looks like a single-key spend on-chain."
+                    RoundtableWalletType.POST_QUANTUM -> "P2MR · SHRINCS · Shrincsnet"
                 },
                 style = RoundtableType.bodySub13,
                 color = colors.ink(70),
@@ -189,9 +209,19 @@ private fun WalletTypeIcon(type: RoundtableWalletType) {
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.ink
         RoundtableWalletType.MUSIG2 -> if (colors.isDark) colors.accent else colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumIcon
     }
-    val background = if (type == RoundtableWalletType.SCRIPT_MULTISIG) colors.ink(5) else ink.copy(alpha = .12f)
-    Box(Modifier.size(33.dp).background(background, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+    val tileShape = RoundedCornerShape(9.dp)
+    val tile = when (type) {
+        RoundtableWalletType.SCRIPT_MULTISIG -> Modifier.background(colors.ink(5), tileShape)
+        // Ember accent: a soft metal fade under a hairline, so the tile reads as a material.
+        RoundtableWalletType.POST_QUANTUM -> Modifier
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(colors.postQuantumTileTop, colors.postQuantumTileBottom)), tileShape)
+            .border(1.dp, colors.postQuantumHairline, tileShape)
+        else -> Modifier.background(ink.copy(alpha = .12f), tileShape)
+    }
+    Box(Modifier.size(33.dp).then(tile), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(18.dp)) {
             val unit = size.width / 18f
             fun point(x: Float, y: Float) = Offset(x * unit, y * unit)
@@ -215,6 +245,16 @@ private fun WalletTypeIcon(type: RoundtableWalletType) {
                     drawOval(ink, point(10.5f, 10.5f), note)
                 }
                 RoundtableWalletType.FROST -> drawSnowflake(ink, size.minDimension)
+                RoundtableWalletType.POST_QUANTUM -> {
+                    // A padlock: a shackle over a body, the keyhole a short bar.
+                    drawArc(ink, 180f, 180f, false, point(5f, 2.5f), Size(8f * unit, 8f * unit),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * unit))
+                    stroke(5f, 6.5f, 5f, 8.5f)
+                    stroke(13f, 6.5f, 13f, 8.5f)
+                    drawRoundRect(ink, point(3f, 8.5f), Size(12f * unit, 8f * unit),
+                        androidx.compose.ui.geometry.CornerRadius(2f * unit), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * unit))
+                    stroke(9f, 11.5f, 9f, 13.5f)
+                }
             }
         }
     }

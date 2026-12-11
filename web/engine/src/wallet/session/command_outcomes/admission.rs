@@ -469,7 +469,12 @@ fn bind(source: Arc<Source>, input: Input) -> Result<Box<Bound>, BrowserError> {
         loop {
             source.current()?;
             match source.state.try_lock() {
-                Ok(state) => break Some(state.member.review_authority_id(&review.review)),
+                Ok(state) => {
+                    break Some(match &review.review {
+                        Reviewed::Payment(payment) => state.member.review_authority_id(payment),
+                        Reviewed::PostQuantum { commitment, .. } => *commitment,
+                    })
+                }
                 Err(std::sync::TryLockError::WouldBlock) => {
                     crate::wallet::wait::pause(Duration::from_millis(5))?;
                 }

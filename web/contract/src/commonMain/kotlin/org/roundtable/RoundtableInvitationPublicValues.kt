@@ -3,7 +3,7 @@ package org.roundtable
 
 /** Exact detached values; no live review, installation, custody or journal authority. */
 
-enum class RoundtableInvitationNetwork { REGTEST, SIGNET, MUTINYNET }
+enum class RoundtableInvitationNetwork { REGTEST, SIGNET, MUTINYNET, SHRINCSNET }
 
 enum class RoundtableInvitationDecisionValue { UNDECIDED, ACCEPTED_PENDING, ACCEPTED_INSTALLED, REJECTED }
 
