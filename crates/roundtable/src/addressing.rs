@@ -122,7 +122,7 @@ impl Filter {
         self.authors.clone()
     }
 
-    fn checkpoint(mut self, slot: [u8; 32]) -> Self {
+    pub(crate) fn checkpoint(mut self, slot: [u8; 32]) -> Self {
         self.checkpoint = Some(slot);
         self
     }

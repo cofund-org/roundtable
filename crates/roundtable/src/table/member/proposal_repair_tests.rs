@@ -62,6 +62,7 @@ fn absorb_control_event(
 
             wallet,
             roster: &roster,
+            p2mr: None,
             context: Some(&member.context),
             my_slot: Some(member.identity.my_slot),
             own_account: Some(member.account.cosigner().account_xpub()),

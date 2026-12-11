@@ -1339,6 +1339,7 @@ dependencies = [
  "nix",
  "nostr",
  "roundtable-core",
+ "roundtable-p2mr",
  "rusqlite",
  "rustix",
  "rustls",

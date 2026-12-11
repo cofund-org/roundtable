@@ -1265,6 +1265,7 @@ dependencies = [
  "nostr",
  "roundtable-chain-fixture",
  "roundtable-core",
+ "roundtable-p2mr",
  "roundtable-relay-fixture",
  "rusqlite",
  "rustix",

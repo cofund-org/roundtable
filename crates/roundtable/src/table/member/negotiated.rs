@@ -266,6 +266,7 @@ impl Member {
             receive_retry_at: None,
             delivery_seals: Default::default(),
             spend_cache: spending::SpendCache::default(),
+            p2mr: Default::default(),
             formed_configuration: std::cell::OnceCell::new(),
             advisory_snapshot: std::cell::RefCell::new(None),
         })

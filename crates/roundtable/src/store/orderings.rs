@@ -595,6 +595,11 @@ pub struct Ledger {
 }
 
 impl Ledger {
+    /// Where this table's files live.
+    pub(crate) fn layout(&self) -> &StoreLayout {
+        &self.layout
+    }
+
     /// Open a table's ledger.
     ///
     /// # Errors

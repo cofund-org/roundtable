@@ -179,6 +179,8 @@ pub struct Turn {
     pub motions: Vec<MotionArrival>,
     /// Authenticated lifecycle packets committed with this turn.
     pub lifecycle_arrivals: usize,
+    /// Post-quantum proposals admitted and members' signatures verified and kept.
+    pub p2mr_arrivals: usize,
     /// Proposal arrivals the merge would not take, counted rather than raised.
     pub refused: Refused,
     /// Signature cells, stored or arriving, that stopped proving out.
@@ -259,6 +261,8 @@ pub struct Refused {
     /// it keeps from that member, often a forwarded copy (FR15). Nothing was
     /// stored or charged.
     pub stale_offer: usize,
+    /// Post-quantum proposals or signatures that did not review or verify.
+    pub p2mr: usize,
 }
 
 /// Everything a turn needs that is not the turn itself.
@@ -299,6 +303,8 @@ pub(crate) struct Absorbing<'a, W: WalletView> {
     pub relay_list_hash: Option<[u8; 32]>,
     /// Width of the current authenticated relay mask; zero disables dormant receipts.
     pub relay_count: u8,
+    /// A Post-quantum table's own P2MR database, which admits its proposals and signatures.
+    pub p2mr: Option<&'a crate::table::p2mr_state::P2mrStore>,
 }
 
 /// Why wraps were discarded, counted rather than raised.
@@ -574,7 +580,9 @@ pub(super) fn absorb_with_tally_repair<W: WalletView>(
         let payment = match &opened.payload {
             Payload::FixedSigning { unsigned_txid, .. }
             | Payload::PsbtWithTerms { unsigned_txid, .. }
-            | Payload::ProposalLifecycle { unsigned_txid, .. } => *unsigned_txid,
+            | Payload::ProposalLifecycle { unsigned_txid, .. }
+            | Payload::P2mrSignatures { unsigned_txid, .. } => *unsigned_txid,
+            Payload::P2mrDeviceRecord { .. } => Txid::all_zeros(),
         };
         if payment != Txid::all_zeros() {
             let txid = payment;
@@ -586,8 +594,57 @@ pub(super) fn absorb_with_tally_repair<W: WalletView>(
 
         let artifact = RetainedArtifact::from_opened(&opened);
 
+        // A Post-quantum table's proposals and signatures go to its own P2MR database,
+        // before this turn's F3 commit; the intake is idempotent.
+        if matches!(table.policy, Some(OperatingPolicy::P2mr { .. }))
+            && matches!(
+                opened.payload,
+                Payload::PsbtWithTerms { .. }
+                    | Payload::P2mrSignatures { .. }
+                    | Payload::P2mrDeviceRecord { .. }
+            )
+        {
+            let Some(store) = table.p2mr else {
+                turn.refused.wrong_plane += 1;
+                continue;
+            };
+            if !table.plane.carries_proposals() {
+                turn.refused.wrong_plane += 1;
+                continue;
+            }
+            let Some((author_slot, _)) = table
+                .roster
+                .iter()
+                .find(|(_, author)| *author == opened.author)
+            else {
+                turn.refused.foreign_author += 1;
+                continue;
+            };
+            use crate::table::member::p2mr_spend::{intake, P2mrIntake};
+            match intake(
+                store,
+                table,
+                ledger.current_configuration_id()?,
+                *author_slot,
+                &opened.payload,
+                progress.observed_at,
+            )? {
+                P2mrIntake::Proposal | P2mrIntake::Signatures | P2mrIntake::Record => {
+                    turn.p2mr_arrivals += 1
+                }
+                P2mrIntake::Duplicate => turn.redelivered += 1,
+                P2mrIntake::Pending => {}
+                P2mrIntake::Refused => turn.refused.p2mr += 1,
+            }
+            continue;
+        }
+
         let (wallet_id, unsigned_txid, proposer_slot, memo, replaces, psbt, origin_stamp) =
             match opened.payload {
+                Payload::P2mrSignatures { .. } | Payload::P2mrDeviceRecord { .. } => {
+                    turn.refused.wrong_plane += 1;
+                    continue;
+                }
                 Payload::FixedSigning { wallet_id, .. } => {
                     use crate::store::orderings::fixed_inbox::{
                         Candidate, Intake, Table as FixedTable,

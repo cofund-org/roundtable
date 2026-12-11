@@ -375,6 +375,7 @@ fn absorb_at<W: WalletView>(
 
             wallet,
             roster: &roster,
+            p2mr: None,
             context: Some(&receiver.context),
             my_slot: Some(receiver.identity.my_slot),
             own_account: None,

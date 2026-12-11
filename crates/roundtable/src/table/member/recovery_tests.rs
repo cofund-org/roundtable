@@ -933,6 +933,7 @@ fn unrelated_publisher_budget_does_not_inherit_unknown_input_delay() {
             policy: receiver.operating_policy.as_ref(),
             wallet: &Wallet(None),
             roster: &roster,
+            p2mr: None,
             context: Some(&receiver.context),
             my_slot: Some(receiver.identity.my_slot),
             own_account: Some(receiver.account.cosigner().account_xpub()),

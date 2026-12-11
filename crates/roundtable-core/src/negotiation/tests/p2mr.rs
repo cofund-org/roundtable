@@ -228,3 +228,71 @@ fn existing_profiles_refuse_p2mr_recipients() {
         Ok(p2mr_configuration)
     );
 }
+
+#[test]
+fn p2mr_projection_validates_the_tables_keys() {
+    let member = |seat: u8| {
+        let mut static_key = [seat + 1; 49];
+        static_key[0] = 0x01;
+        let mut identity_key = static_key;
+        identity_key[33..].fill(0);
+        KeyBinding::P2mr {
+            rules_version: P2MR_RULES_VERSION,
+            device: [seat + 1; 20],
+            static_key,
+            identity_key,
+        }
+    };
+    let mut intent = records()["intent"].intent().unwrap().clone();
+    intent.choice = Choice::P2mrShrincs;
+    intent.chain = Network::Regtest.negotiation_chain();
+    intent.threshold = 2;
+    intent.members = 3;
+    let keys: Vec<KeyBinding> = (0..3).map(member).collect();
+    let policy = project_policy(&intent, Choice::P2mrShrincs, &keys).unwrap();
+    assert_eq!(policy.threshold(), 2);
+    // Addresses need the table's address secret, which selection does not hold.
+    assert!(policy.descriptor(0).is_err() && policy.derive(0, 0).is_err());
+
+    let refused = |intent: &IntentCore, keys: &[KeyBinding]| {
+        assert_eq!(
+            project_policy(intent, Choice::P2mrShrincs, keys).map(|_| ()),
+            Err(Error::Unsupported)
+        );
+    };
+    // A key repeated across seats, and a device id repeated across seats.
+    let mut repeated = keys.clone();
+    repeated[2] = keys[0].clone();
+    refused(&intent, &repeated);
+    let mut devices = keys.clone();
+    if let KeyBinding::P2mr { device, .. } = &mut devices[1] {
+        *device = [1; 20];
+    }
+    refused(&intent, &devices);
+    // An identity key standing as a static key is malformed before it is a policy.
+    let mut roles = keys.clone();
+    if let KeyBinding::P2mr {
+        static_key,
+        identity_key,
+        ..
+    } = &mut roles[0]
+    {
+        *static_key = *identity_key;
+    }
+    assert_eq!(
+        project_policy(&intent, Choice::P2mrShrincs, &roles).map(|_| ()),
+        Err(Error::Malformed)
+    );
+    // Quorums other than 2-of-2, 2-of-3 and 3-of-5, and chains other than Shrincsnet and regtest.
+    let mut quorum = intent.clone();
+    quorum.threshold = 3;
+    refused(&quorum, &keys);
+    let mut chain = intent.clone();
+    chain.chain = Network::Mutinynet.negotiation_chain();
+    refused(&chain, &keys);
+    // P2MR keys stand for no other profile.
+    assert_eq!(
+        project_policy(&intent, Choice::P2wshHd, &keys).map(|_| ()),
+        Err(Error::Unsupported)
+    );
+}

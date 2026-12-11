@@ -116,6 +116,9 @@ pub fn policy_identity(intent: &IntentCore, configuration: &Configuration) -> Re
             ]),
         ));
     }
+    if configuration.choice.p2mr() {
+        return p2mr_policy_identity(intent, configuration);
+    }
     if !configuration.choice.musig2() {
         return script_policy_identity(intent, configuration);
     }
@@ -159,6 +162,44 @@ pub fn policy_identity(intent: &IntentCore, configuration: &Configuration) -> Re
             a([u(0u8), u(1u8)]),
             u(0u8),
         ]),
+    ))
+}
+
+/// A Post-quantum table's alias identity: its chain, threshold, and every seat's rules
+/// version, device id, static key and identity key, in seat order. Its addresses also need
+/// the table root, but its keys already differ for every setup.
+fn p2mr_policy_identity(intent: &IntentCore, configuration: &Configuration) -> Result<Id, Error> {
+    configuration.check(intent, intent.id())?;
+    project_policy(
+        intent,
+        configuration.choice,
+        &configuration
+            .members
+            .iter()
+            .map(|(_, k)| k.clone())
+            .collect::<Vec<_>>(),
+    )?;
+    let members = configuration
+        .members
+        .iter()
+        .map(|(_, key)| match key {
+            KeyBinding::P2mr {
+                rules_version,
+                device,
+                static_key,
+                identity_key,
+            } => Ok(a([
+                u(*rules_version),
+                b(device),
+                b(static_key),
+                b(identity_key),
+            ])),
+            _ => Err(Error::Unsupported),
+        })
+        .collect::<Result<Vec<_>, Error>>()?;
+    Ok(hash(
+        "LocalP2mrWalletPolicy/v1",
+        &a([intent.chain.value(), u(intent.threshold), a(members)]),
     ))
 }
 

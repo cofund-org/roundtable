@@ -126,6 +126,14 @@ impl Member {
             .map(|(slot, (author, _))| (*slot, *author))
             .collect();
         let negotiated = self.negotiated_configuration();
+        self.ensure_p2mr_store()?;
+        // Relays' acknowledgements of the P2MR database's own wraps, kept so a relay that
+        // took one is not sent it again.
+        let p2mr_acknowledged = if self.p2mr.store_ref().is_some() {
+            progress.acknowledged.clone()
+        } else {
+            Vec::new()
+        };
         let repair = self.tally.as_mut().and_then(|t| t.repair.active.as_mut());
         let turn = {
             use crate::table::pump::absorb_with_tally_repair as apply;
@@ -145,6 +153,7 @@ impl Member {
 
                     wallet,
                     roster: &roster,
+                    p2mr: self.p2mr.store_ref(),
                 },
                 progress,
                 repair,
@@ -156,6 +165,11 @@ impl Member {
         self.courier
             .recovery_committed(&turn.recovery, &turn.handled);
         drive.published = turn.published.len();
+        self.p2mr_published(&p2mr_acknowledged, &turn.published)?;
+        if turn.p2mr_arrivals > 0 {
+            // A device record may have changed a member's key.
+            self.p2mr_refresh_table()?;
+        }
         drive.pending_capacity = turn.refused.pending_capacity;
         if let Some(retry_at) = turn.retries.pending_at(turn.budget_deferred) {
             self.receive_retry_at.get_or_insert(retry_at);

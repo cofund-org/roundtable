@@ -28,6 +28,17 @@ pub fn window_key(history: Id, stream: [u8; 16]) -> MarkerKey {
         stream,
     }
 }
+/// The marker of a Post-quantum static key's SHRINCS positions: one stream per device id this
+/// installation drew, in its own namespace (`docs/post-quantum-multisig.md` §4). Its value is
+/// the number of positions the key has reserved.
+pub fn p2mr_state_key(history: Id, device: &[u8; 20]) -> MarkerKey {
+    let mut stream = [0; 16];
+    stream.copy_from_slice(&nonce_window::digest(b"p2mr-state-stream", device)[..16]);
+    MarkerKey {
+        history: nonce_window::digest(b"p2mr-state-marker", &history),
+        stream,
+    }
+}
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
     Invalid,

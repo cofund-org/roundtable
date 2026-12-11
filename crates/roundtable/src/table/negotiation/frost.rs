@@ -896,6 +896,7 @@ pub(crate) fn review(p: &Participant, now: u64, operating: bool) -> Result<Revie
                 .as_ref()
                 .and_then(|e| e.params.as_ref().map(|p| p.native_hash())),
         }),
+        first_addresses: Vec::new(),
     })
 }
 
