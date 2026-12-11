@@ -155,6 +155,13 @@ impl Source {
                 .monotonic,
         })
     }
+    /// A Post-quantum table's wallet refresh (`super::p2mr_wallet`): its own chain read in
+    /// place of the BDK scan, the watch and the proposal chain refresh.
+    fn p2mr(&self) -> Result<BrowserTableSnapshot, BrowserError> {
+        self.current()?;
+        self.context
+            .p2mr_refresh(&self.endpoint, &self.token, self.end)
+    }
     fn chain(&self) -> Result<BrowserTableSnapshot, BrowserError> {
         self.current()?;
         self.context.refresh_chain_logged(
@@ -179,6 +186,8 @@ enum Task {
     CheckWatch(native_task::Task<Result<Option<Watch>, BrowserError>>),
     Scan(wallet_scan::Job),
     Chain(native_task::Task<Result<BrowserTableSnapshot, BrowserError>>),
+    /// A Post-quantum table's own wallet refresh, for every operation.
+    P2mr(native_task::Task<Result<BrowserTableSnapshot, BrowserError>>),
 }
 struct Host {
     source: Arc<Source>,
@@ -186,6 +195,8 @@ struct Host {
     scan_started: Option<Instant>,
     watch_before_scan: Option<Watch>,
     started: bool,
+    /// Whether the table is a Post-quantum one, once read from its session.
+    p2mr: Option<bool>,
 }
 impl Host {
     fn started(&mut self) {
@@ -256,6 +267,41 @@ impl stages::Host for Host {
         self.source.gate.cancel();
     }
     fn dispatch(&mut self, work: Work) -> Result<stages::Dispatch<Work, Task>, BrowserError> {
+        let p2mr = match self.p2mr {
+            Some(p2mr) => p2mr,
+            None => match self.source.context.inner.try_lock() {
+                Ok(state) => {
+                    let p2mr = state.context.wallet_kind == BrowserTableWalletKind::PostQuantum;
+                    self.p2mr = Some(p2mr);
+                    p2mr
+                }
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    return Ok(stages::Dispatch::Pending(work))
+                }
+                Err(_) => return Err(invalid("session state unavailable")),
+            },
+        };
+        if p2mr {
+            // One chain read covers the scan, the watch and the chain refresh.
+            let Ok(worker) = native_task::Reserved::new("table-p2mr-wallet") else {
+                return Ok(stages::Dispatch::Pending(work));
+            };
+            self.started();
+            self.scan.take();
+            self.scan_started = Some(Instant::now());
+            bitcoin_event(
+                &self.source.scan_log,
+                "wallet.scan",
+                "started",
+                None,
+                "Refreshing the Post-quantum wallet",
+                || serde_json::json!({"endpoint": self.source.endpoint, "stop_gap": 20}),
+            );
+            let source = self.source.clone();
+            return Ok(stages::Dispatch::Started(Task::P2mr(
+                worker.start(move || source.p2mr())?,
+            )));
+        }
         match work {
             Work::CheckWatch => {
                 let Ok(worker) = native_task::Reserved::new("table-wallet-watch") else {
@@ -386,6 +432,36 @@ impl stages::Host for Host {
             Task::Chain(task) => task
                 .poll()
                 .map(|result| result.and_then(|r| r).map(stages::Next::Output)),
+            Task::P2mr(task) => task.poll().map(|result| {
+                let result = result.and_then(|r| r);
+                let started = self.scan_started.unwrap_or(self.source.started);
+                match &result {
+                    Ok(snapshot) => {
+                        bitcoin_event(
+                            &self.source.scan_log,
+                            "wallet.scan",
+                            "completed",
+                            None,
+                            "Post-quantum wallet update persisted",
+                            || {
+                                serde_json::json!({
+                                    "elapsed_ms": elapsed_millis(started),
+                                    "recent_activity_rows": snapshot.transactions.len(),
+                                })
+                            },
+                        );
+                        self.source.scan_log.observe_state(snapshot);
+                    }
+                    Err(error) => record_bitcoin_failure(
+                        &self.source.scan_log,
+                        "wallet.scan",
+                        None,
+                        started,
+                        error,
+                    ),
+                }
+                result.map(stages::Next::Output)
+            }),
         }
     }
     fn can_deliver(&mut self, _: &BrowserTableSnapshot) -> Poll<Result<(), BrowserError>> {
@@ -510,6 +586,7 @@ impl BrowserTableWalletJob {
                     scan_started: None,
                     watch_before_scan: None,
                     started: false,
+                    p2mr: None,
                 },
             })),
             gate,

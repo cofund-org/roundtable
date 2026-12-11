@@ -1,0 +1,721 @@
+//! A Post-quantum table's wallet in the session: the P2MR wallet model
+//! (`crate::wallet::p2mr_tracking`) over the formed table, its Electrum reads, and payment
+//! proposals (`crate::wallet::p2mr_payment`) handed to the coordinator.
+//!
+//! The wallet lives the life a BDK table's wallet lives:
+//!
+//! - **Opened with the table.** [`SessionState::ensure_wallet`] opens the P2MR database
+//!   (`wallet-v3-p2mr.sqlite3`) instead of a BDK wallet and adopts what it last read.
+//! - **Refreshed on the same schedule.** The application's wallet jobs (refresh, poll, sync,
+//!   recovery scan and chain refresh) read the chain for a Post-quantum table through
+//!   [`relay_delivery::Context::p2mr_refresh`], report every position in use to the
+//!   coordinator, and adopt the result under the same freshness transitions.
+//! - **Projected into the same snapshot.** The balance, the transactions and the coins the
+//!   coordinator resolves are the session's wallet facts and evidence; the table's proposals
+//!   are its motions; the receive address is the member's. Its own facts are in
+//!   [`BrowserTableSnapshot::post_quantum`].
+//! - **Paid from the same send request.** A `PreparePayment` command on a Post-quantum table
+//!   builds and proposes the payment ([`relay_delivery::Context::p2mr_propose`]): nothing is
+//!   signed, and the proposal appears among the motions.
+//!
+//! The session lock is held only to read the table and to hand results to the coordinator:
+//! chain reads run on their own database connection, with the lock released, as payment
+//! chain reads do.
+
+use super::*;
+use crate::wallet::network_runtime::ExecutionToken;
+use crate::wallet::p2mr_payment::{self, Coin, Context as PaymentContext, Recipient, SendRequest};
+use crate::wallet::p2mr_tracking::{
+    ChainFacts, ElectrumSource, Evidence, HistoryItem, P2mrTracker, P2mrWalletStore, Utxo,
+    WALLET_STORE,
+};
+use bdk_wallet::bitcoin::KnownHrp;
+use rand::SeedableRng;
+use roundtable::app::observations::{PostQuantumNewKey, PostQuantumWallet};
+use roundtable::table::member::{P2mrPaymentRequest, P2mrProposalStatus};
+use roundtable::table::p2mr_devices::NewDevice;
+use roundtable::table::p2mr_state::ProposalState;
+use roundtable_core::spend_verification::script::p2mr::{P2mrOutput, P2mrTable};
+use roundtable_p2mr::LaneStarts;
+
+/// Electrum reads of one wallet refresh or payment must finish within this.
+const CHAIN_READ_LIMIT: Duration = Duration::from_secs(30);
+/// The wallet transactions a snapshot lists, as for BDK tables.
+const RECENT_TRANSACTION_LIMIT: usize = 50;
+/// The proposals a snapshot lists: open ones first, then the newest.
+const MOTION_LIMIT: usize = 8;
+
+/// One coin of a Post-quantum table, as the page lists it.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+pub struct BrowserTableP2mrCoin {
+    pub outpoint: String,
+    pub value_sat: u64,
+    pub address: String,
+    /// 0 receive, 1 change.
+    pub keychain: u8,
+    pub lane: u8,
+    pub position: u32,
+    pub confirmations: u32,
+}
+
+/// One transaction of a Post-quantum table.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+pub struct BrowserTableP2mrTransaction {
+    pub txid: String,
+    pub height: Option<u32>,
+    pub confirmations: u32,
+    pub received_sat: u64,
+    pub sent_sat: u64,
+    pub fee_sat: Option<u64>,
+}
+
+/// A Post-quantum table's wallet as the page shows it.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+pub struct BrowserTableP2mrWallet {
+    /// The table's one receive address (design §6.8).
+    pub receive_address: String,
+    /// Its position in lane 0's receive keychain: the newest position where a key changed.
+    pub receive_position: u32,
+    /// Confirmed and unspent: what a payment may spend.
+    pub confirmed_sat: u64,
+    /// Unspent outputs of transactions in the mempool.
+    pub pending_sat: u64,
+    pub total_sat: u64,
+    /// The tip of the last chain read; `None` before the first.
+    pub tip_height: Option<u32>,
+    pub coins: Vec<BrowserTableP2mrCoin>,
+    /// Newest first.
+    pub transactions: Vec<BrowserTableP2mrTransaction>,
+}
+
+/// One payee of a Post-quantum payment.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrowserTableP2mrPayee {
+    pub address: String,
+    pub amount_sat: u64,
+}
+
+/// What a Post-quantum payment proposal did.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+pub struct BrowserTableP2mrProposal {
+    pub txid: String,
+    pub fee_sat: u64,
+    pub fee_floor_sat: u64,
+    /// Every signer stateful, and every signer stateless.
+    pub expected_vsize: u64,
+    pub worst_case_vsize: u64,
+}
+
+/// What the session keeps of a Post-quantum wallet between reads of the chain.
+#[derive(Default)]
+pub(super) struct P2mrSession {
+    /// The wallet was opened and adopted in this session.
+    opened: bool,
+    /// The chain as the last sync read it; `None` before the first read in this session.
+    chain: Option<ChainFacts>,
+}
+
+/// What the wallet needs from the formed table, read under the session lock.
+struct Parts {
+    table: P2mrTable,
+    starts: Vec<Vec<LaneStarts>>,
+    path: PathBuf,
+    wallet_id: [u8; 32],
+    hrp: KnownHrp,
+    network: BrowserNetwork,
+    my_slot: u8,
+}
+
+impl SessionState {
+    fn p2mr_parts(&mut self) -> Result<Parts, BrowserError> {
+        if self.context.wallet_kind != BrowserTableWalletKind::PostQuantum {
+            return Err(invalid("this session is not a Post-quantum table"));
+        }
+        let table = self
+            .member
+            .p2mr_table()
+            .cloned()
+            .ok_or_else(|| invalid("wallet formation is incomplete"))?;
+        let starts = self
+            .member
+            .p2mr_device_status()
+            .map_err(core_error)?
+            .accepted
+            .into_iter()
+            .map(|record| record.starts)
+            .collect();
+        let network = mobile_network(self.context.identity.network)?;
+        Ok(Parts {
+            table,
+            starts,
+            path: self.home.join(WALLET_STORE),
+            wallet_id: self.context.identity.wallet_id,
+            hrp: match network {
+                BrowserNetwork::Regtest => KnownHrp::Regtest,
+                _ => KnownHrp::Testnets,
+            },
+            network,
+            my_slot: self.context.identity.my_slot,
+        })
+    }
+
+    /// A formed Post-quantum table, whose wallet is this module's rather than BDK's.
+    pub(super) fn p2mr_formed(&self) -> bool {
+        self.context.wallet_kind == BrowserTableWalletKind::PostQuantum
+            && self.member.p2mr_table().is_some()
+    }
+
+    /// Open a formed Post-quantum table's wallet once per session and adopt what it last
+    /// read, as a BDK table's wallet is opened with the table. No network.
+    pub(super) fn p2mr_ensure_open(&mut self) -> Result<(), BrowserError> {
+        if self.p2mr.opened || !self.p2mr_formed() {
+            return Ok(());
+        }
+        let parts = self.p2mr_parts()?;
+        let tracker = open(&parts)?;
+        self.p2mr_adopt(&tracker, parts.network, false)?;
+        if let Some(completed) = self.wallet_facts.completed_at {
+            let mut freshness = self
+                .wallet_freshness
+                .lock()
+                .map_err(|_| invalid("wallet freshness unavailable"))?;
+            if freshness.completed_at_seconds.is_none() {
+                freshness.completed_at_seconds = Some(completed);
+                freshness.state = BrowserTableWalletSyncState::Incomplete;
+            }
+        }
+        Ok(())
+    }
+
+    /// Adopt what the wallet holds as the session's wallet facts (balance and transactions),
+    /// its evidence (the coins the coordinator resolves in its turns) and the chain facts the
+    /// payment statuses use, then project the table's proposals. `fresh`: just read.
+    fn p2mr_adopt(
+        &mut self,
+        tracker: &P2mrTracker,
+        network: BrowserNetwork,
+        fresh: bool,
+    ) -> Result<(), BrowserError> {
+        let balance = tracker.balance().map_err(tracking_error)?;
+        self.wallet_facts = WalletFacts {
+            external_checksum: None,
+            internal_checksum: None,
+            confirmed: balance.confirmed_sat,
+            pending: balance.pending_sat,
+            transactions: tracker
+                .recent_transactions(network.bitcoin(), RECENT_TRANSACTION_LIMIT)
+                .map_err(tracking_error)?,
+            completed_at: tracker.synced_at().map_err(tracking_error)?,
+        };
+        self.evidence = evidence_view(tracker.evidence().map_err(tracking_error)?);
+        self.p2mr.chain = Some(tracker.chain_facts(fresh).map_err(tracking_error)?);
+        self.p2mr.opened = true;
+        self.revision = self.revision.saturating_add(1);
+        let evidence = self.evidence.clone();
+        let projected = self.project_motions(&evidence, &ColdChain);
+        // Later projections, between reads, use these facts as no longer current: nothing
+        // settles on them.
+        self.p2mr.chain = self.p2mr.chain.take().map(ChainFacts::aged);
+        projected
+    }
+
+    /// The table's proposals as motions, from the coordinator's statuses against the chain
+    /// as the wallet last read it: open ones first, then the newest, at most
+    /// [`MOTION_LIMIT`].
+    pub(super) fn p2mr_project_motions(&mut self) -> Result<(), BrowserError> {
+        let chain = self.p2mr.chain.clone().unwrap_or_default();
+        let read_only = self
+            .member
+            .p2mr_device_status()
+            .map_err(core_error)?
+            .read_only;
+        let mut statuses = self
+            .member
+            .p2mr_proposal_statuses(&chain, self.execution_now)
+            .map_err(core_error)?;
+        statuses.sort_by(|a, b| {
+            (b.state == ProposalState::Open)
+                .cmp(&(a.state == ProposalState::Open))
+                .then_with(|| b.admitted_at.cmp(&a.admitted_at))
+                .then_with(|| a.txid.cmp(&b.txid))
+        });
+        statuses.truncate(MOTION_LIMIT);
+        let network = mobile_network(self.context.identity.network)?.bitcoin();
+        let evidence = self.evidence.clone();
+        let mut motions = Vec::with_capacity(statuses.len());
+        for status in statuses {
+            let payment = self
+                .member
+                .p2mr_review(&evidence, &chain, &status.txid)
+                .ok()
+                .map(|review| p2mr_payment_facts(&status.txid, &review, network));
+            motions.push(p2mr_motion(
+                status,
+                payment,
+                &chain,
+                self.context.identity.my_slot,
+                read_only,
+            ));
+        }
+        self.motions = motions;
+        Ok(())
+    }
+
+    /// The snapshot's Post-quantum facts; `None` for other kinds and before formation.
+    pub(super) fn p2mr_projection(&mut self) -> Option<PostQuantumWallet> {
+        if !self.p2mr_formed() {
+            return None;
+        }
+        let status = self.member.p2mr_device_status().ok()?;
+        // The receive address is at the newest position where a key changed (design §6.8).
+        let moved = status
+            .accepted
+            .iter()
+            .filter_map(|record| {
+                record
+                    .starts
+                    .first()
+                    .map(|lane| (lane.receive, record.seat))
+            })
+            .filter(|(position, _)| *position > 0)
+            .max_by_key(|(position, _)| *position);
+        let mut compromised: Vec<u32> = status
+            .compromised
+            .iter()
+            .map(|(seat, _)| u32::from(*seat))
+            .collect();
+        compromised.dedup();
+        Some(PostQuantumWallet {
+            receive_position: moved.map_or(0, |(position, _)| position),
+            receive_moved_by: moved.map(|(_, seat)| u32::from(seat)),
+            signs_statefully: self.member.p2mr_signs_statefully().unwrap_or(false),
+            new_key: status.record_wanted.map(|reason| match reason {
+                NewDevice::Restore => PostQuantumNewKey::Restore,
+                NewDevice::Rollback => PostQuantumNewKey::Rollback,
+                NewDevice::Exhaustion => PostQuantumNewKey::Exhaustion,
+            }),
+            read_only: status.read_only,
+            sweep_wanted: status.sweep_wanted,
+            compromised_seats: compromised,
+        })
+    }
+}
+
+/// The wallet's coins and scripts as the session's evidence.
+fn evidence_view(evidence: Evidence) -> LocalWalletView {
+    LocalWalletView {
+        inputs: Arc::new(
+            evidence
+                .coins
+                .into_iter()
+                .map(|coin| (coin.outpoint, coin))
+                .collect(),
+        ),
+        outputs: Arc::new(
+            evidence
+                .scripts
+                .into_iter()
+                .map(|(script, keychain, position)| (script, (keychain, position)))
+                .collect(),
+        ),
+        requested: Arc::default(),
+    }
+}
+
+/// A reviewed proposal's public payment facts.
+fn p2mr_payment_facts(
+    txid: &Txid,
+    review: &roundtable_core::spend_verification::script::p2mr::P2mrPaymentReview,
+    network: bitcoin::Network,
+) -> BrowserTablePayment {
+    let tx = review.transaction();
+    let mut amount = 0u64;
+    let mut change = 0u64;
+    let mut recipient = None;
+    for output in review.outputs() {
+        let value = output.txout().value.to_sat();
+        match output.kind() {
+            P2mrOutput::Change(_) => change = change.saturating_add(value),
+            P2mrOutput::Recipient(_) => {
+                amount = amount.saturating_add(value);
+                recipient.get_or_insert_with(|| {
+                    Address::from_script(&output.txout().script_pubkey, network)
+                        .map(|address| address.to_string())
+                        .unwrap_or_default()
+                });
+            }
+        }
+    }
+    let fee = review.fee_sat();
+    BrowserTablePayment {
+        txid: txid.to_string(),
+        recipient: recipient.unwrap_or_default(),
+        amount_sat: amount,
+        fee_sat: fee,
+        total_input_sat: review
+            .prevouts()
+            .iter()
+            .map(|prevout| prevout.value.to_sat())
+            .sum(),
+        change_sat: change,
+        // Every signer stateless is the largest the transaction can be; every signer
+        // stateful the smallest, so the highest fee rate.
+        maximum_finalized_vbytes: review.worst_case_weight_wu().div_ceil(4),
+        maximum_fee_rate_sat_per_kwu: fee
+            .saturating_mul(1_000)
+            .checked_div(review.stateful_weight_wu())
+            .unwrap_or(0),
+        explicitly_rbf: tx.is_explicitly_rbf(),
+        absolute_lock_time: tx.lock_time.to_consensus_u32(),
+        self_transfer_sat: None,
+    }
+}
+
+/// One proposal as the payments page lists every table's.
+fn p2mr_motion(
+    status: P2mrProposalStatus,
+    payment: Option<BrowserTablePayment>,
+    chain: &ChainFacts,
+    my_slot: u8,
+    read_only: bool,
+) -> BrowserTableMotion {
+    let confirmations = chain.observe(&status.txid).confirmations;
+    let open = status.state == ProposalState::Open;
+    let finalizable = status.signers.len() >= usize::from(status.threshold);
+    let phase = match status.state {
+        ProposalState::Open if confirmations > 0 => BrowserTableMotionPhase::Confirmed,
+        ProposalState::Open if status.broadcast => BrowserTableMotionPhase::Broadcast,
+        ProposalState::Open if finalizable => BrowserTableMotionPhase::Finalizing,
+        ProposalState::Open if !status.approved => BrowserTableMotionPhase::ReviewRequired,
+        ProposalState::Open => BrowserTableMotionPhase::WaitingForOthers,
+        ProposalState::Settled => BrowserTableMotionPhase::Confirmed,
+        ProposalState::Conflicted => BrowserTableMotionPhase::InputAlreadySpent,
+        ProposalState::Expired => BrowserTableMotionPhase::CannotComplete,
+        ProposalState::Declined => BrowserTableMotionPhase::DeclinedHere,
+    };
+    let header = roundtable::motion::header::Header {
+        txid: status.txid,
+        memo: status.memo.clone(),
+        proposer_slot: status.proposer,
+        replaces: None,
+    };
+    BrowserTableMotion {
+        txid: status.txid.to_string(),
+        header_sha256: header_digest(&header),
+        details: if payment.is_some() {
+            BrowserTablePaymentDetails::Available
+        } else {
+            BrowserTablePaymentDetails::AwaitingEvidence
+        },
+        can_sign: open && !status.approved && !read_only && payment.is_some(),
+        payment,
+        proposed_by_me: status.proposer == my_slot,
+        signed_by_me: status.signers.contains(&my_slot),
+        signatures: status.signers.len() as u32,
+        threshold: u32::from(status.threshold),
+        nonce_seats: 0,
+        partial_seats: 0,
+        phase,
+        confirmations,
+        incarnation: 0,
+        needs_review: phase == BrowserTableMotionPhase::ReviewRequired,
+        needs_resume: false,
+        is_private_draft: false,
+        proposer_slot: Some(u32::from(status.proposer)),
+        dismissed_new_activity: false,
+        musig2: None,
+        frost: None,
+        tally: None,
+    }
+}
+
+fn tracking_error(error: crate::wallet::p2mr_tracking::TrackingError) -> BrowserError {
+    use crate::wallet::p2mr_tracking::TrackingError;
+    match error {
+        TrackingError::Source(details) => BrowserError::electrum(details),
+        TrackingError::Store(details) => BrowserError::database(details),
+        TrackingError::Limit => invalid("the Post-quantum wallet exceeds its scan bounds"),
+        TrackingError::Table | TrackingError::File => {
+            invalid("the Post-quantum wallet does not match its table")
+        }
+    }
+}
+
+fn open(parts: &Parts) -> Result<P2mrTracker, BrowserError> {
+    let store = P2mrWalletStore::open(&parts.path, parts.wallet_id).map_err(tracking_error)?;
+    P2mrTracker::new(parts.table.clone(), parts.starts.clone(), store).map_err(tracking_error)
+}
+
+fn view(tracker: &P2mrTracker, hrp: KnownHrp) -> Result<BrowserTableP2mrWallet, BrowserError> {
+    let tip = tracker.tip().map_err(tracking_error)?;
+    let balance = tracker.balance().map_err(tracking_error)?;
+    let receive = tracker.receive_address().map_err(tracking_error)?;
+    let network = if hrp == KnownHrp::Regtest {
+        bitcoin::Network::Regtest
+    } else {
+        bitcoin::Network::Signet
+    };
+    let coin = |utxo: Utxo| BrowserTableP2mrCoin {
+        outpoint: utxo.outpoint.to_string(),
+        value_sat: utxo.txout.value.to_sat(),
+        address: Address::from_script(&utxo.txout.script_pubkey, network)
+            .map(|address| address.to_string())
+            .unwrap_or_default(),
+        keychain: utxo.at.keychain.code(),
+        lane: utxo.at.lane,
+        position: utxo.at.position,
+        confirmations: utxo.confirmations(tip.unwrap_or(0)),
+    };
+    let transaction = |item: HistoryItem| BrowserTableP2mrTransaction {
+        txid: item.txid.to_string(),
+        height: item.height,
+        confirmations: item.confirmations,
+        received_sat: item.received_sat,
+        sent_sat: item.sent_sat,
+        fee_sat: item.fee_sat,
+    };
+    Ok(BrowserTableP2mrWallet {
+        receive_address: receive.address(hrp).to_string(),
+        receive_position: tracker.receive_coordinates().position,
+        confirmed_sat: balance.confirmed_sat,
+        pending_sat: balance.pending_sat,
+        total_sat: balance.total_sat,
+        tip_height: tip,
+        coins: tracker
+            .utxos()
+            .map_err(tracking_error)?
+            .into_iter()
+            .map(coin)
+            .collect(),
+        transactions: tracker
+            .history()
+            .map_err(tracking_error)?
+            .into_iter()
+            .map(transaction)
+            .collect(),
+    })
+}
+
+/// The coordinator's chain for a proposal: only the live minimum fee rate is read.
+struct ProposalChain {
+    tip: u32,
+    minimum: u64,
+}
+
+impl ChainView for ProposalChain {
+    fn observe(&self, _txid: &Txid) -> ChainSnapshot {
+        ChainSnapshot {
+            tip_height: self.tip,
+            confirmations: 0,
+            spender: None,
+            spender_confirmations: None,
+            is_fresh: false,
+        }
+    }
+    fn broadcast(&self, _transaction: &Transaction) -> BroadcastOutcome {
+        BroadcastOutcome::Unknown
+    }
+    fn minimum_fee_rate_sat_per_kvb(&self) -> u64 {
+        self.minimum
+    }
+}
+
+/// The bound of one chain read: the caller's, and at most [`CHAIN_READ_LIMIT`].
+fn read_deadline(until: NativeDeadline) -> Result<NativeDeadline, BrowserError> {
+    Ok(until.intersect(
+        NativeDeadline::after(CHAIN_READ_LIMIT)
+            .map_err(|_| crate::wallet::network_runtime::ExecutionError::Deadline)?,
+    ))
+}
+
+impl relay_delivery::Context {
+    fn p2mr_read_parts(&self) -> Result<Parts, BrowserError> {
+        self.lock()?.p2mr_parts()
+    }
+
+    /// The scheduled wallet refresh of a Post-quantum table: read the chain for the table's
+    /// addresses (gap limit 20 per lane and keychain, both candidate scripts from each device
+    /// record's start; Electrum's history includes the mempool), tell the coordinator every
+    /// position in use (so a new device record starts its key beyond them, and a restored
+    /// seat may announce its new key), and adopt the result. The wallet's freshness goes
+    /// through the same transitions as a BDK scan's.
+    pub(super) fn p2mr_refresh(
+        &self,
+        electrum_endpoint: &str,
+        token: &ExecutionToken,
+        until: NativeDeadline,
+    ) -> Result<BrowserTableSnapshot, BrowserError> {
+        let (parts, freshness) = {
+            let mut state = self.lock()?;
+            (state.p2mr_parts()?, state.wallet_freshness.clone())
+        };
+        let network_epoch = crate::wallet::electrum_transport::network_epoch();
+        let ticket = freshness
+            .lock()
+            .map_err(|_| invalid("wallet freshness unavailable"))?
+            .started(token, network_epoch)?;
+        let result = (|| {
+            let client = self.backend_client_until(
+                electrum_endpoint,
+                parts.network,
+                read_deadline(until)?,
+                token,
+            )?;
+            let mut tracker = open(&parts)?;
+            let report = tracker
+                .sync(&mut ElectrumSource::new(&client))
+                .map_err(tracking_error)?;
+            client.check()?;
+            drop(client);
+            tracker
+                .note_synced(WallClock.now_unix())
+                .map_err(tracking_error)?;
+            token.check()?;
+            let mut state = self.lock()?;
+            state
+                .member
+                .p2mr_note_used_positions(&report.used)
+                .map_err(core_error)?;
+            state.p2mr_adopt(&tracker, parts.network, true)?;
+            state.execution_snapshot()
+        })();
+        if let Ok(mut freshness) = freshness.lock() {
+            freshness.finished(token, ticket, result.as_ref().err());
+        }
+        result
+    }
+
+    /// Build a payment from confirmed coins (fresh from the chain) with change at a fresh
+    /// position in this member's change lane, and propose it to the table. Nothing is signed.
+    pub(super) fn p2mr_propose(
+        &self,
+        electrum_endpoint: &str,
+        payees: Vec<BrowserTableP2mrPayee>,
+        fee_rate_sat_per_vb: u64,
+        memo: String,
+        token: &ExecutionToken,
+        until: NativeDeadline,
+        now: u64,
+    ) -> Result<BrowserTableP2mrProposal, BrowserError> {
+        let parts = self.p2mr_read_parts()?;
+        let network = parts.network.bitcoin();
+        let mut recipients = Vec::with_capacity(payees.len());
+        for payee in payees {
+            let address = Address::from_str(&payee.address)
+                .map_err(|_| invalid("a payee address is malformed"))?
+                .require_network(network)
+                .map_err(|_| invalid("a payee address is for another network"))?;
+            recipients.push(Recipient {
+                script: address.script_pubkey(),
+                amount_sat: payee.amount_sat,
+            });
+        }
+        let fee_rate_sat_per_kvb = fee_rate_sat_per_vb
+            .checked_mul(1000)
+            .ok_or_else(|| invalid("the fee rate is out of range"))?;
+
+        let client = self.backend_client_until(
+            electrum_endpoint,
+            parts.network,
+            read_deadline(until)?,
+            token,
+        )?;
+        let mut tracker = open(&parts)?;
+        let mut source = ElectrumSource::new(&client);
+        let report = tracker.sync(&mut source).map_err(tracking_error)?;
+        // The coins were read on a current connection; the fee answers are best effort, and
+        // the default relay minimum stands in for a server that gives none.
+        client.check()?;
+        let minimum = source.minimum_fee_rate_sat_per_kvb();
+        drop(source);
+        drop(client);
+        tracker
+            .note_synced(WallClock.now_unix())
+            .map_err(tracking_error)?;
+
+        // Confirmed coins that nothing spends, in a block or in the mempool.
+        let coins: Vec<Coin> = tracker
+            .utxos()
+            .map_err(tracking_error)?
+            .into_iter()
+            .map(|utxo| Coin {
+                confirmations: utxo.confirmations(report.tip),
+                outpoint: utxo.outpoint,
+                txout: utxo.txout,
+                at: utxo.at,
+            })
+            .collect();
+        let change_at = tracker.next_change(parts.my_slot).map_err(tracking_error)?;
+        let change_script = tracker
+            .table()
+            .address(change_at)
+            .map_err(|_| invalid("the change address cannot be derived"))?
+            .script_pubkey();
+        let mut seed = [0u8; 32];
+        roundtable::entropy::fill(&mut seed)
+            .map_err(|_| invalid("system entropy is unavailable"))?;
+        let mut rng = rand::rngs::StdRng::from_seed(seed);
+        let built = p2mr_payment::build(
+            PaymentContext {
+                threshold: parts.table.threshold(),
+                members: parts.table.members(),
+                minimum_fee_rate_sat_per_kvb: minimum,
+                height: report.tip,
+            },
+            &coins,
+            &SendRequest {
+                recipients,
+                fee_rate_sat_per_kvb,
+            },
+            change_at,
+            &change_script,
+            &mut rng,
+        )
+        .map_err(|error| invalid(&error.to_string()))?;
+
+        let request = P2mrPaymentRequest {
+            transaction: built.transaction.clone(),
+            inputs: built.inputs.clone(),
+            change: built.change.clone(),
+        };
+        let chain = ProposalChain {
+            tip: report.tip,
+            minimum,
+        };
+        token.check()?;
+        let txid = {
+            let mut state = self.lock()?;
+            state
+                .member
+                .p2mr_note_used_positions(&report.used)
+                .map_err(core_error)?;
+            let txid = state
+                .member
+                .p2mr_propose(&tracker, &chain, &request, &memo, now)
+                .map_err(core_error)?;
+            state.p2mr_adopt(&tracker, parts.network, true)?;
+            txid
+        };
+        // The next proposal takes a fresh change position.
+        for (_, at) in &built.change {
+            tracker.reserve_change(*at, &txid).map_err(tracking_error)?;
+        }
+        Ok(BrowserTableP2mrProposal {
+            txid: txid.to_string(),
+            fee_sat: built.fee_sat,
+            fee_floor_sat: built.fee_floor_sat,
+            expected_vsize: built.expected_weight_wu.div_ceil(4),
+            worst_case_vsize: built.worst_case_weight_wu.div_ceil(4),
+        })
+    }
+}
+
+impl BrowserTableSession {
+    /// The Post-quantum wallet's coins and history as last read from the chain, with each
+    /// coin's coordinates: a detail the snapshot does not carry. No network.
+    pub fn p2mr_wallet(&self) -> Result<BrowserTableP2mrWallet, BrowserError> {
+        let parts = self.lock()?.p2mr_parts()?;
+        view(&open(&parts)?, parts.hrp)
+    }
+}

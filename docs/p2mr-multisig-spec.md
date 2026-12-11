@@ -166,6 +166,7 @@ installation nonce = HMAC-SHA256(marker root, "RoundTable/P2MR/installation/v3" 
 
 - **Counter values:** `0` to `65535` is the number of stateful signatures issued; `0xFFFFFFFF` is exhausted. Exhaustion is recorded before the last position is used, so `65536` never occurs; a decoder rejects it and every other value.
 - **Reservation:** each reservation binds a position to `tagged("RoundTable/P2MR/reserve/v3", setup id ‖ u32 input index ‖ m)`, where `m` is the input's 32-byte signature hash. The stateful SHRINCS path is deterministic, so a retry for the same message reproduces the same bytes.
+- **Carrier:** the sealed `event` travels as Tally's checkpoint does: as table frame body kind 18 (`wallet id ‖ length-prefixed event`) inside the table's encrypted envelope and size classes, in an ordinary table event of kind 9389 signed by the member's table publisher, with the one tag `["c", hex(slot)]`, `slot = SHA256("RoundTable/P2MR/checkpoint-address/v3" ‖ setup id ‖ seat ‖ device id)`. The seal time and the event's `created_at` are equal: the checkpoint's journaled event time.
 - **The exchange is Tally's:**
   - read from every relay in the table's list;
   - publish to every relay;

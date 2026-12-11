@@ -3,7 +3,7 @@
 use bitcoin::bip32::{ChildNumber, Xpriv};
 use bitcoin::secp256k1::Secp256k1;
 use bitcoin::NetworkKind;
-use roundtable_shrincs::cache::TreeCache;
+use roundtable_shrincs::cache::{CacheBuilder, TreeCache};
 use roundtable_shrincs::{self as shrincs, PublicKey, SecretKey, Structure};
 use zeroize::Zeroizing;
 
@@ -91,6 +91,19 @@ impl AccountKey {
             device: *device,
             secret,
             key: P2mrKey::from_shrincs(public),
+            cache: Some(cache),
+        }
+    }
+
+    /// Starts the member's static key for `device` without computing it: see
+    /// [`StaticKeyBuilder`]. The result is the key [`Self::static_key`] returns.
+    pub fn static_key_builder(&self, setup_id: &SetupId, device: &DeviceId) -> StaticKeyBuilder {
+        let seed = self.seed("static", setup_id, &device.0);
+        let cache = CacheBuilder::new(&seed, STATIC_STRUCTURE[1], STATIC_CACHE_DEPTH)
+            .expect("the static structure is within limits");
+        StaticKeyBuilder {
+            device: *device,
+            seed,
             cache,
         }
     }
@@ -165,7 +178,8 @@ pub struct StaticKey {
     device: DeviceId,
     secret: SecretKey,
     key: P2mrKey,
-    cache: TreeCache,
+    /// The tree cache; `None` for a key rebuilt to sign statelessly only.
+    cache: Option<TreeCache>,
 }
 
 impl StaticKey {
@@ -183,13 +197,50 @@ impl StaticKey {
         &self.secret
     }
 
-    pub(crate) fn cache(&self) -> &TreeCache {
-        &self.cache
+    pub(crate) fn cache(&self) -> Option<&TreeCache> {
+        self.cache.as_ref()
     }
 
-    /// The serialized tree cache, for storage between sessions.
+    /// The serialized tree cache, for storage between sessions; empty for a key rebuilt with
+    /// [`Self::stateless_only`].
     pub fn cache_bytes(&self) -> Vec<u8> {
-        self.cache.to_bytes()
+        self.cache
+            .as_ref()
+            .map(TreeCache::to_bytes)
+            .unwrap_or_default()
+    }
+
+    /// Rebuilds the static key `key` of `device` to sign statelessly only, at no key-generation
+    /// cost: the secret key is the seed from the account key with the two roots of the public
+    /// key, and no tree is computed. Signing statefully with it fails. This is how a restored
+    /// member signs for coins at a device id it may have used elsewhere, which SHRINCS forbids
+    /// it to sign statefully again. Fails if `key` is not this account's key for `device`; a
+    /// wrong root shows as a signature that does not verify.
+    pub fn stateless_only(
+        account: &AccountKey,
+        setup_id: &SetupId,
+        device: &DeviceId,
+        key: &P2mrKey,
+    ) -> Result<Self, Error> {
+        key.check_static()?;
+        let public = key.shrincs();
+        let seed = account.seed("static", setup_id, &device.0);
+        if seed[32..48] != public.pk_seed() {
+            return Err(Error::InvalidKey);
+        }
+        let mut bytes = [0u8; shrincs::SECRET_KEY_SIZE];
+        bytes[..48].copy_from_slice(&seed[..]);
+        bytes[48..64].copy_from_slice(&public.sl_root());
+        bytes[64..66].copy_from_slice(&STATIC_STRUCTURE);
+        bytes[66..82].copy_from_slice(&public.sf_root());
+        let secret = SecretKey::from_bytes(bytes).map_err(|_| Error::InvalidKey)?;
+        bytes.fill(0);
+        Ok(StaticKey {
+            device: *device,
+            key: *key,
+            secret,
+            cache: None,
+        })
     }
 
     /// Rebuilds a static key from its account key and a stored cache, without regenerating the
@@ -203,10 +254,18 @@ impl StaticKey {
         let seed = account.seed("static", setup_id, &device.0);
         let pk_seed: [u8; 16] = seed[32..48].try_into().expect("16 bytes");
         let cache = TreeCache::from_bytes(cache_bytes, &pk_seed).ok_or(Error::CacheMismatch)?;
+        Self::from_seed_and_cache(device, &seed, cache)
+    }
+
+    fn from_seed_and_cache(
+        device: &DeviceId,
+        seed: &[u8; 48],
+        cache: TreeCache,
+    ) -> Result<Self, Error> {
         // The secret key needs the stateless root, which costs one XMSS tree, not the whole
         // stateful tree: key generation with a depth-zero tree computes it, and the stateful root
         // then comes from the cache.
-        let (shallow, _) = shrincs::keygen(&seed, Structure::unbalanced(0)).expect("valid");
+        let (shallow, _) = shrincs::keygen(seed, Structure::unbalanced(0)).expect("valid");
         let mut bytes = shallow.to_bytes();
         bytes[64..66].copy_from_slice(&STATIC_STRUCTURE);
         bytes[66..82].copy_from_slice(&cache.root());
@@ -218,8 +277,45 @@ impl StaticKey {
             device: *device,
             key: P2mrKey::from_shrincs(secret.public_key()),
             secret,
-            cache,
+            cache: Some(cache),
         })
+    }
+}
+
+/// A static key generated a few tree-cache nodes at a time (1,024 in all, each about 33,700
+/// SHA-256 compressions), for a caller without threads that must keep answering between
+/// steps. [`Self::finish`] gives exactly the key [`AccountKey::static_key`] gives.
+pub struct StaticKeyBuilder {
+    device: DeviceId,
+    seed: Zeroizing<[u8; 48]>,
+    cache: CacheBuilder,
+}
+
+impl StaticKeyBuilder {
+    /// The device id the key belongs to.
+    pub fn device(&self) -> DeviceId {
+        self.device
+    }
+
+    /// Computes up to `nodes` more tree-cache nodes. Returns whether all are computed.
+    pub fn step(&mut self, nodes: usize) -> bool {
+        self.cache.step(nodes)
+    }
+
+    /// The number of tree-cache nodes computed so far, and the number in all.
+    pub fn progress(&self) -> (usize, usize) {
+        self.cache.progress()
+    }
+
+    /// The key, once every node is computed. Costs one more XMSS tree for the stateless root.
+    pub fn finish(self) -> Result<StaticKey, Error> {
+        let StaticKeyBuilder {
+            device,
+            seed,
+            cache,
+        } = self;
+        let cache = cache.finish().ok_or(Error::CacheMismatch)?;
+        StaticKey::from_seed_and_cache(&device, &seed, cache)
     }
 }
 
@@ -257,4 +353,36 @@ pub fn check_member_keys(members: &[(P2mrKey, P2mrKey)]) -> Result<(), Error> {
         return Err(Error::DuplicateKey);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Generating a static key in steps gives the key and cache of one-shot generation.
+    #[test]
+    fn stepped_static_key_matches_one_shot() {
+        let account = AccountKey::from_bytes([7; 32]);
+        let (setup, device) = ([3; 32], DeviceId([5; 20]));
+        let whole = account.static_key(&setup, &device);
+        let mut builder = account.static_key_builder(&setup, &device);
+        assert!(builder.finish_early_refused());
+        let mut builder = account.static_key_builder(&setup, &device);
+        let mut steps = 0;
+        while !builder.step(100) {
+            steps += 1;
+        }
+        assert_eq!(steps, 10);
+        assert_eq!(builder.progress(), (1024, 1024));
+        let stepped = builder.finish().unwrap();
+        assert_eq!(stepped.key(), whole.key());
+        assert_eq!(stepped.cache_bytes(), whole.cache_bytes());
+        assert_eq!(stepped.device(), device);
+    }
+
+    impl StaticKeyBuilder {
+        fn finish_early_refused(self) -> bool {
+            matches!(self.finish(), Err(Error::CacheMismatch))
+        }
+    }
 }

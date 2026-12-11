@@ -46,6 +46,7 @@ const KIND_PROPOSAL_LIFECYCLE: u8 = 9;
 const KIND_FIXED_SIGNING: u8 = 15;
 const KIND_P2MR_SIGNATURES: u8 = 16;
 const KIND_P2MR_DEVICE_RECORD: u8 = 17;
+const KIND_P2MR_CHECKPOINT: u8 = 18;
 
 /// Largest memo a proposer may attach.
 ///
@@ -113,6 +114,15 @@ pub enum Payload {
         wallet_id: [u8; 32],
         /// The record's body followed by its identity signature.
         record: Vec<u8>,
+    },
+    /// One member's sealed P2MR state checkpoint (`docs/p2mr-multisig-spec.md` §5), carried
+    /// as Tally carries its checkpoint: under the one `["c", slot]` tag, read and published by
+    /// [`crate::table::p2mr_relays`]. Only that member's recovery words open it.
+    P2mrCheckpoint {
+        /// Exact wallet context.
+        wallet_id: [u8; 32],
+        /// `nonce ‖ ChaCha20-Poly1305(body)`, as [`roundtable_p2mr::Checkpoint::seal`] makes it.
+        sealed: Vec<u8>,
     },
 }
 
@@ -277,6 +287,12 @@ impl Payload {
                 out.extend_from_slice(wallet_id);
                 push_bytes(&mut out, record);
             }
+
+            Self::P2mrCheckpoint { wallet_id, sealed } => {
+                out.push(KIND_P2MR_CHECKPOINT);
+                out.extend_from_slice(wallet_id);
+                push_bytes(&mut out, sealed);
+            }
         }
         out
     }
@@ -354,6 +370,12 @@ impl Payload {
                     .bounded_bytes(crate::table::p2mr_devices::MAX_RECORD_BYTES)?
                     .to_vec(),
             },
+            KIND_P2MR_CHECKPOINT => Self::P2mrCheckpoint {
+                wallet_id: cursor.array32()?,
+                sealed: cursor
+                    .bounded_bytes(crate::table::p2mr_relays::MAX_SEALED_BYTES)?
+                    .to_vec(),
+            },
             _ => return Err(PayloadError::Malformed),
         };
         if cursor.byte()? != 0 || !cursor.is_finished() {
@@ -378,7 +400,7 @@ impl Payload {
             Self::PsbtWithTerms { unsigned_txid, .. }
             | Self::ProposalLifecycle { unsigned_txid, .. }
             | Self::P2mrSignatures { unsigned_txid, .. } => Some(*unsigned_txid),
-            Self::P2mrDeviceRecord { .. } => None,
+            Self::P2mrDeviceRecord { .. } | Self::P2mrCheckpoint { .. } => None,
         }
     }
 
@@ -432,6 +454,10 @@ impl Payload {
 
             Self::P2mrDeviceRecord { record, .. } => {
                 record.len() > crate::table::p2mr_devices::MAX_RECORD_BYTES
+            }
+
+            Self::P2mrCheckpoint { sealed, .. } => {
+                sealed.len() > crate::table::p2mr_relays::MAX_SEALED_BYTES
             }
 
             Self::ProposalLifecycle {

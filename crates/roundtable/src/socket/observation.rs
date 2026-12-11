@@ -644,6 +644,10 @@ fn payload_facts(payload: &crate::envelope::payload::Payload) -> ProtocolObserva
             facts.author_seat = record.get(33).map(|seat| seat + 1);
             None
         }
+        Payload::P2mrCheckpoint { .. } => {
+            facts.payload = Some("p2mr_checkpoint");
+            None
+        }
     };
     facts.txid = txid.map(ToString::to_string);
     facts
@@ -985,6 +989,11 @@ fn contents(logical_id: &[u8; 32], payload: &crate::envelope::payload::Payload) 
             "message": "p2mr_device_record",
             "wallet_id": hex(wallet_id),
             "record": hex(record),
+        }),
+        Payload::P2mrCheckpoint { wallet_id, sealed } => serde_json::json!({
+            "message": "p2mr_checkpoint",
+            "wallet_id": hex(wallet_id),
+            "sealed": hex(sealed),
         }),
         Payload::FixedSigning {
             wallet_id,

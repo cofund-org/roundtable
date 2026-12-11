@@ -273,7 +273,7 @@ The rules in this section are for RoundTable's decentralized coordination, where
    - a sequence number and the digest of its predecessor;
    - for each static key of this member, its counter (0 to 65,535) or an exhaustion mark.
 
-   Each checkpoint is journaled before it is published.
+   Each checkpoint is journaled before it is published. It travels as Tally's checkpoint does: an ordinary table event of kind 9389 in the table's encrypted envelope and size classes, signed by the member's table publisher, with the one tag `["c", slot]`. Inside that envelope it keeps its own seal under the recovery words, so the other members, who share the envelope's key, cannot read it.
 
 ### Before each approval
 

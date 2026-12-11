@@ -407,6 +407,52 @@ pub struct Snapshot {
     /// wallet; never permission and never a member's claim. Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sent_unlisted: Vec<String>,
+    /// A formed Post-quantum table's own facts: its receive address's position and the state
+    /// of its members' keys. The balance, transactions, receive address and payments are in
+    /// the fields above, as for every other kind. Absent for every other kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post_quantum: Option<PostQuantumWallet>,
+}
+
+/// A Post-quantum table's own wallet facts (`docs/post-quantum-multisig.md` §3, §4, §6.8).
+/// Advice for display; no field grants signing.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PostQuantumWallet {
+    /// The receive address's position in lane 0's receive keychain: the newest position where
+    /// a member's key changed, 0 when the table formed. It only moves forward.
+    pub receive_position: u32,
+    /// The zero-based seat whose device record last moved the receive address, for the note
+    /// naming whose key changed. Absent while the address is the table's first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub receive_moved_by: Option<u32>,
+    /// This device can sign statefully now. False after a restore or a detected rollback or
+    /// clone until its new key is announced, after exhaustion, or with stateful signing off:
+    /// its signatures are then stateless and larger.
+    pub signs_statefully: bool,
+    /// Why this device is announcing a new key, while it has not yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_key: Option<PostQuantumNewKey>,
+    /// Another installation announced a key for this seat: this one is read-only for the
+    /// table and offers to remove it from this device.
+    pub read_only: bool,
+    /// A rollback or clone was detected: the coins at the old key should move.
+    pub sweep_wanted: bool,
+    /// Zero-based seats whose recovery words may be compromised. Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub compromised_seats: Vec<u32>,
+}
+
+/// Why a Post-quantum device announces a new static key.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum PostQuantumNewKey {
+    /// Restored from its recovery words.
+    Restore,
+    /// A rollback or a clone was detected.
+    Rollback,
+    /// Its key's positions are nearly used up.
+    Exhaustion,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -442,6 +488,15 @@ pub enum MemberBitcoinKey {
         public_share: String,
         group_public_key: String,
     },
+    /// A Post-quantum seat's SHRINCS keys, as fingerprints: the first 8 bytes of the SHA-256
+    /// of each 49-byte key, in hex. The full keys are in the Agreement.
+    PostQuantum {
+        candidate_id: String,
+        /// The device id the static key belongs to, in hex.
+        device_id: String,
+        static_key_fingerprint: String,
+        identity_key_fingerprint: String,
+    },
 }
 
 /// Evidence returned only after the current member's durable sign-and-send.
@@ -464,6 +519,8 @@ pub enum WalletKind {
     Musig2,
     /// Experimental BIP445 threshold signing with ChillDKG. Software seats only.
     Frost,
+    /// Research-preview SHRINCS-only P2MR multisig on Shrincsnet. Software seats only.
+    PostQuantum,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]

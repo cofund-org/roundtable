@@ -99,6 +99,8 @@ pub(super) struct Slot {
     signing: Option<Box<Signing>>,
     /// Exchanges that ended, with their signatures stored and not yet sent.
     signed: Vec<(Txid, Signed, [u8; 20])>,
+    /// A device id drawn for a new record whose key the custody has not given yet.
+    pending_device: Option<[u8; 20]>,
 }
 
 impl Slot {
@@ -682,45 +684,63 @@ impl Member {
             .2)
     }
 
-    /// This seat's signing material: the formation's device id, then the device ids this
-    /// installation drew whose records the table accepted, the newest one signing.
+    /// This seat's signing material: its keys in the order of its device records, from the
+    /// Offer's (epoch 0) to the newest accepted record, the newest signing. A key carries its
+    /// tree cache only where this installation drew its device id (at formation, or for a
+    /// record it wrote); every other key (a restored seat's keys from before the restore, or
+    /// a record this installation did not write) signs statelessly only.
     fn p2mr_material(&mut self) -> Result<Material, SpendError> {
-        let (custody, setup, binding, cache) = self
+        let participant = &self
             .negotiation
             .as_ref()
             .ok_or(SpendError::Signing)?
-            .participant
+            .participant;
+        let (custody, setup) = participant
+            .p2mr_custody()
+            .map_err(|_| SpendError::Signing)?
+            .ok_or(SpendError::Signing)?;
+        // The formation's binding and tree cache, where this installation formed the seat.
+        let formed = participant
             .p2mr_signing()
             .map_err(|_| SpendError::Signing)?
+            .map(|(_, _, binding, cache)| (binding, cache));
+        let (_, bindings) = self.p2mr_seats()?;
+        let seat = self.identity.my_slot;
+        let offer = bindings
+            .get(usize::from(seat))
+            .cloned()
             .ok_or(SpendError::Signing)?;
         let KeyBinding::P2mr {
             device, static_key, ..
-        } = binding
+        } = offer
         else {
             return Err(SpendError::Signing);
         };
+        let cache = formed
+            .filter(|(binding, _)| *binding == offer)
+            .map(|(_, cache)| cache)
+            .unwrap_or_default();
         let mut keys = vec![OwnKey {
             device,
             static_key: P2mrKey::from_slice(&static_key).map_err(|_| SpendError::Signing)?,
             cache,
         }];
-        let seat = self.identity.my_slot;
         let store = self.p2mr_store()?;
         let drawn = store.drawn()?;
         for record in store.accepted_records(setup)? {
             if record.seat != seat {
                 continue;
             }
-            if let Some((device, key, cache)) = drawn
+            let cache = drawn
                 .iter()
-                .find(|(device, _, _)| *device == record.device.0)
-            {
-                keys.push(OwnKey {
-                    device: *device,
-                    static_key: *key,
-                    cache: cache.clone(),
-                });
-            }
+                .find(|(device, key, _)| *device == record.device.0 && *key == record.static_key)
+                .map(|(_, _, cache)| cache.clone())
+                .unwrap_or_default();
+            keys.push(OwnKey {
+                device: record.device.0,
+                static_key: record.static_key,
+                cache,
+            });
         }
         let current = keys.pop().ok_or(SpendError::Signing)?;
         Ok(Material {
@@ -949,7 +969,13 @@ impl Member {
                 return self.p2mr_finish_signing(txid, inputs, plan, Some(Err(error)), material);
             }
         };
-        let slot = CheckpointSlot::new(self.publisher.public(), seat.checkpoint_address());
+        let slot = CheckpointSlot::new(
+            self.stream.clone(),
+            self.identity.wallet_id,
+            self.seal.public(),
+            self.publisher.public(),
+            seat.checkpoint_address(),
+        );
         drop(seat);
         let mut links = Vec::with_capacity(self.relays.len());
         for url in self.relays.clone() {
@@ -966,7 +992,13 @@ impl Member {
             backdate_margin: BACKDATE_MARGIN,
             now,
         };
-        match Round::begin(links, slot, window, ROUND_TIMEOUT, &mut self.runtime) {
+        match Round::begin(
+            links,
+            slot.clone(),
+            window,
+            ROUND_TIMEOUT,
+            &mut self.runtime,
+        ) {
             Ok(round) => {
                 self.p2mr.signing = Some(Box::new(Signing {
                     txid,
@@ -1107,7 +1139,10 @@ impl Member {
                 let Some(held) = reserved.publish.clone() else {
                     return Ok(Some(state::check_readback(store, &seat, &reserved, &[])));
                 };
-                let Some(event) = job.slot.event(&self.publisher, &held) else {
+                let Some(event) =
+                    job.slot
+                        .event(&self.publisher, &self.seal, &held, &mut self.runtime)
+                else {
                     return Ok(relay_failed);
                 };
                 if job.round.publish(event).is_err() {
@@ -1407,14 +1442,22 @@ impl Member {
     }
 
     /// Positions the wallet found in use on the chain: a new device record starts its key
-    /// beyond them.
+    /// beyond them. Called after every chain read, with an empty list too: a restored seat
+    /// publishes its new device record only after its first one.
     pub fn p2mr_note_used_positions(&mut self, used: &[Coordinates]) -> Result<(), SpendError> {
-        Ok(self.p2mr_store()?.note_used(used)?)
+        let store = self.p2mr_store()?;
+        store.note_used(used)?;
+        store.chain_read()?;
+        Ok(())
     }
 
-    /// This seat was restored from its recovery words: the device id it formed with may have
-    /// signed on another installation, so its key never signs statefully here again, and a
-    /// new device id is announced in the next turn.
+    /// This seat was restored from its recovery words: the device ids it holds keys for may
+    /// have signed on another installation, so none of them ever signs statefully here
+    /// (SHRINCS forbids a restored signer the stateful path), and a new device id is
+    /// announced once the wallet has read the chain and the key is ready.
+    ///
+    /// Call it before [`Self::p2mr_import_records`]: while the new record is wanted, a record
+    /// of this seat from before the restore is the seat's own history, not a stranger's.
     pub fn p2mr_note_restored(&mut self) -> Result<(), SpendError> {
         let material = self.p2mr_material()?;
         let store = self.p2mr_store()?;
@@ -1426,13 +1469,75 @@ impl Member {
             store.mark_rolled_back(&device)?;
         }
         store.want_record(NewDevice::Restore)?;
+        store.await_chain_read()?;
         Ok(())
+    }
+
+    /// Take the device records of the table's recovery file (spec §6), as every member takes
+    /// a record from the relays: each must open under its seat's identity key and follow the
+    /// seat's previous record. Returns how many were accepted or kept. The table's keys and
+    /// receive address follow the accepted records.
+    pub fn p2mr_import_records(&mut self, records: &[Vec<u8>]) -> Result<usize, SpendError> {
+        let (setup, bindings) = self.p2mr_seats()?;
+        let my_seat = self.identity.my_slot;
+        let seats = Seats {
+            setup,
+            bindings: &bindings,
+        };
+        let store = self.p2mr_store()?;
+        let mut kept = 0;
+        for record in records {
+            if record.len() > p2mr_devices::MAX_RECORD_BYTES {
+                return Err(SpendError::TooLarge);
+            }
+            match p2mr_devices::intake(store, &seats, my_seat, record)? {
+                RecordIntake::Accepted | RecordIntake::Conflict | RecordIntake::Duplicate => {
+                    kept += 1
+                }
+                RecordIntake::Waiting | RecordIntake::Refused => {}
+            }
+        }
+        self.p2mr_refresh_table()?;
+        Ok(kept)
+    }
+
+    /// Whether this installation can sign statefully for the table now: its newest key is
+    /// one it drew, neither rolled back nor exhausted, stateful signing is not switched off,
+    /// and the installation is not read-only. Advice for the page; each approval decides
+    /// again through its state exchange.
+    pub fn p2mr_signs_statefully(&mut self) -> Result<bool, SpendError> {
+        if matches!(self.p2mr.relays, Relays::Disabled) {
+            return Ok(false);
+        }
+        let material = self.p2mr_material()?;
+        let store = self.p2mr_store()?;
+        if material.current.cache.is_empty() || store.read_only()? {
+            return Ok(false);
+        }
+        let (_, exhausted) = store.positions_used(&material.current.device)?;
+        Ok(!exhausted && !store.rolled_back(&material.current.device)?)
     }
 
     /// The table's device records, alarms and wanted actions, for the Members page.
     pub fn p2mr_device_status(&mut self) -> Result<P2mrDeviceStatus, SpendError> {
         let (setup, _) = self.p2mr_seats()?;
         Ok(self.p2mr_store()?.device_status(setup)?)
+    }
+
+    /// The wire bytes of every device record this device holds, accepted or conflicting, by
+    /// seat and epoch: the records of the table's recovery file (spec §6).
+    pub fn p2mr_device_record_bytes(&mut self) -> Result<Vec<Vec<u8>>, SpendError> {
+        self.p2mr_spending_table()?;
+        Ok(self.p2mr_store()?.record_bytes()?)
+    }
+
+    /// The table's address secret (spec §2.1), for the watch-only export. It reveals every
+    /// address of the table but gives no power to spend: handle it like an xpub.
+    pub fn p2mr_address_secret(&self) -> Result<AddressSecret, SpendError> {
+        self.p2mr_spending_table()?;
+        let (setup, _) = self.p2mr_seats()?;
+        let root = self.table_root.ok_or(SpendError::NotFormed)?;
+        Ok(AddressSecret::derive(&setup, &root))
     }
 
     /// The sweep of the coins at a rolled-back key was proposed, or is no longer wanted.
@@ -1485,17 +1590,27 @@ impl Member {
         let (device, static_key) = match unused {
             Some((device, key, _)) => (device, key),
             None => {
-                let mut device = [0; 20];
-                loop {
-                    self.runtime.fill(&mut device).ok_or(SpendError::Signing)?;
-                    if !seen.contains(&device) {
-                        break;
+                // A custody still generating the key for a device id drawn in an earlier turn
+                // is asked for the same one again; nothing has used it yet.
+                let device = match self.p2mr.pending_device {
+                    Some(device) if !seen.contains(&device) => device,
+                    _ => {
+                        let mut device = [0; 20];
+                        loop {
+                            self.runtime.fill(&mut device).ok_or(SpendError::Signing)?;
+                            if !seen.contains(&device) {
+                                break;
+                            }
+                        }
+                        device
                     }
-                }
+                };
+                self.p2mr.pending_device = Some(device);
                 let keys = material
                     .custody
                     .keys(setup, device)
                     .map_err(|_| SpendError::Signing)?;
+                self.p2mr.pending_device = None;
                 let static_key =
                     P2mrKey::from_slice(&keys.static_key).map_err(|_| SpendError::Signing)?;
                 static_key.check_static().map_err(|_| SpendError::Signing)?;
@@ -1564,7 +1679,11 @@ impl Member {
             return Ok(());
         }
         if let Some(reason) = self.p2mr_store()?.record_wanted()? {
-            if self.p2mr.signing.is_none() {
+            // A restored seat first reads the chain, so its new key starts beyond every
+            // position in use (design §3).
+            let waiting =
+                reason == NewDevice::Restore && self.p2mr_store()?.awaiting_chain_read()?;
+            if self.p2mr.signing.is_none() && !waiting {
                 match self.p2mr_publish_device_record(reason, now) {
                     Ok(_) => {}
                     Err(SpendError::Store(error)) if error != LedgerError::ProposalIneligible => {

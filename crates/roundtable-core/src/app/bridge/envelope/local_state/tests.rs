@@ -179,3 +179,46 @@ fn state_result_kind_versions_and_every_captured_request_value_remain_correlated
     raw["body"]["LocalState"]["action"]["AcknowledgeClosures"]["high_water"] = json!(42);
     assert!(Request::decode(&serde_json::to_vec(&raw).unwrap()).is_err());
 }
+#[test]
+fn only_a_post_quantum_snapshot_carries_its_own_facts() {
+    use crate::app::observations::{PostQuantumNewKey, PostQuantumWallet};
+    let index = (0..frames().len())
+        .find(|i| {
+            matches!(&response(*i).body, ResponseBody::LocalState(r)
+                if matches!(r.as_ref(), StateResult::Snapshot { .. }))
+        })
+        .unwrap();
+    // Every existing snapshot omits the field, so its bytes are unchanged.
+    let raw = frames()[index]["response"].as_str().unwrap().to_owned();
+    assert!(!raw.contains("post_quantum"));
+    let mut r = response(index);
+    let ResponseBody::LocalState(result) = &mut r.body else {
+        unreachable!()
+    };
+    let StateResult::Snapshot { snapshot } = result.as_mut() else {
+        unreachable!()
+    };
+    assert_eq!(snapshot.post_quantum, None);
+    let facts = PostQuantumWallet {
+        receive_position: 7,
+        receive_moved_by: Some(2),
+        signs_statefully: false,
+        new_key: Some(PostQuantumNewKey::Restore),
+        read_only: false,
+        sweep_wanted: false,
+        compromised_seats: vec![],
+    };
+    snapshot.post_quantum = Some(facts.clone());
+    let bytes = r.encode().unwrap();
+    let text = std::str::from_utf8(&bytes).unwrap();
+    assert!(text.contains(r#""post_quantum":{"receive_position":7,"receive_moved_by":2,"signs_statefully":false,"new_key":"Restore","read_only":false,"sweep_wanted":false}"#));
+    let again = Response::decode(&bytes).unwrap();
+    assert_eq!(again.encode().unwrap(), bytes);
+    let ResponseBody::LocalState(result) = again.body else {
+        unreachable!()
+    };
+    let StateResult::Snapshot { snapshot } = *result else {
+        unreachable!()
+    };
+    assert_eq!(snapshot.post_quantum, Some(facts));
+}

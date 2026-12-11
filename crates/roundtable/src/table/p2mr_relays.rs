@@ -1,49 +1,63 @@
 //! A Post-quantum table's state checkpoints on its Nostr relays
 //! (`docs/post-quantum-multisig.md` §4, `docs/p2mr-multisig-spec.md` §5).
 //!
-//! # The exchange is Tally's
+//! # Carried as Tally carries its checkpoints
 //!
 //! A member's checkpoint for one device id lives at one slot,
-//! [`crate::table::p2mr_state::checkpoint_address`]. Each sealed checkpoint travels as one
-//! Nostr event signed by the member's table publisher, with the single tag `["c", slot]` and
-//! the sealed bytes, in lowercase hex, as its content. As for Tally's checkpoints
-//! (`docs/tally.md`, `crate::envelope::tally`):
+//! [`crate::table::p2mr_state::checkpoint_address`]. Each sealed checkpoint travels as an
+//! ordinary RoundTable event of kind [`crate::ROUNDTABLE_KIND`], built by Tally's carrier
+//! ([`crate::envelope::tally::mint_indexed`]): a [`Payload::P2mrCheckpoint`] in the table's
+//! encrypted envelope and size classes, sealed by the member, with the single tag
+//! `["c", slot]`, signed by the member's table publisher. Its seal time and its `created_at`
+//! are the checkpoint's journaled event time. To a relay it is one more table event of the
+//! member, told apart from Tally's only by its slot.
+//!
+//! Inside the envelope the checkpoint keeps its own ChaCha20-Poly1305 seal under keys from the
+//! member's recovery words (spec §5). The table's envelope is shared by every member and is
+//! authenticated by secp256k1 signatures; the inner seal keeps the counters private from the
+//! other members and authenticates them under a symmetric key a quantum attacker cannot
+//! forge, so a forged checkpoint cannot push a key into the rollback fallback.
+//!
+//! The table's ordinary courier admits the `c` tag on a Post-quantum table, as on a Tally
+//! table, and its intake passes over these payloads: only the member's own exchange reads them.
+//!
+//! # The exchange is Tally's
 //!
 //! - **Read**: each relay of the table's list is asked for the newest event with that author
 //!   and `#c` value (`limit: 1`), and every relay must answer to the end of its stored page.
 //! - **Publish**: the event goes to every relay, and every relay must accept it.
-//! - **Readback**: every relay must then return exactly that event as the newest.
+//! - **Readback**: every relay must then return the published checkpoint as the newest.
 //!
 //! The event time binds the sealed sequence as Tally binds its checkpoint's timestamp: the
 //! journal keeps each checkpoint's exact sealed bytes and event time, a successor's event time
 //! is strictly later than its predecessor's, and a reader accepts an authenticated checkpoint
 //! only if the journal holds its sequence at that digest and that event time. A retry
-//! publishes the journaled event again, never a new one for the same sequence.
+//! publishes the journaled sealed checkpoint again at its journaled event time, never a new
+//! one for the same sequence.
 //!
 //! There is no quorum and no timeout shrinks the set. Anything else within the round's bound
 //! — a relay that does not connect, answer, accept or return the event, an authentication it
 //! cannot complete, a malformed answer, or the deadline — fails the round, and the approval
 //! signs statelessly.
-//!
-//! The events use their own kind, [`P2MR_CHECKPOINT_KIND`], so a table's ordinary courier
-//! subscription (kind [`crate::ROUNDTABLE_KIND`]) never carries them.
 
 use std::time::Duration;
 
 use bitcoin::secp256k1::XOnlyPublicKey;
 
-use crate::addressing::{Addressing, Filter, RelayRequirements, RelayVisibility};
+use crate::addressing::{CheckpointSlot as Address, Filter};
+use crate::crypto::stream::StreamKey;
 use crate::elapsed::Deadline as NativeDeadline;
+use crate::envelope::payload::Payload;
+use crate::envelope::tally::{mint_indexed, open_indexed};
 use crate::socket::auth::build_auth_event_for_job;
-use crate::socket::event::{self, Minted, Window};
+use crate::socket::event::{Minted, Window};
 use crate::socket::grammar::{self, RelayMessage, SubscriptionId};
 use crate::socket::hub::{AuthRequest, Authority, WriteClass, WritePermit};
 use crate::socket::seams::{Deadline, Entropy, LinkStep, RelayLink, RequestPurpose, StreamSigner};
 use crate::table::p2mr_state::Held;
 
-/// The Nostr kind of a Post-quantum state checkpoint event: a regular event, kept apart from
-/// the table's ordinary messages.
-pub const P2MR_CHECKPOINT_KIND: u16 = 9390;
+/// The longest sealed checkpoint: its nonce, a body of 255 entries, and its tag (spec §5).
+pub(crate) const MAX_SEALED_BYTES: usize = 12 + 58 + 24 * 255 + 16;
 
 /// How long one round may take, from its first request to its last readback.
 pub(crate) const ROUND_TIMEOUT: Duration = Duration::from_secs(20);
@@ -55,101 +69,86 @@ const MAX_MESSAGES_PER_ROUTE: u32 = 64;
 /// The most authentication challenges one relay may pose in one round.
 const MAX_AUTH_ROUNDS: u8 = 2;
 
-/// One member's checkpoint slot as an addressing class: one author, one exact `c` tag.
-#[derive(Clone, Copy, Debug)]
+/// One member's checkpoint slot on the table's stream: one author, one exact `c` tag, and
+/// the table's envelope.
+#[derive(Clone)]
 pub(crate) struct CheckpointSlot {
+    address: Address,
     publisher: XOnlyPublicKey,
-    slot: [u8; 32],
+    member: XOnlyPublicKey,
+    stream: StreamKey,
+    wallet: [u8; 32],
 }
 
 impl CheckpointSlot {
-    /// The slot `slot` of the member whose table publisher is `publisher`.
-    pub(crate) fn new(publisher: XOnlyPublicKey, slot: [u8; 32]) -> Self {
-        Self { publisher, slot }
+    /// The slot `slot` of the member whose table publisher is `publisher` and whose seals
+    /// `member` signs, on the table stream `stream` of wallet `wallet`.
+    pub(crate) fn new(
+        stream: StreamKey,
+        wallet: [u8; 32],
+        member: XOnlyPublicKey,
+        publisher: XOnlyPublicKey,
+        slot: [u8; 32],
+    ) -> Self {
+        Self {
+            address: Address::own(publisher, slot),
+            publisher,
+            member,
+            stream,
+            wallet,
+        }
     }
 
     /// The newest event at the slot (NIP-01 `limit: 1`).
     fn newest_filter(&self) -> Filter {
-        Filter::by_author(self.publisher)
-            .kind(P2MR_CHECKPOINT_KIND)
-            .checkpoint(self.slot)
-            .limit(1)
+        self.address.current_filter()
     }
 
-    /// The signed event carrying one sealed checkpoint.
+    /// The signed event carrying one sealed checkpoint, at its journaled event time.
     pub(crate) fn event(
         &self,
-        signer: &(impl StreamSigner + ?Sized),
+        publisher: &(impl StreamSigner + ?Sized),
+        member: &impl StreamSigner,
         held: &Held,
+        entropy: &mut impl Entropy,
     ) -> Option<Minted> {
-        if signer.public() != self.publisher {
+        if publisher.public() != self.publisher || member.public() != self.member {
             return None;
         }
-        let minted = event::mint(
-            signer,
-            P2MR_CHECKPOINT_KIND,
-            &self.event_tags(),
-            &event::lower_hex(&held.sealed),
+        let payload = Payload::P2mrCheckpoint {
+            wallet_id: self.wallet,
+            sealed: held.sealed.clone(),
+        };
+        mint_indexed(
+            &self.stream,
+            member,
+            publisher,
+            &self.address,
+            &payload,
+            &self.wallet,
             held.created_at,
+            None,
+            entropy,
         )
-        .ok()?;
-        (minted.event.len() <= event::MAX_EVENT_BYTES).then_some(minted)
+        .ok()
     }
 
     /// The sealed checkpoint an event at this slot carries, if the event is this member's,
-    /// well formed and correctly signed.
-    fn open(&self, raw: &[u8], window: Window) -> Option<Held> {
-        let admitted = event::admit(raw, self, window).ok()?;
-        Some(Held {
-            sealed: decode_hex(&admitted.content)?,
-            created_at: admitted.created_at,
-        })
+    /// well formed, correctly signed and sealed, and sealed at its own `created_at`.
+    pub(crate) fn open(&self, raw: &[u8], window: Window) -> Option<Held> {
+        let (admitted, _, opened) =
+            open_indexed(raw, &self.stream, &self.wallet, &self.address, window).ok()?;
+        let Payload::P2mrCheckpoint { wallet_id, sealed } = opened.payload else {
+            return None;
+        };
+        (wallet_id == self.wallet
+            && opened.author == self.member
+            && opened.sealed_at == admitted.created_at)
+            .then_some(Held {
+                sealed,
+                created_at: admitted.created_at,
+            })
     }
-}
-
-impl Addressing for CheckpointSlot {
-    fn event_kind(&self) -> u16 {
-        P2MR_CHECKPOINT_KIND
-    }
-    fn event_tags(&self) -> String {
-        format!("[[\"c\",\"{}\"]]", event::lower_hex(&self.slot))
-    }
-    fn read_identity(&self) -> XOnlyPublicKey {
-        self.publisher
-    }
-    fn standing_filter(&self, cursor: u64, margin: u64) -> Filter {
-        self.newest_filter().since(cursor.saturating_sub(margin))
-    }
-    fn relay_visibility(&self, _members: usize) -> RelayVisibility {
-        RelayVisibility {
-            keys_seen: 1,
-            reveals_membership: false,
-            wraps_per_message: 1,
-        }
-    }
-    fn admits(&self, author: &XOnlyPublicKey) -> bool {
-        *author == self.publisher
-    }
-    fn relay_requirements(&self) -> RelayRequirements {
-        RelayRequirements {
-            must_serve_by_author: true,
-        }
-    }
-}
-
-fn decode_hex(text: &str) -> Option<Vec<u8>> {
-    let text = text.as_bytes();
-    if text.len() % 2 != 0 {
-        return None;
-    }
-    let nibble = |b: u8| match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        _ => None,
-    };
-    text.chunks_exact(2)
-        .map(|pair| Some(nibble(pair[0])? << 4 | nibble(pair[1])?))
-        .collect()
 }
 
 /// The round failed: sign statelessly.
@@ -604,17 +603,60 @@ mod tests {
         }
     }
 
-    fn signer() -> Signer {
+    fn keyed(secret: u8) -> Signer {
         Signer(Keypair::from_secret_key(
             &Secp256k1::new(),
-            &SecretKey::from_slice(&[7; 32]).unwrap(),
+            &SecretKey::from_slice(&[secret; 32]).unwrap(),
         ))
+    }
+
+    /// The member's table publisher.
+    fn signer() -> Signer {
+        keyed(7)
+    }
+
+    /// The member's seal key.
+    fn member() -> Signer {
+        keyed(6)
+    }
+
+    const WALLET: [u8; 32] = [4; 32];
+
+    fn stream() -> StreamKey {
+        StreamKey::derive(crate::crypto::stream::Plane::Table, &[5; 32], &WALLET).unwrap()
+    }
+
+    /// Slot `slot` of the member whose table publisher is `publisher`.
+    fn slot_of(publisher: &Signer, slot: [u8; 32]) -> CheckpointSlot {
+        CheckpointSlot::new(
+            stream(),
+            WALLET,
+            member().public(),
+            publisher.public(),
+            slot,
+        )
+    }
+
+    fn event(slot: &CheckpointSlot, publisher: &Signer, held: &Held) -> Option<Minted> {
+        slot.event(publisher, &member(), held, &mut Counting(0))
     }
 
     struct Entropy;
     impl crate::socket::seams::Entropy for Entropy {
         fn fill(&mut self, bytes: &mut [u8]) -> Option<()> {
             bytes.fill(3);
+            Some(())
+        }
+    }
+
+    /// Entropy that differs on every draw, as encryption nonces must.
+    struct Counting(u8);
+    impl crate::socket::seams::Entropy for Counting {
+        fn fill(&mut self, bytes: &mut [u8]) -> Option<()> {
+            self.0 = self.0.wrapping_add(1);
+            for (i, byte) in bytes.iter_mut().enumerate() {
+                *byte = self.0 ^ (i as u8);
+            }
             Some(())
         }
     }
@@ -716,10 +758,16 @@ mod tests {
     #[test]
     fn a_round_reads_publishes_and_reads_back_on_every_relay() {
         let signer = signer();
-        let slot = CheckpointSlot::new(signer.public(), [9; 32]);
+        let slot = slot_of(&signer, [9; 32]);
         let relays = [Arc::default(), Arc::default()];
-        let mut round =
-            Round::begin(links(&relays), slot, window(), ROUND_TIMEOUT, &mut Entropy).unwrap();
+        let mut round = Round::begin(
+            links(&relays),
+            slot.clone(),
+            window(),
+            ROUND_TIMEOUT,
+            &mut Entropy,
+        )
+        .unwrap();
         assert_eq!(
             drive(&mut round, &signer),
             Ok(RoundProgress::Read(vec![None, None]))
@@ -728,7 +776,9 @@ mod tests {
             sealed: vec![1, 2, 3],
             created_at: 4_000,
         };
-        round.publish(slot.event(&signer, &held).unwrap()).unwrap();
+        round
+            .publish(event(&slot, &signer, &held).unwrap())
+            .unwrap();
         assert_eq!(
             drive(&mut round, &signer),
             Ok(RoundProgress::Confirmed(vec![
@@ -745,9 +795,15 @@ mod tests {
             .lock()
             .unwrap()
             .events
-            .push(serde_json::from_slice(&slot.event(&signer, &older).unwrap().event).unwrap());
-        let mut again =
-            Round::begin(links(&relays), slot, window(), ROUND_TIMEOUT, &mut Entropy).unwrap();
+            .push(serde_json::from_slice(&event(&slot, &signer, &older).unwrap().event).unwrap());
+        let mut again = Round::begin(
+            links(&relays),
+            slot.clone(),
+            window(),
+            ROUND_TIMEOUT,
+            &mut Entropy,
+        )
+        .unwrap();
         assert_eq!(
             drive(&mut again, &signer),
             Ok(RoundProgress::Read(vec![Some(held.clone()), Some(held)]))
@@ -757,12 +813,12 @@ mod tests {
     #[test]
     fn a_refusing_relay_fails_the_round_and_a_silent_one_never_completes_it() {
         let signer = signer();
-        let slot = CheckpointSlot::new(signer.public(), [9; 32]);
+        let slot = slot_of(&signer, [9; 32]);
         let refusing: Arc<Mutex<Store>> = Arc::default();
         refusing.lock().unwrap().refuse = true;
         let mut round = Round::begin(
             links(&[Arc::default(), refusing]),
-            slot,
+            slot.clone(),
             window(),
             ROUND_TIMEOUT,
             &mut Entropy,
@@ -776,7 +832,9 @@ mod tests {
             sealed: vec![1],
             created_at: 4_000,
         };
-        round.publish(slot.event(&signer, &held).unwrap()).unwrap();
+        round
+            .publish(event(&slot, &signer, &held).unwrap())
+            .unwrap();
         assert_eq!(drive(&mut round, &signer), Err(RoundFailed));
 
         let deaf: Arc<Mutex<Store>> = Arc::default();
@@ -797,38 +855,115 @@ mod tests {
     #[test]
     fn an_event_from_another_author_or_slot_fails_the_read() {
         let signer = signer();
-        let slot = CheckpointSlot::new(signer.public(), [9; 32]);
+        let slot = slot_of(&signer, [9; 32]);
         let relay: Arc<Mutex<Store>> = Arc::default();
         // Another key's event under this slot's tag.
         let other = Signer(Keypair::from_secret_key(
             &Secp256k1::new(),
             &SecretKey::from_slice(&[8; 32]).unwrap(),
         ));
-        let foreign = CheckpointSlot::new(other.public(), [9; 32])
-            .event(
-                &other,
-                &Held {
-                    sealed: vec![5],
-                    created_at: 4_000,
-                },
-            )
-            .unwrap();
+        let foreign = event(
+            &slot_of(&other, [9; 32]),
+            &other,
+            &Held {
+                sealed: vec![5],
+                created_at: 4_000,
+            },
+        )
+        .unwrap();
         relay
             .lock()
             .unwrap()
             .events
             .push(serde_json::from_slice(&foreign.event).unwrap());
-        let mut round =
-            Round::begin(links(&[relay]), slot, window(), ROUND_TIMEOUT, &mut Entropy).unwrap();
+        let mut round = Round::begin(
+            links(&[relay]),
+            slot.clone(),
+            window(),
+            ROUND_TIMEOUT,
+            &mut Entropy,
+        )
+        .unwrap();
         assert_eq!(drive(&mut round, &signer), Err(RoundFailed));
+        let held = Held {
+            sealed: vec![1],
+            created_at: 4_000,
+        };
+        // Neither another publisher nor another seal key mints at this slot.
+        assert!(event(&slot, &other, &held).is_none());
         assert!(slot
-            .event(
-                &other,
-                &Held {
-                    sealed: vec![],
-                    created_at: 1
-                }
-            )
+            .event(&signer, &other, &held, &mut Counting(0))
             .is_none());
+        // An event this member minted opens at its own slot only, on its own table.
+        let minted = event(&slot, &signer, &held).unwrap();
+        assert_eq!(slot.open(&minted.event, window()), Some(held.clone()));
+        assert_eq!(
+            slot_of(&signer, [8; 32]).open(&minted.event, window()),
+            None
+        );
+        let elsewhere = CheckpointSlot::new(
+            StreamKey::derive(crate::crypto::stream::Plane::Table, &[6; 32], &WALLET).unwrap(),
+            WALLET,
+            member().public(),
+            signer.public(),
+            [9; 32],
+        );
+        assert_eq!(elsewhere.open(&minted.event, window()), None);
+    }
+
+    #[test]
+    fn a_checkpoint_event_is_an_ordinary_table_event_under_one_c_tag() {
+        let signer = signer();
+        let slot = slot_of(&signer, [9; 32]);
+        let held = Held {
+            sealed: vec![7; 110],
+            created_at: 4_000,
+        };
+        let minted = event(&slot, &signer, &held).unwrap();
+        let outer: serde_json::Value = serde_json::from_slice(&minted.event).unwrap();
+        assert_eq!(outer["kind"], crate::ROUNDTABLE_KIND);
+        assert_eq!(outer["tags"], serde_json::json!([["c", "09".repeat(32)]]));
+        assert_eq!(outer["created_at"], held.created_at);
+        assert_eq!(outer["pubkey"], format!("{:x}", signer.public()));
+
+        // Another message of the same member on the same table, of the smallest class: the
+        // same kind, and a ciphertext of the same length.
+        let ordinary = crate::envelope::build::build_wrap(
+            &stream(),
+            &signer,
+            &member(),
+            &Payload::P2mrDeviceRecord {
+                wallet_id: WALLET,
+                record: vec![1; 400],
+            },
+            &WALLET,
+            held.created_at,
+            &mut Counting(50),
+        )
+        .unwrap();
+        let ordinary: serde_json::Value = serde_json::from_slice(&ordinary.event).unwrap();
+        assert_eq!(ordinary["kind"], outer["kind"]);
+        assert_eq!(
+            ordinary["content"].as_str().unwrap().len(),
+            outer["content"].as_str().unwrap().len()
+        );
+
+        // The table's ordinary courier admits it once the `c` tag is admitted, as on a Tally
+        // table, and opens it as a checkpoint payload.
+        let mut ordinary =
+            crate::addressing::TableStream::participants(signer.public(), vec![signer.public()])
+                .unwrap();
+        assert!(crate::socket::event::admit(&minted.event, &ordinary, window()).is_err());
+        ordinary.enable_tally_index();
+        let admitted = crate::socket::event::admit(&minted.event, &ordinary, window()).unwrap();
+        let opened =
+            crate::envelope::open::open_wrap(&stream(), &WALLET, &admitted.content).unwrap();
+        assert_eq!(
+            opened.payload,
+            Payload::P2mrCheckpoint {
+                wallet_id: WALLET,
+                sealed: held.sealed,
+            }
+        );
     }
 }

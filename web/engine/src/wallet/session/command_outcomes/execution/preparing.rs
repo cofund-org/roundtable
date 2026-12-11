@@ -32,7 +32,18 @@ enum Task {
     Build(preparation::Job),
 }
 type Flow = shared::Sequence<Work, Task, Arc<BrowserTableReview>, BrowserError>;
+/// A Post-quantum table's preparation: the payment is built and proposed at once, with no
+/// BDK review (`crate::wallet::session::p2mr_wallet`). Nothing is signed; the proposal is
+/// among the table's motions.
+enum P2mr {
+    /// Whether the table is a Post-quantum one is not read yet.
+    Unknown,
+    /// Another kind: the BDK flow runs.
+    No,
+    Running(native_task::Task<Result<String, BrowserError>>),
+}
 pub(super) struct Job {
+    p2mr: P2mr,
     // Revoke queued child admission before dropping any task handle.
     stop: StopOnDrop,
     flow: Flow,
@@ -68,6 +79,7 @@ impl Job {
             Work::Scan,
         );
         Self {
+            p2mr: P2mr::Unknown,
             flow,
             active,
             stop,
@@ -80,7 +92,97 @@ impl Job {
             name,
         }
     }
+    /// A Post-quantum table's preparation: `None` for any other kind.
+    fn poll_p2mr(&mut self, session: &BrowserTableSession) -> Option<Poll<AttemptResult>> {
+        if matches!(self.p2mr, P2mr::Unknown) {
+            match session.inner.try_lock() {
+                Ok(state) => {
+                    self.p2mr = if state.context.wallet_kind == BrowserTableWalletKind::PostQuantum
+                    {
+                        match self.start_p2mr(session) {
+                            Ok(task) => P2mr::Running(task),
+                            Err(error) => return Some(Poll::Ready(Err(error))),
+                        }
+                    } else {
+                        P2mr::No
+                    };
+                }
+                Err(std::sync::TryLockError::WouldBlock) => return Some(Poll::Pending),
+                Err(_) => return Some(Poll::Ready(Err(stopped()))),
+            }
+        }
+        let P2mr::Running(task) = &mut self.p2mr else {
+            return None;
+        };
+        let Poll::Ready(result) = task.poll() else {
+            return Some(Poll::Pending);
+        };
+        let result = result.and_then(|r| r);
+        match &result {
+            Ok(txid) => bitcoin_event(
+                &self.log,
+                self.name,
+                "completed",
+                Some(txid),
+                "Post-quantum payment proposed",
+                || serde_json::json!({"elapsed_ms": elapsed_millis(self.started), "persisted": true}),
+            ),
+            Err(error) => record_bitcoin_failure(&self.log, self.name, None, self.started, error),
+        }
+        Some(Poll::Ready(result.map(|txid| (txid, true))))
+    }
+    fn start_p2mr(
+        &self,
+        session: &BrowserTableSession,
+    ) -> Result<native_task::Task<Result<String, BrowserError>>, BrowserError> {
+        let AppCommand::PreparePayment {
+            recipient,
+            amount_sat,
+            fee_rate_sat_per_vb,
+            endpoint,
+        } = &self.active.ready.command
+        else {
+            return Err(invalid(
+                "a Post-quantum payment is not replaced through this flow",
+            ));
+        };
+        bitcoin_event(
+            &self.log,
+            self.name,
+            "started",
+            None,
+            "Proposing a Post-quantum payment",
+            || serde_json::json!({"fee_rate_sat_per_vb": fee_rate_sat_per_vb}),
+        );
+        let context = crate::wallet::session::relay_delivery::Context::capture(session);
+        let payee = crate::wallet::BrowserTableP2mrPayee {
+            address: recipient.clone(),
+            amount_sat: *amount_sat,
+        };
+        let (fee, endpoint) = (*fee_rate_sat_per_vb, endpoint.clone());
+        let (token, deadline, now) = (
+            self.token.clone(),
+            self.active.ready.work_deadline,
+            self.now,
+        );
+        native_task::Task::spawn("p2mr-payment-prepare", move || {
+            context
+                .p2mr_propose(
+                    &endpoint,
+                    vec![payee],
+                    fee,
+                    String::new(),
+                    &token,
+                    deadline,
+                    now,
+                )
+                .map(|proposal| proposal.txid)
+        })
+    }
     pub(super) fn poll(&mut self, session: &BrowserTableSession) -> Poll<AttemptResult> {
+        if let Some(result) = self.poll_p2mr(session) {
+            return result;
+        }
         let result = self.flow.poll(&mut Adapter {
             session,
             active: &self.active,

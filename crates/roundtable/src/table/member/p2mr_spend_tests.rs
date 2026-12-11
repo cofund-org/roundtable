@@ -8,8 +8,9 @@ use crate::socket::event::{admit, Window};
 use crate::table::member::p2mr_spend::{MAX_OPEN_PROPOSALS_PER_MEMBER, PROPOSAL_LIFETIME_SECONDS};
 use crate::table::negotiation::test_support as fixture;
 use crate::table::nonce_marker::{install_for_this_thread, MemoryMarker};
+use crate::table::p2mr_relays::CheckpointSlot;
 use crate::table::p2mr_state::{
-    checkpoint_address, CheckpointRelays, Fallback, MemoryRelays, ProposalState,
+    checkpoint_address, CheckpointRelays, Fallback, Held, MemoryRelays, ProposalState,
 };
 use crate::table::p2mr_wire::Signatures;
 use crate::table::pump::{absorb, Absorbing, Turn};
@@ -168,7 +169,9 @@ fn deliver(table: &mut Table, from: usize, to: usize, events: &[Vec<u8>]) -> Tur
     let publisher = table.seats[from].publisher.public();
     let member = &mut table.seats[to];
     member.ensure_p2mr_store().unwrap();
-    let addressing = TableStream::participants(publisher, member.publisher_roster()).unwrap();
+    let mut addressing = TableStream::participants(publisher, member.publisher_roster()).unwrap();
+    // As the table's courier: state checkpoints share the stream under a `c` tag.
+    addressing.enable_tally_index();
     let admitted = events
         .iter()
         .map(|event| {
@@ -648,13 +651,6 @@ fn propose(table: &mut Table, proposer: usize, paid: &P2mrPaymentRequest) -> Txi
         .unwrap()
 }
 
-fn decode_hex(text: &str) -> Vec<u8> {
-    (0..text.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap())
-        .collect()
-}
-
 #[test]
 fn a_two_of_three_table_pays_in_real_turns_with_stateful_signatures_over_its_relays() {
     let _marker = marker();
@@ -704,29 +700,42 @@ fn a_two_of_three_table_pays_in_real_turns_with_stateful_signatures_over_its_rel
     }
     assert!(!table.seats[0].p2mr_signing_pending(&txid).unwrap());
 
-    // Each signer's checkpoint is on the relay at its slot: one event, as Tally's exchange
-    // left it, read back as the newest.
+    // Each signer's checkpoint is on the relay at its slot: one ordinary table event under the
+    // slot's `c` tag, as Tally's exchange leaves its own, read back as the newest.
     for seat in [0u8, 1] {
-        let (setup, device) = signing_identity(&table.seats[usize::from(seat)]);
-        let slot = crate::socket::event::lower_hex(&checkpoint_address(&setup, seat, &device));
+        let member = &table.seats[usize::from(seat)];
+        let (setup, device) = signing_identity(member);
+        let address = checkpoint_address(&setup, seat, &device);
+        let tag = crate::socket::event::lower_hex(&address);
         let events: Vec<_> = bus
             .lock()
             .unwrap()
             .events()
             .into_iter()
-            .filter(|event| {
-                event["kind"] == crate::table::p2mr_relays::P2MR_CHECKPOINT_KIND
-                    && event["tags"][0][1] == slot.as_str()
-            })
+            .filter(|event| event["tags"][0][1] == tag.as_str())
             .collect();
         assert_eq!(events.len(), 1, "seat {seat}");
-        let checkpoint = fixture::p2mr_custody(usize::from(seat))
-            .open_checkpoint(
-                setup,
-                seat,
-                device,
-                &decode_hex(events[0]["content"].as_str().unwrap()),
+        assert_eq!(events[0]["kind"], crate::ROUNDTABLE_KIND);
+        assert_eq!(events[0]["tags"], serde_json::json!([["c", tag]]));
+        let slot = CheckpointSlot::new(
+            member.stream.clone(),
+            member.identity.wallet_id,
+            member.seal.public(),
+            member.publisher.public(),
+            address,
+        );
+        let held = slot
+            .open(
+                &serde_json::to_vec(&events[0]).unwrap(),
+                Window {
+                    table_created: member.identity.table_created,
+                    backdate_margin: 7_200,
+                    now: table.at,
+                },
             )
+            .unwrap();
+        let checkpoint = fixture::p2mr_custody(usize::from(seat))
+            .open_checkpoint(setup, seat, device, &held.sealed)
             .unwrap();
         assert_eq!(checkpoint.sequence, 1);
         assert_eq!(
@@ -776,6 +785,67 @@ fn a_two_of_three_table_pays_in_real_turns_with_stateful_signatures_over_its_rel
     for seat in 0..3 {
         let owed = table.seats[seat].p2mr.store_ref().unwrap().owed().unwrap();
         assert!(owed.is_empty(), "seat {seat} still owes {}", owed.len());
+    }
+}
+
+#[test]
+fn a_checkpoint_on_the_tables_ordinary_subscription_is_neither_a_fault_nor_a_decode_error() {
+    let mut table = formed(0);
+    let (setup, device) = signing_identity(&table.seats[0]);
+    let address = checkpoint_address(&setup, 0, &device);
+    let checkpoint = Checkpoint {
+        installation_nonce: [1; 16],
+        sequence: 1,
+        predecessor: [0; 32],
+        entries: vec![(DeviceId(device), Counter::Issued(1))],
+    };
+    let held = Held {
+        sealed: fixture::p2mr_custody(0)
+            .seal_checkpoint(setup, 0, device, &checkpoint, [3; 12])
+            .unwrap(),
+        created_at: table.at,
+    };
+    let event = {
+        let member = &mut table.seats[0];
+        let slot = CheckpointSlot::new(
+            member.stream.clone(),
+            member.identity.wallet_id,
+            member.seal.public(),
+            member.publisher.public(),
+            address,
+        );
+        slot.event(&member.publisher, &member.seal, &held, &mut member.runtime)
+            .unwrap()
+    };
+    let now = table.at;
+    let window = |member: &Member| Window {
+        table_created: member.identity.table_created,
+        backdate_margin: 7_200,
+        now,
+    };
+    for seat in 0..3 {
+        // Every seat's table courier admits it, so a page carrying it stays whole.
+        let member = &table.seats[seat];
+        assert!(admit(&event.event, member.courier.addressing(), window(member)).is_ok());
+        // Its intake opens it and passes over it: nothing refused, nothing malformed, and
+        // the event is seen, so the cursor moves past it.
+        let turn = deliver(&mut table, 0, seat, &[event.event.clone()]);
+        assert_eq!(
+            turn.unopened,
+            crate::table::pump::Unopened::default(),
+            "seat {seat}"
+        );
+        assert_eq!(
+            turn.refused,
+            crate::table::pump::Refused::default(),
+            "seat {seat}"
+        );
+        assert_eq!(turn.p2mr_arrivals, 0);
+        let id = event.id;
+        assert!(table.seats[seat].ledger.seen(&id).unwrap(), "seat {seat}");
+        // Delivered again, it is history already seen.
+        let again = deliver(&mut table, 0, seat, &[event.event.clone()]);
+        assert_eq!(again.redelivered, 1);
     }
 }
 
@@ -942,6 +1012,222 @@ fn a_rolled_back_device_announces_a_new_key_and_signs_statefully_with_it() {
     assert!(table.seats[0].p2mr_device_status().unwrap().sweep_wanted);
     table.seats[0].p2mr_clear_sweep_wanted().unwrap();
     assert!(!table.seats[0].p2mr_device_status().unwrap().sweep_wanted);
+}
+
+/// The signature hash of a held proposal's first input, as `seat` reviews it.
+fn first_sighash(table: &mut Table, seat: usize, txid: &Txid) -> [u8; 32] {
+    let Table {
+        seats,
+        coins,
+        chain,
+        ..
+    } = table;
+    seats[seat]
+        .p2mr_review(coins, chain, txid)
+        .unwrap()
+        .sighash(0)
+        .unwrap()
+}
+
+/// A confirmed coin of `value` at `at`, which every member's wallet resolves.
+fn fund(table: &mut Table, tag: u8, at: Coordinates) -> OutPoint {
+    let script = table.seats[1]
+        .p2mr_table()
+        .unwrap()
+        .address(at)
+        .unwrap()
+        .script_pubkey();
+    let outpoint = OutPoint::new(Txid::from_byte_array([tag; 32]), 0);
+    table.coins.0.insert(
+        outpoint,
+        TxOut {
+            value: Amount::from_sat(100_000),
+            script_pubkey: script,
+        },
+    );
+    outpoint
+}
+
+#[test]
+fn a_restored_seat_signs_old_coins_statelessly_and_new_coins_statefully_with_a_new_key() {
+    use crate::table::p2mr_devices::NewDevice;
+    let _marker = marker();
+    let mut table = formed(1);
+    let (setup, formation_device) = signing_identity(&table.seats[0]);
+    let formation_key = table.seats[1]
+        .p2mr_table()
+        .unwrap()
+        .static_key(0, receive(0, 0))
+        .unwrap();
+
+    // Before it is lost, seat 0's installation announces a second key, from lane 0's receive
+    // position 1; every member accepts it.
+    let at = table.at;
+    let first = table.seats[0]
+        .p2mr_publish_device_record(NewDevice::Exhaustion, at)
+        .unwrap();
+    assert_eq!((first.seat, first.epoch), (0, 1));
+    deliver_records(&mut table, 0);
+    let second_key = table.seats[1]
+        .p2mr_table()
+        .unwrap()
+        .static_key(0, receive(0, 1))
+        .unwrap();
+    assert_ne!(second_key, formation_key);
+    let old_coin = *table.coins.0.keys().next().unwrap();
+    let second_coin = fund(&mut table, 0xc1, receive(0, 1));
+
+    // The recovery file: the public Agreement and every device record.
+    let agreement = table.seats[1].public_agreement().unwrap().unwrap();
+    let records = table.seats[1].p2mr_device_record_bytes().unwrap();
+    assert_eq!(records.len(), 1);
+    let address_before = table.seats[1].snapshot().address;
+
+    // Seat 0's device is lost. Its words and the file restore it on a fresh installation.
+    let custody = fixture::p2mr_custody(0).restored(&[formation_device, first.device]);
+    let mut restored = fixture::restore_p2mr_seat(0, &agreement, custody, at);
+    restored.p2mr_note_restored().unwrap();
+    assert_eq!(restored.p2mr_import_records(&records).unwrap(), 1);
+    // Its own seat's record from before the restore is its history: no alarm, not read-only.
+    let status = restored.p2mr_device_status().unwrap();
+    assert_eq!(
+        status
+            .accepted
+            .iter()
+            .map(|r| (r.seat, r.epoch, r.device))
+            .collect::<Vec<_>>(),
+        vec![(0, 1, first.device)]
+    );
+    assert!(status.compromised.is_empty());
+    assert!(!status.read_only);
+    assert_eq!(status.record_wanted, Some(NewDevice::Restore));
+    // It rebuilt the same table as every other member: keys, addresses and receive address.
+    for position in 0..3 {
+        assert_eq!(
+            restored.p2mr_table().unwrap().address(receive(0, position)),
+            table.seats[1]
+                .p2mr_table()
+                .unwrap()
+                .address(receive(0, position)),
+        );
+    }
+    assert_eq!(restored.snapshot().address, address_before);
+    table.seats[0] = restored;
+    let relays = Arc::new(MemoryRelays::new(2));
+    table.seats[0].set_p2mr_checkpoint_relays(Some(relays.clone()));
+
+    // Before its new record, every key it holds signs statelessly, the newest included.
+    let paid = request_at(&table, 1, second_coin, receive(0, 1), 30_000);
+    let txid = propose(&mut table, 1, &paid);
+    deliver_all(&mut table, 1, &txid, 0);
+    let signed = approve(&mut table, 0, &txid);
+    assert_eq!(signed.positions, vec![None]);
+    assert_eq!(signed.fallback, Some(Fallback::NotOwnDevice));
+    assert_eq!(signed.signatures[0].len(), STATELESS_SIGNATURE_SIZE);
+    let sighash = first_sighash(&mut table, 0, &txid);
+    assert!(roundtable_p2mr::signing::verify(
+        &second_key,
+        &sighash,
+        &signed.signatures[0]
+    ));
+    // Its signatures reach the others, who verify and keep them.
+    deliver_all(&mut table, 0, &txid, 0);
+    assert!(table.seats[1]
+        .p2mr_signatures(&txid)
+        .unwrap()
+        .iter()
+        .any(|(_, seat, _)| *seat == 0));
+
+    // No new record before the wallet has read the chain.
+    let at = table.at;
+    table.seats[0].p2mr_maintain_devices(at).unwrap();
+    assert_eq!(
+        table.seats[0].p2mr_device_status().unwrap().record_wanted,
+        Some(NewDevice::Restore)
+    );
+    assert!(!table.seats[0].p2mr_signs_statefully().unwrap());
+    // The chain read reports every position in use, here the coins' and a change output of
+    // seat 2's lane; the new key starts beyond each, and beyond the shown receive address.
+    table.seats[0]
+        .p2mr_note_used_positions(&[receive(0, 0), receive(0, 1), change(2, 5)])
+        .unwrap();
+    table.seats[0].p2mr_maintain_devices(at).unwrap();
+    let status = table.seats[0].p2mr_device_status().unwrap();
+    assert_eq!(status.record_wanted, None);
+    let record = status.accepted.last().unwrap().clone();
+    assert_eq!((record.seat, record.epoch, record.own), (0, 2, true));
+    assert!(![formation_device, first.device].contains(&record.device));
+    assert_eq!(record.starts[0].receive, 2);
+    assert_eq!(record.starts[2].change, 6);
+    assert!(table.seats[0].p2mr_signs_statefully().unwrap());
+
+    // Every other member accepts the new record, raises no alarm, and moves the receive
+    // address to the new key's start.
+    deliver_records(&mut table, 0);
+    let moved = table.seats[0]
+        .p2mr_table()
+        .unwrap()
+        .address(receive(0, 2))
+        .unwrap();
+    let new_key = table.seats[0]
+        .p2mr_table()
+        .unwrap()
+        .static_key(0, receive(0, 2))
+        .unwrap();
+    assert!(![formation_key, second_key].contains(&new_key));
+    for seat in 1..3 {
+        let status = table.seats[seat].p2mr_device_status().unwrap();
+        assert_eq!(status.accepted.len(), 2, "seat {seat}");
+        assert!(status.compromised.is_empty(), "seat {seat}");
+        let p2mr = table.seats[seat].p2mr_table().unwrap();
+        assert_eq!(p2mr.static_key(0, receive(0, 2)).unwrap(), new_key);
+        assert_eq!(
+            table.seats[seat].snapshot().address,
+            Some(moved.address(bitcoin::Network::Regtest.into()).to_string())
+        );
+    }
+
+    // A coin from before the restore, at the formation key: signed statelessly.
+    let paid = request_at(&table, 1, old_coin, receive(0, 0), 20_000);
+    let txid = propose(&mut table, 1, &paid);
+    deliver_all(&mut table, 1, &txid, 0);
+    let signed = approve(&mut table, 0, &txid);
+    assert_eq!(signed.positions, vec![None]);
+    assert_eq!(signed.signatures[0].len(), STATELESS_SIGNATURE_SIZE);
+    let sighash = first_sighash(&mut table, 0, &txid);
+    assert!(roundtable_p2mr::signing::verify(
+        &formation_key,
+        &sighash,
+        &signed.signatures[0]
+    ));
+
+    // A coin received at the new address: the new key signs statefully from position 0.
+    let fresh = fund(&mut table, 0xc2, receive(0, 2));
+    let paid = request_at(&table, 1, fresh, receive(0, 2), 30_000);
+    let txid = propose(&mut table, 1, &paid);
+    deliver_all(&mut table, 1, &txid, 0);
+    let signed = approve(&mut table, 0, &txid);
+    assert_eq!(signed.positions, vec![Some(0)]);
+    assert_eq!(signed.fallback, None);
+    assert_eq!(signed.signatures[0].len(), STATEFUL_SIGNATURE_SIZE);
+    let sighash = first_sighash(&mut table, 0, &txid);
+    assert!(roundtable_p2mr::signing::verify(
+        &new_key,
+        &sighash,
+        &signed.signatures[0]
+    ));
+    // Its checkpoint is at the new device id's address on every relay.
+    let address = checkpoint_address(&setup, 0, &record.device);
+    for relay in 0..2 {
+        assert_eq!(relays.held(relay, &address).len(), 1);
+    }
+    // The other members verify and keep the stateful signature too.
+    deliver_all(&mut table, 0, &txid, 0);
+    assert!(table.seats[2]
+        .p2mr_signatures(&txid)
+        .unwrap()
+        .iter()
+        .any(|(_, seat, sig)| *seat == 0 && sig.len() == STATEFUL_SIGNATURE_SIZE));
 }
 
 #[test]

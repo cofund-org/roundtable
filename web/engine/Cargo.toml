@@ -18,6 +18,7 @@ k256 = { version = "=0.13.4", default-features = false, features = ["alloc", "ar
 rand_core = "0.6"
 roundtable = { path = "../../crates/roundtable", features = ["browser"] }
 roundtable-core = { path = "../../crates/roundtable-core" }
+roundtable-p2mr = { path = "../../crates/roundtable-p2mr" }
 bdk_wallet = { version = "=3.1.0", default-features = false, features = ["std", "keys-bip39"] }
 bdk_chain = { version = "=0.23.4", default-features = false, features = ["std"] }
 bdk_core = { version = "=0.6.4", default-features = false, features = ["std"] }
@@ -39,6 +40,13 @@ js-sys = "=0.3.104"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 sqlite-wasm-rs = "=0.5.5"
 rsqlite-vfs = "=0.1.1"
+
+# SHRINCS key generation in native tests: about 34.5 million SHA-256 compressions per static key.
+[profile.dev.package.roundtable-shrincs]
+opt-level = 3
+
+[profile.dev.package.bitcoin_hashes]
+opt-level = 3
 
 [profile.release]
 opt-level = "s"

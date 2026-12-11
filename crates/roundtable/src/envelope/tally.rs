@@ -1,5 +1,9 @@
 //! Only this verified original class can become checkpoint authority in P3.
 //! Ordinary retained/forwarded seals remain public evidence, never permits.
+//!
+//! The carrier itself, [`mint_indexed`] and [`open_indexed`], is shared with a Post-quantum
+//! table's state checkpoints (`crate::table::p2mr_relays`): an ordinary table event under one
+//! `["c", slot]` tag, whose seal time and `created_at` are equal.
 use super::{build, open, payload::Payload};
 use crate::{
     addressing::{Addressing, CheckpointSlot},
@@ -34,11 +38,42 @@ pub(crate) fn build_original(
         body: sign_protocol::encode_checkpoint(checkpoint).map_err(|_| Error::Encoding)?,
     };
     let at = u64::from(checkpoint.timestamp);
-    let seal = build::build_seal(stream, member, &payload, &policy.wallet, at, entropy)
+    let slot = CheckpointSlot::new(policy, owner, publisher.public())?;
+    mint_indexed(
+        stream,
+        member,
+        publisher,
+        &slot,
+        &payload,
+        &policy.wallet,
+        at,
+        Some(owner),
+        entropy,
+    )
+}
+
+/// Seal `payload` at `at` and carry it as an ordinary table event at `slot`: the table's
+/// encrypted envelope and size classes, the one `["c", slot]` tag, signed by `publisher`, and
+/// `created_at` equal to the seal time.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The stream, both signers, the slot and the payload are separate."
+)]
+pub(crate) fn mint_indexed(
+    stream: &StreamKey,
+    member: &impl StreamSigner,
+    publisher: &(impl StreamSigner + ?Sized),
+    slot: &CheckpointSlot,
+    payload: &Payload,
+    wallet: &[u8; 32],
+    at: u64,
+    original_seat: Option<u8>,
+    entropy: &mut impl Entropy,
+) -> Result<Minted, Error> {
+    let seal = build::build_seal(stream, member, payload, wallet, at, entropy)
         .map_err(|_| Error::Encoding)?;
     let content =
         build::encrypt(stream.conversation(), &seal, entropy).map_err(|_| Error::Encoding)?;
-    let slot = CheckpointSlot::new(policy, owner, publisher.public())?;
     let event = event::mint(
         publisher,
         crate::ROUNDTABLE_KIND,
@@ -51,10 +86,30 @@ pub(crate) fn build_original(
         return Err(Error::Bounds);
     }
     #[cfg(any(test, feature = "test-support"))]
-    super::publication_observer::record(stream, &policy.wallet, &event, Some(owner));
+    super::publication_observer::record(stream, wallet, &event, original_seat);
+    #[cfg(not(any(test, feature = "test-support")))]
+    let _ = original_seat;
     // The developer log learns what this message is, as it does for one built in build.rs.
-    crate::socket::observation::emit_built(&event.id, &seal, &payload);
+    crate::socket::observation::emit_built(&event.id, &seal, payload);
     Ok(event)
+}
+
+/// Admit an event at `slot` and open its envelope: the admitted outer event, its exact stored
+/// bytes and the opened seal. What the payload says, and that the seal time equals the
+/// event's `created_at`, are the caller's to check.
+pub(crate) fn open_indexed(
+    event: &[u8],
+    stream: &StreamKey,
+    wallet: &[u8; 32],
+    slot: &CheckpointSlot,
+    window: Window,
+) -> Result<(event::Admitted, Vec<u8>, open::Opened), Error> {
+    let (admitted, wire) =
+        event::admit_for_storage(event, slot, window).map_err(|_| Error::Proof)?;
+    // The event is in hand here and not on its way through the socket, so name it for the log.
+    crate::socket::observation::note_event(&admitted.id, &admitted.content);
+    let opened = open::open_wrap(stream, wallet, &admitted.content).map_err(|_| Error::Proof)?;
+    Ok((admitted, wire, opened))
 }
 
 /// Carries authenticated public state and an original EVENT identity only.
@@ -87,12 +142,7 @@ pub(crate) fn open_original(
     window: Window,
 ) -> Result<Original, Error> {
     let slot = CheckpointSlot::new(policy, owner, local_publisher)?;
-    let (admitted, wire) =
-        event::admit_for_storage(event, &slot, window).map_err(|_| Error::Proof)?;
-    // The event is in hand here and not on its way through the socket, so name it for the log.
-    crate::socket::observation::note_event(&admitted.id, &admitted.content);
-    let opened =
-        open::open_wrap(stream, &policy.wallet, &admitted.content).map_err(|_| Error::Proof)?;
+    let (admitted, wire, opened) = open_indexed(event, stream, &policy.wallet, &slot, window)?;
     let Payload::FixedSigning {
         wallet_id,
         unsigned_txid,

@@ -14,6 +14,8 @@ mod electrum_transport;
 pub mod host_handles;
 mod native_task;
 mod network_runtime;
+mod p2mr_payment;
+mod p2mr_tracking;
 mod wait;
 mod wallet_store;
 use crate::wallet::os::fs;
@@ -179,13 +181,15 @@ pub enum BrowserNetwork {
     Regtest,
     Signet,
     Mutinynet,
+    /// Shrincsnet's custom Signet, with P2MR and SHRINCS active: Post-quantum tables only.
+    Shrincsnet,
 }
 
 impl BrowserNetwork {
     const fn bitcoin(self) -> Network {
         match self {
             Self::Regtest => Network::Regtest,
-            Self::Signet | Self::Mutinynet => Network::Signet,
+            Self::Signet | Self::Mutinynet | Self::Shrincsnet => Network::Signet,
         }
     }
 
@@ -194,6 +198,7 @@ impl BrowserNetwork {
             Self::Regtest => roundtable::Network::Regtest,
             Self::Signet => roundtable::Network::Signet,
             Self::Mutinynet => roundtable::Network::Mutinynet,
+            Self::Shrincsnet => roundtable::Network::Shrincsnet,
         }
     }
 
@@ -202,6 +207,7 @@ impl BrowserNetwork {
             Self::Regtest => "regtest",
             Self::Signet => "signet",
             Self::Mutinynet => "mutinynet",
+            Self::Shrincsnet => "shrincsnet",
         }
     }
 }
@@ -1018,6 +1024,10 @@ const PUBLIC_SIGNET_CHECKPOINT_HASH: &str =
 const MUTINYNET_CHECKPOINT_HEIGHT: u32 = 293_175;
 const MUTINYNET_CHECKPOINT_HASH: &str =
     "00000189b8ff4dd7663675f47e31697cf198dd89f881773d74329f30c250baa1";
+// TODO(Shrincsnet, design stage 6): pin a historical block of Shrincsnet's TLS Electrum
+// service once its `wss://` endpoint exists. Shrincsnet shares Signet's genesis, so until a
+// block is pinned every Shrincsnet server is refused rather than any custom Signet accepted.
+const SHRINCSNET_CHECKPOINT: Option<(u32, &str)> = None;
 
 // Admission before wallet queries, updates, broadcasts, or caching. This detects chain
 // misconfiguration; it is not independent consensus validation of an untrusted server.
@@ -1038,6 +1048,12 @@ fn validate_electrum_chain(
             MUTINYNET_CHECKPOINT_HASH,
             "Mutinynet",
         )),
+        BrowserNetwork::Shrincsnet => {
+            let (height, hash) = SHRINCSNET_CHECKPOINT.ok_or_else(|| {
+                BrowserError::electrum("Shrincsnet has no pinned block yet; use regtest")
+            })?;
+            Some((height, hash, "Shrincsnet"))
+        }
     };
     if let Some((height, expected, label)) = checkpoint {
         let observed = header_hash(height).map_err(|error| {

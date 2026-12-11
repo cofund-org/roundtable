@@ -211,3 +211,97 @@ impl TreeCache {
         })
     }
 }
+
+/// Builds the [`TreeCache`] of a balanced tree a few cached nodes at a time, so that a caller
+/// without threads can spread key generation over many short turns. The result is the cache
+/// [`crate::keygen_with_cache`] returns for the same seed and depths.
+#[derive(Clone)]
+pub struct CacheBuilder {
+    h: Hasher,
+    sk_seed: Node,
+    tree_depth: u8,
+    cache_depth: u8,
+    layer: Vec<Node>,
+}
+
+impl core::fmt::Debug for CacheBuilder {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("CacheBuilder")
+            .field("tree_depth", &self.tree_depth)
+            .field("cache_depth", &self.cache_depth)
+            .field("done", &self.layer.len())
+            .finish()
+    }
+}
+
+impl CacheBuilder {
+    /// Starts the cache of the balanced tree of depth `tree_depth` of the key generated from
+    /// `seed`, keeping depth `cache_depth`. Nothing is computed yet.
+    pub fn new(
+        seed: &[u8; crate::SEED_SIZE],
+        tree_depth: u8,
+        cache_depth: u8,
+    ) -> Result<Self, crate::Error> {
+        if cache_depth > tree_depth || tree_depth > 30 {
+            return Err(crate::Error::InvalidFxmssStructure);
+        }
+        let sk_seed: Node = seed[0..16].try_into().expect("16 bytes");
+        let pk_seed: Node = seed[32..48].try_into().expect("16 bytes");
+        Ok(CacheBuilder {
+            h: Hasher::new(&pk_seed),
+            sk_seed,
+            tree_depth,
+            cache_depth,
+            layer: Vec::with_capacity(1usize << cache_depth),
+        })
+    }
+
+    /// The number of cached nodes computed so far, and the number in all.
+    pub fn progress(&self) -> (usize, usize) {
+        (self.layer.len(), 1usize << self.cache_depth)
+    }
+
+    /// Whether every cached node has been computed.
+    pub fn is_done(&self) -> bool {
+        self.layer.len() == 1usize << self.cache_depth
+    }
+
+    /// Computes up to `nodes` more cached nodes. Each costs one subtree of
+    /// `2**(tree_depth - cache_depth)` leaves. Returns whether the layer is complete.
+    pub fn step(&mut self, nodes: usize) -> bool {
+        let height = FXMSS_HEIGHT - self.cache_depth;
+        let total = 1usize << self.cache_depth;
+        let end = total.min(self.layer.len().saturating_add(nodes));
+        for i in self.layer.len()..end {
+            let node = fxmss_node(
+                &self.h,
+                &self.sk_seed,
+                i as u64,
+                height,
+                true,
+                self.tree_depth,
+            );
+            self.layer.push(node);
+        }
+        self.is_done()
+    }
+
+    /// The finished cache, once [`Self::step`] has computed every node.
+    pub fn finish(self) -> Option<TreeCache> {
+        if !self.is_done() {
+            return None;
+        }
+        let mut top = self.layer.clone();
+        let mut height = FXMSS_HEIGHT - self.cache_depth;
+        while top.len() > 1 {
+            top = parent_layer(&self.h, &top, 0, height);
+            height += 1;
+        }
+        Some(TreeCache {
+            tree_depth: self.tree_depth,
+            cache_depth: self.cache_depth,
+            root: top[0],
+            layer: self.layer,
+        })
+    }
+}

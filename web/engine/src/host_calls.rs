@@ -278,6 +278,7 @@ pub fn engine_recovery_wallet_id(
         "REGTEST" => BrowserNetwork::Regtest,
         "SIGNET" => BrowserNetwork::Signet,
         "MUTINYNET" => BrowserNetwork::Mutinynet,
+        "SHRINCSNET" => BrowserNetwork::Shrincsnet,
         _ => return Err(JsValue::from_str("Unsupported Bitcoin network")),
     };
     let result = crate::wallet::browser_recovery_wallet_id(custody as i32, file as i32, expected);

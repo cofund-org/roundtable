@@ -45,7 +45,12 @@ pub enum Command {
         blocks: u32,
         mode: Option<FeeMode>,
     },
+    /// `blockchain.relayfee`: the server's minimum relay fee, BTC per kvB.
     RelayFee,
+    /// `mempool.get_info` (protocol 1.6): the mempool minimum, minimum relay and incremental
+    /// relay fees, BTC per kvB. Post-quantum tables price their fee floor at the larger of the
+    /// first two.
+    MempoolInfo,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FeeMode {
@@ -138,7 +143,9 @@ impl Command {
                 }
                 ("blockchain.estimatefee", params)
             }
-            Self::RelayFee => ("server.relayfee", vec![]),
+            // The Electrum method is `blockchain.relayfee`; there is no `server.relayfee`.
+            Self::RelayFee => ("blockchain.relayfee", vec![]),
+            Self::MempoolInfo => ("mempool.get_info", vec![]),
         };
         Ok(Custom {
             method: method.into(),
@@ -293,6 +300,14 @@ impl Command {
                         return Ok(Class::FeeUnavailable);
                     }
                     return Err(Error::Validation);
+                }
+            }
+            Self::MempoolInfo => {
+                for field in ["mempoolminfee", "minrelaytxfee", "incrementalrelayfee"] {
+                    v[field]
+                        .as_f64()
+                        .filter(|f| f.is_finite() && *f >= 0.0)
+                        .ok_or(Error::Validation)?;
                 }
             }
         }

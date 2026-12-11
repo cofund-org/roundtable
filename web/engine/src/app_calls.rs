@@ -673,3 +673,25 @@ pub fn app_decisions_set_developer_log(decisions_id: u32, log: u32) -> Result<()
     tick();
     Ok(())
 }
+
+// A Post-quantum table's wallet lives the life a BDK table's does: opened with the table,
+// refreshed by the wallet jobs, projected into the snapshot, and paid through the
+// `PreparePayment` command (`crate::wallet::session::p2mr_wallet`). This one direct call
+// remains, for the coin list with each coin's coordinates that the snapshot does not carry.
+
+fn live_session(id: u32) -> Result<Arc<BrowserTableSession>, JsValue> {
+    session(id)?.ok_or_else(|| JsValue::from_str("no such session"))
+}
+
+fn json(value: &impl serde::Serialize) -> Result<String, JsValue> {
+    serde_json::to_string(value).map_err(refused)
+}
+
+/// The Post-quantum wallet's coins and history as last read from the chain, as JSON. No
+/// network.
+#[wasm_bindgen]
+pub fn app_p2mr_wallet(session_id: u32) -> Result<String, JsValue> {
+    let result = live_session(session_id)?.p2mr_wallet();
+    tick();
+    json(&result.map_err(refusal)?)
+}

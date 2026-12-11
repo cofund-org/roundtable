@@ -263,6 +263,40 @@ fn stored_cache_restores_the_key() {
     .is_err());
 }
 
+/// A restored member rebuilds an old key from its words and the public key alone, without its
+/// tree, and signs statelessly with it; a stateful signature is refused.
+#[test]
+fn a_key_rebuilt_without_its_tree_signs_statelessly_only() {
+    let m = &members()[0];
+    let key = m.static_key.key();
+    let rebuilt = StaticKey::stateless_only(&m.account, &SETUP, &m.device, &key).unwrap();
+    assert_eq!(rebuilt.key(), key);
+    assert!(rebuilt.cache_bytes().is_empty());
+    let digest = [6u8; 32];
+    let signed = signing::sign(&rebuilt, &digest, SigningPath::Stateless).unwrap();
+    assert!(signing::verify(&key, &digest, &signed));
+    assert_eq!(signing::signature_position(&signed), None);
+    // The same bytes as the full key's stateless signature.
+    assert_eq!(
+        signed,
+        signing::sign(&m.static_key, &digest, SigningPath::Stateless).unwrap()
+    );
+    assert_eq!(
+        signing::sign(&rebuilt, &digest, SigningPath::Stateful { position: 0 }),
+        Err(Error::CacheMismatch)
+    );
+    // Another device id's key, another member's key, and an identity key are refused.
+    let other = &members()[1];
+    assert_eq!(
+        StaticKey::stateless_only(&m.account, &SETUP, &DeviceId([9; 20]), &key).err(),
+        Some(Error::InvalidKey)
+    );
+    assert!(
+        StaticKey::stateless_only(&m.account, &SETUP, &m.device, &other.static_key.key()).is_err()
+    );
+    assert!(StaticKey::stateless_only(&m.account, &SETUP, &m.device, &m.identity.key()).is_err());
+}
+
 fn record(epoch: u32, device: u8, starts: u32) -> DeviceRecord {
     DeviceRecord {
         setup_id: SETUP,

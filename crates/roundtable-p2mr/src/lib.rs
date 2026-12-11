@@ -18,7 +18,7 @@ pub mod signing;
 pub mod weight;
 
 pub use address::{AddressSecret, Coordinates, Keychain, MultisigLeaf, P2mrAddress};
-pub use keys::{AccountKey, DeviceId, IdentityKey, P2mrKey, SetupId, StaticKey};
+pub use keys::{AccountKey, DeviceId, IdentityKey, P2mrKey, SetupId, StaticKey, StaticKeyBuilder};
 pub use records::{Checkpoint, Counter, DeviceRecord, LaneStarts, RecoveryFile};
 pub use signing::SigningPath;
 

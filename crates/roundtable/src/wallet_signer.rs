@@ -158,6 +158,18 @@ pub mod p2mr {
             sighash: &[u8; 32],
             path: roundtable_p2mr::SigningPath,
         ) -> Result<Vec<u8>, Refused>;
+        /// Sign a P2MR signature hash statelessly with `static_key`, the static key of
+        /// `device`, rebuilt from the recovery words and the public key alone: no tree and no
+        /// cache. This is how a restored seat signs for coins at a device id it may have used
+        /// on another installation, which it must never use statefully again. Refused if
+        /// `static_key` is not this seat's key for `device`.
+        fn sign_stateless(
+            &self,
+            setup: [u8; 32],
+            device: [u8; 20],
+            static_key: &[u8; 49],
+            sighash: &[u8; 32],
+        ) -> Result<Vec<u8>, Refused>;
         /// Encrypt a state checkpoint of `device` for the relays, under keys from the
         /// recovery words (`docs/p2mr-multisig-spec.md` §5). `nonce` is fresh randomness.
         fn seal_checkpoint(
@@ -213,6 +225,25 @@ pub mod p2mr {
             )
             .map_err(|_| Refused)?;
             roundtable_p2mr::signing::sign(&key, sighash, path).map_err(|_| Refused)
+        }
+
+        fn sign_stateless(
+            &self,
+            setup: [u8; 32],
+            device: [u8; 20],
+            static_key: &[u8; 49],
+            sighash: &[u8; 32],
+        ) -> Result<Vec<u8>, Refused> {
+            let public = roundtable_p2mr::P2mrKey::from_slice(static_key).map_err(|_| Refused)?;
+            let key = roundtable_p2mr::StaticKey::stateless_only(
+                self,
+                &setup,
+                &roundtable_p2mr::DeviceId(device),
+                &public,
+            )
+            .map_err(|_| Refused)?;
+            roundtable_p2mr::signing::sign(&key, sighash, roundtable_p2mr::SigningPath::Stateless)
+                .map_err(|_| Refused)
         }
 
         fn seal_checkpoint(

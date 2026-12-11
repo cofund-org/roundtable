@@ -854,7 +854,10 @@ impl Participant {
         if &core.chain != expected_chain
             || claim.coordination != public_key(coordination)
             || claim.publisher != public_key(&publisher(coordination, core.id())?)
-            || *key != binding(account)
+            // A Post-quantum seat's binding holds SHRINCS keys, not this account's: the
+            // coordination key above authenticates the seat, and its keys come from the same
+            // recovery words through its P2MR custody once that is attached.
+            || (!matches!(key, KeyBinding::P2mr { .. }) && *key != binding(account))
             || !matches!(approvals.get(usize::from(seat)), Some(Wire::Approval { seat: own, configuration: id, .. }) if *own == seat && *id == configuration.id())
         {
             return Err(Error::Unauthorized);
@@ -1186,6 +1189,18 @@ impl Participant {
         let setup = self.session.intent()?.intent()?.id();
         Ok(Some((custody, setup, binding, cache.to_vec())))
     }
+    /// This Post-quantum seat's custody and setup id, once custody is attached. A restored
+    /// seat has no stored binding or tree cache ([`Self::p2mr_signing`] is `None`): it signs
+    /// its old keys statelessly through the custody alone, and draws a new device id.
+    pub(crate) fn p2mr_custody(
+        &self,
+    ) -> Result<Option<(std::sync::Arc<dyn crate::wallet_signer::p2mr::P2mrCustody>, Id)>, Error>
+    {
+        let Some(custody) = self.p2mr_custody.clone() else {
+            return Ok(None);
+        };
+        Ok(Some((custody, self.session.intent()?.intent()?.id())))
+    }
     /// The table root a Post-quantum candidate's addresses derive from: the one this seat
     /// holds, or else the one its box in the candidate opens to. `None` for other profiles
     /// and before a candidate.
@@ -1429,6 +1444,15 @@ impl Participant {
         // else folds its write-ahead file back into the database.
         self.ledger.maintain_wal().map_err(|_| Error::Storage)?;
         self.session.observe_time(&mut self.ledger, now)?;
+        // A Post-quantum seat whose custody was still generating its keys when it was
+        // attached (a static key takes seconds) enrolls in the first turn after they are ready.
+        if self.p2mr_custody.is_some() && self.session.p2mr_binding()?.is_none() {
+            match self.enroll(now) {
+                // Keys not ready yet, or this seat may no longer enroll.
+                Ok(()) | Err(Error::Dependency | Error::Decision) => {}
+                Err(error) => return Err(error),
+            }
+        }
         let foreground = self.foreground_authority.clone();
         if !self.session.delivery_allowed(now, foreground.as_ref()) {
             self.transport = None;

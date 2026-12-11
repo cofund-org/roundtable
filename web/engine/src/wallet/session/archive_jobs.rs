@@ -67,6 +67,22 @@ pub(super) fn verify_sealed(
         return Err(file_kind::wrong_file(false));
     }
     let failure = || invalid("the saved recovery file could not be verified");
+    if app_files::is_p2mr_recovery(bytes) {
+        // A Post-quantum recovery file is current when it holds this table's Agreement and
+        // every device record this device holds.
+        if state.context.wallet_kind != BrowserTableWalletKind::PostQuantum
+            || !state.member.is_formed()
+        {
+            return Err(failure());
+        }
+        let (network, agreement, records) = state.p2mr_recovery_parts().map_err(|_| failure())?;
+        let file = crate::wallet::p2mr_tracking::decode_recovery_file(bytes, Some(network))
+            .map_err(|_| failure())?;
+        if file.agreement != agreement || !records.iter().all(|r| file.records.contains(r)) {
+            return Err(failure());
+        }
+        return state.snapshot();
+    }
     if !recovery::is_sealed_recovery(&bytes) {
         return Err(failure());
     }
@@ -187,6 +203,9 @@ impl Source {
                     BrowserTableArchiveAction::ExportRecovery => {
                         Zeroizing::new(state.recovery_export_bytes()?)
                     }
+                    BrowserTableArchiveAction::ExportWatchOnly {
+                        acknowledged_warning,
+                    } => Zeroizing::new(state.p2mr_watch_only_bytes(acknowledged_warning)?),
                     _ => return Err(invalid("archive operation kind mismatch")),
                 };
                 // Invitation authorization stays locked through the write, as in
@@ -221,6 +240,13 @@ impl Source {
                             .export_frost_recovery(self.now)
                             .map_err(core_error)?
                     {
+                        return Err(invalid("the recovery file belongs to another table"));
+                    }
+                } else if state.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+                    let file = crate::wallet::p2mr_tracking::decode_recovery_file(&bytes, None)
+                        .map_err(|_| invalid("the recovery file is malformed"))?;
+                    let agreement = state.member.public_agreement().map_err(core_error)?;
+                    if agreement.as_deref() != Some(file.agreement.as_slice()) {
                         return Err(invalid("the recovery file belongs to another table"));
                     }
                 } else {
@@ -404,6 +430,7 @@ impl BrowserTableArchiveJob {
             action,
             BrowserTableArchiveAction::WriteInvitation { .. }
                 | BrowserTableArchiveAction::ExportRecovery
+                | BrowserTableArchiveAction::ExportWatchOnly { .. }
         );
         let file = regular_fd(file_descriptor, writing)?;
         let execution = session.execution.capture().ok();

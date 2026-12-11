@@ -8,6 +8,9 @@ pub enum ArchiveAction {
     ExportRecovery,
     VerifyRecovery,
     MatchRecovery,
+    /// A Post-quantum table's watch-only export (`RTBLPQW1`): it reveals every address of
+    /// the table, so it is written only after the user acknowledged that warning.
+    ExportWatchOnly { acknowledged_warning: bool },
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,7 +24,7 @@ impl ArchiveAction {
         matches!(
             (self, result),
             (
-                Self::WriteInvitation { .. } | Self::ExportRecovery,
+                Self::WriteInvitation { .. } | Self::ExportRecovery | Self::ExportWatchOnly { .. },
                 ArchiveResult::Saved
             ) | (Self::VerifyRecovery, ArchiveResult::Verified { .. })
                 | (Self::MatchRecovery, ArchiveResult::Matched { .. })

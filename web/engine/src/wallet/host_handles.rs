@@ -25,6 +25,12 @@ pub const MAX_HANDLES: usize = 16;
 /// The largest file: every attachment the binding reads or writes is bounded
 /// by `app_files::MAX_ATTACHMENT_BYTES`, 128 KiB.
 pub const MAX_FILE_BYTES: usize = 128 * 1024;
+
+/// A file's bound by its first bytes: a Post-quantum recovery file or watch-only export has
+/// its type's own 1 MiB limit; every other file keeps [`MAX_FILE_BYTES`].
+fn file_bound(bytes: &[u8]) -> usize {
+    roundtable::app::files::bound_for(bytes).max(MAX_FILE_BYTES)
+}
 /// The largest custody deposit; the reader checks the exact length.
 const MAX_CUSTODY_BYTES: usize = 1024;
 
@@ -91,7 +97,7 @@ pub fn deposit_custody(bytes: Vec<u8>) -> Result<i32, BrowserError> {
 /// Refuses an empty or oversized file, or a full table.
 pub fn deposit_file(bytes: Vec<u8>) -> Result<i32, BrowserError> {
     let bytes = Zeroizing::new(bytes);
-    if bytes.is_empty() || bytes.len() > MAX_FILE_BYTES {
+    if bytes.is_empty() || bytes.len() > file_bound(&bytes) {
         return Err(BrowserError::invalid(
             "file is empty or exceeds the attachment bound",
         ));
@@ -189,7 +195,7 @@ impl FileHandle {
 
     /// Write `bytes` into the file, which must still be empty.
     pub(crate) fn write_once(&self, bytes: &[u8]) -> Result<(), ()> {
-        if bytes.len() > MAX_FILE_BYTES {
+        if bytes.len() > file_bound(bytes) {
             return Err(());
         }
         let mut contents = self.0.lock().map_err(|_| ())?;

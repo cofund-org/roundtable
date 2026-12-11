@@ -132,6 +132,11 @@ mod file_kind;
 
 mod creation;
 mod frost;
+mod p2mr_wallet;
+pub use p2mr_wallet::{
+    BrowserTableP2mrCoin, BrowserTableP2mrPayee, BrowserTableP2mrProposal,
+    BrowserTableP2mrTransaction, BrowserTableP2mrWallet,
+};
 
 mod opening;
 
@@ -250,9 +255,23 @@ fn member_bitcoin_key(
             public_share: share.to_string(),
             group_public_key: root.to_string(),
         },
-        // Post-quantum tables are not yet projected to the page.
-        KeyBinding::P2mr { .. } => return None,
+        KeyBinding::P2mr {
+            device,
+            static_key,
+            identity_key,
+            ..
+        } => BrowserTableMemberBitcoinKey::PostQuantum {
+            candidate_id,
+            device_id: hex(device),
+            static_key_fingerprint: p2mr_key_fingerprint(static_key),
+            identity_key_fingerprint: p2mr_key_fingerprint(identity_key),
+        },
     })
+}
+
+/// A Post-quantum key's fingerprint: the first 8 bytes of the SHA-256 of the 49-byte key.
+fn p2mr_key_fingerprint(key: &[u8; 49]) -> String {
+    hex(&sha256::Hash::hash(key).to_byte_array()[..8])
 }
 
 /// Exact native review capability retained until an explicit human approval.
@@ -339,6 +358,8 @@ struct SessionState {
     /// Payments this device's own chain readings have seen sent and the wallet did not
     /// list when last read, newest last, at most [`SENT_SEEN_LIMIT`]. See `sent_unlisted`.
     sent_seen: std::collections::VecDeque<Txid>,
+    /// A Post-quantum table's wallet: its own model, in place of the BDK wallet.
+    p2mr: p2mr_wallet::P2mrSession,
 }
 
 /// How many payments seen sent a session remembers. The host looks once per payment, so
@@ -1806,6 +1827,16 @@ impl BrowserTableSession {
             )?;
             participant.enable_frost(host, now).map_err(core_error)?;
             participant
+        } else if context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            let mut participant = participant;
+            let custody = seeded_custody::p2mr_custody(&custody.bytes)?;
+            match participant.enable_p2mr(custody, now) {
+                // The static key is still being generated between calls
+                // (`signers::p2mr`); formation enrolls in its first poll after.
+                Ok(()) | Err(roundtable::table::negotiation::Error::Dependency) => {}
+                Err(error) => return Err(core_error(error)),
+            }
+            participant
         } else {
             participant
         };
@@ -1888,6 +1919,7 @@ impl BrowserTableSession {
             chain_scan_cursor: 0,
             broadcast_cursor: 0,
             sent_seen: Default::default(),
+            p2mr: Default::default(),
         };
         let wallet_open_owner = state.wallet_open.owner();
         let preparation_commit = state.preparation_commit.clone();
@@ -2102,7 +2134,7 @@ impl SessionState {
     }
 
     /// Capture recovery bytes without a projection, execution lease or store mutation.
-    fn recovery_export_bytes(&self) -> Result<Vec<u8>, BrowserError> {
+    fn recovery_export_bytes(&mut self) -> Result<Vec<u8>, BrowserError> {
         match self.context.wallet_kind {
             BrowserTableWalletKind::Frost => {
                 let archive = self
@@ -2119,7 +2151,53 @@ impl SessionState {
                     .ok_or_else(|| invalid("the complete recovery archive is not available yet"))?;
                 recovery::wrap(&self.custody, &archive)
             }
+            BrowserTableWalletKind::PostQuantum => {
+                let (network, agreement, records) = self.p2mr_recovery_parts()?;
+                crate::wallet::p2mr_tracking::encode_recovery_file(network, agreement, records)
+                    .map_err(|_| invalid("the Post-quantum recovery file exceeds its bound"))
+            }
         }
+    }
+
+    /// The parts of a Post-quantum recovery file (spec §6): the network's invitation context
+    /// code, the public Agreement and every device record. Not encrypted: all of it is public.
+    fn p2mr_recovery_parts(&mut self) -> Result<(u8, Vec<u8>, Vec<Vec<u8>>), BrowserError> {
+        let network = match mobile_network(self.context.identity.network)? {
+            BrowserNetwork::Shrincsnet => roundtable_p2mr::NETWORK_SHRINCSNET,
+            BrowserNetwork::Regtest => roundtable_p2mr::NETWORK_REGTEST,
+            _ => return Err(invalid("Post-quantum tables run on Shrincsnet or regtest only")),
+        };
+        let agreement = self
+            .member
+            .public_agreement()
+            .map_err(core_error)?
+            .ok_or_else(|| invalid("the complete recovery archive is not available yet"))?;
+        let records = self
+            .member
+            .p2mr_device_record_bytes()
+            .map_err(core_error)?;
+        Ok((network, agreement, records))
+    }
+
+    /// The watch-only export (`RTBLPQW1`, spec §6): the recovery file and the table's address
+    /// secret. It reveals every address of the table, past and future, though it gives no
+    /// power to spend; it is written only once the user acknowledged that warning.
+    fn p2mr_watch_only_bytes(
+        &mut self,
+        acknowledged_warning: bool,
+    ) -> Result<Vec<u8>, BrowserError> {
+        if self.context.wallet_kind != BrowserTableWalletKind::PostQuantum {
+            return Err(invalid("only a Post-quantum table has a watch-only export"));
+        }
+        if !acknowledged_warning {
+            return Err(invalid(
+                "the watch-only export reveals every address of this table: acknowledge the warning first",
+            ));
+        }
+        let (network, agreement, records) = self.p2mr_recovery_parts()?;
+        let secret = self.member.p2mr_address_secret().map_err(core_error)?;
+        crate::wallet::p2mr_tracking::encode_watch_only(network, agreement, records, &secret)
+            .map_err(|_| invalid("the watch-only export exceeds its bound"))
     }
 
     fn require_synced_spend_view(
@@ -2158,6 +2236,10 @@ impl SessionState {
             || self.member.plane() != roundtable::crypto::stream::Plane::Table
         {
             return Ok(());
+        }
+        // A Post-quantum table's proposals live in its own P2MR database.
+        if self.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            return self.p2mr_project_motions();
         }
 
         if self.delivery_read_priority()? {
@@ -2223,6 +2305,7 @@ impl SessionState {
             self.poll_wallet_open()?;
         }
         let opening = self.wallet_open.pending();
+        let post_quantum = self.p2mr_projection();
         mark_snapshot!("poll-open");
         if self.protocol_storage_pending() || (opening && self.advisory_snapshot.is_some()) {
             let mut snapshot =
@@ -2489,6 +2572,10 @@ impl SessionState {
                             "{} of {} signatures · Native SegWit",
                             self.context.identity.threshold, self.context.identity.members
                         ),
+                        BrowserTableWalletKind::PostQuantum => format!(
+                            "{} of {} signatures · P2MR · SHRINCS",
+                            self.context.identity.threshold, self.context.identity.members
+                        ),
                     }),
                 own_claim_id: self.member.own_claim_id().map(|id| hex(&id)),
                 shareable_seats: self
@@ -2616,6 +2703,7 @@ impl SessionState {
             publication_refused: snapshot.work.blocked_publications > 0,
             send_waiting_seats: self.send_waiting_seats(opening),
             sent_unlisted: self.sent_unlisted(),
+            post_quantum,
             work: BrowserTableWork {
                 signing_continuation_ready: !opening && self.signing_continuation_ready(),
                 public_inbox_continuation_ready: !opening
@@ -2771,6 +2859,10 @@ fn supports_session_quorum(kind: BrowserTableWalletKind, members: usize, thresho
             browser_table_frost_available()
                 && matches!((members, threshold), (2, 2) | (3, 2) | (5, 3))
         }
+        // `docs/post-quantum-multisig.md` §6.1.
+        BrowserTableWalletKind::PostQuantum => {
+            matches!((members, threshold), (2, 2) | (3, 2) | (5, 3))
+        }
     }
 }
 
@@ -2783,6 +2875,7 @@ fn session_choice(kind: BrowserTableWalletKind) -> Choice {
         BrowserTableWalletKind::ScriptMultisig => Choice::P2wshHd,
         BrowserTableWalletKind::Musig2 => Choice::Musig2Tally,
         BrowserTableWalletKind::Frost => Choice::FrostTally,
+        BrowserTableWalletKind::PostQuantum => Choice::P2mrShrincs,
     }
 }
 
@@ -2793,9 +2886,7 @@ fn invitation_wallet_kind(invitation: &Invitation) -> Result<BrowserTableWalletK
         Choice::P2wshHd => BrowserTableWalletKind::ScriptMultisig,
         Choice::Musig2Tally => BrowserTableWalletKind::Musig2,
         Choice::FrostTally => BrowserTableWalletKind::Frost,
-        Choice::P2mrShrincs => {
-            return Err(invalid("Post-quantum tables are not available in this build yet"))
-        }
+        Choice::P2mrShrincs => BrowserTableWalletKind::PostQuantum,
     })
 }
 
@@ -2823,6 +2914,8 @@ fn encode_context(context: &SessionContext) -> Result<Zeroizing<Vec<u8>>, Browse
                 BrowserNetwork::Regtest => 0,
                 BrowserNetwork::Signet => 1,
                 BrowserNetwork::Mutinynet => 2,
+                // A new code: the codes of existing contexts do not change.
+                BrowserNetwork::Shrincsnet => 3,
             })
         })
         .and_then(|e| e.u32(members))
@@ -2851,6 +2944,7 @@ fn encode_context(context: &SessionContext) -> Result<Zeroizing<Vec<u8>>, Browse
             BrowserTableWalletKind::ScriptMultisig => 0,
             BrowserTableWalletKind::Musig2 => 1,
             BrowserTableWalletKind::Frost => 2,
+            BrowserTableWalletKind::PostQuantum => 3,
         })
         .map_err(core_error)?;
     Ok(Zeroizing::new(encoder.into_writer()))
@@ -2879,6 +2973,7 @@ fn decode_context(bytes: &[u8]) -> Result<SessionContext, BrowserError> {
         0 => roundtable::Network::Regtest,
         1 => roundtable::Network::Signet,
         2 => roundtable::Network::Mutinynet,
+        3 => roundtable::Network::Shrincsnet,
         _ => return Err(invalid("session network is invalid")),
     };
     let members = decoder.u32().map_err(core_error)? as usize;
@@ -2905,10 +3000,19 @@ fn decode_context(bytes: &[u8]) -> Result<SessionContext, BrowserError> {
         0 => BrowserTableWalletKind::ScriptMultisig,
         1 => BrowserTableWalletKind::Musig2,
         2 if browser_table_frost_available() => BrowserTableWalletKind::Frost,
+        3 => BrowserTableWalletKind::PostQuantum,
         _ => return Err(invalid("session wallet type is invalid")),
     };
     if !supports_session_quorum(wallet_kind, members, threshold) {
         return Err(invalid("session profile is invalid"));
+    }
+    // Post-quantum tables run on Shrincsnet, or on regtest for tests; no other type does
+    // on Shrincsnet.
+    if (wallet_kind == BrowserTableWalletKind::PostQuantum)
+        != matches!(network, roundtable::Network::Shrincsnet)
+        && network != roundtable::Network::Regtest
+    {
+        return Err(invalid("session wallet type does not run on its network"));
     }
     // Restored members reopen from their authenticated formation archive and
     // no longer need the private invitation. `construct` revalidates the
@@ -3506,7 +3610,11 @@ fn validate_attachment(file: &CapturedAttachment, writing: bool) -> Result<(), B
     let length = file
         .len()
         .map_err(|()| invalid("attachment descriptor is unreadable"))?;
-    if length > MAX_ATTACHMENT_BYTES || (writing && length != 0) {
+    // The Post-quantum type's own 1 MiB limit is the largest; the exact bound for the file's
+    // kind is checked once its first bytes are known.
+    if length > MAX_ATTACHMENT_BYTES.max(app_files::MAX_P2MR_FILE_BYTES)
+        || (writing && length != 0)
+    {
         return Err(invalid("attachment must be a bounded private regular file"));
     }
     Ok(())
@@ -3517,16 +3625,16 @@ fn read_captured_attachment(file: &CapturedAttachment) -> Result<Zeroizing<Vec<u
     let bytes = file
         .read()
         .map_err(|()| invalid("attachment is unavailable"))?;
-    app_files::content_len(bytes.len() as u64)
+    app_files::content_len_for(&bytes, bytes.len() as u64)
         .map_err(|_| invalid("attachment is empty or exceeds its size bound"))?;
     Ok(bytes)
 }
 
 fn write_captured_attachment(file: &CapturedAttachment, bytes: &[u8]) -> Result<(), BrowserError> {
-    let contents =
-        app_files::Contents::new(bytes).map_err(|_| invalid("attachment exceeds its bound"))?;
+    app_files::content_len_for(bytes, bytes.len() as u64)
+        .map_err(|_| invalid("attachment exceeds its bound"))?;
     validate_attachment(file, true)?;
-    file.write_once(contents.as_bytes())
+    file.write_once(bytes)
         .map_err(|()| invalid("attachment could not be persisted"))
 }
 
@@ -3555,6 +3663,7 @@ pub(crate) fn mobile_network(network: roundtable::Network) -> Result<BrowserNetw
         roundtable::Network::Regtest => Ok(BrowserNetwork::Regtest),
         roundtable::Network::Signet => Ok(BrowserNetwork::Signet),
         roundtable::Network::Mutinynet => Ok(BrowserNetwork::Mutinynet),
+        roundtable::Network::Shrincsnet => Ok(BrowserNetwork::Shrincsnet),
         _ => Err(invalid("unsupported Bitcoin network")),
     }
 }

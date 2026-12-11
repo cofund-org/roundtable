@@ -999,7 +999,12 @@ impl Member {
                 Ok((stream, courier))
             });
             match restored {
-                Ok((stream, courier)) => {
+                Ok((stream, mut courier)) => {
+                    if self.plane == Plane::Table
+                        && matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. }))
+                    {
+                        courier.enable_tally_index();
+                    }
                     self.stream = stream;
                     self.courier = courier;
                 }

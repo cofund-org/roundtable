@@ -492,7 +492,8 @@ impl NativeClient {
                 blocks: height(0)?,
                 mode: None,
             }),
-            ("server.relayfee", 0) => Ok(Command::RelayFee),
+            ("blockchain.relayfee" | "server.relayfee", 0) => Ok(Command::RelayFee),
+            ("mempool.get_info", 0) => Ok(Command::MempoolInfo),
             _ => Err(unsupported()),
         }
     }
@@ -834,8 +835,14 @@ impl ElectrumApi for NativeClient {
     fn server_features(&self) -> Result<ServerFeaturesRes, Error> {
         Err(unsupported())
     }
+    // The Post-quantum fee floor's live minimum (`wallet::p2mr_payment`).
     fn mempool_get_info(&self) -> Result<MempoolInfoRes, Error> {
-        Err(unsupported())
+        // A protocol 1.6 method: an older server is not asked, which would retire the
+        // shared connection.
+        if self.state.lock()?.rpc.protocol() == Some(rpc::Protocol::Legacy) {
+            return Err(unsupported());
+        }
+        self.typed(Command::MempoolInfo)
     }
     fn transaction_broadcast_package_raw<T: AsRef<[u8]>>(
         &self,

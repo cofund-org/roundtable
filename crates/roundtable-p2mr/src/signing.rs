@@ -68,8 +68,15 @@ pub fn sign(key: &StaticKey, sighash: &[u8; 32], path: SigningPath) -> Result<Ve
         SigningPath::Stateful { .. } => return Err(Error::Exhausted),
         SigningPath::Stateless => None,
     };
-    let mut sig = shrincs::sign_with_cache(sighash, b"", key.secret(), counter, None, key.cache())
-        .map_err(|_| Error::Signing)?;
+    let mut sig = match (counter, key.cache()) {
+        (_, Some(cache)) => {
+            shrincs::sign_with_cache(sighash, b"", key.secret(), counter, None, cache)
+        }
+        (None, None) => shrincs::sign(sighash, b"", key.secret(), None, None),
+        // A key rebuilt without its tree signs statelessly only.
+        (Some(_), None) => return Err(Error::CacheMismatch),
+    }
+    .map_err(|_| Error::Signing)?;
     if !shrincs::verify(sighash, &sig, b"", &key.key().shrincs()) {
         return Err(Error::Signing);
     }

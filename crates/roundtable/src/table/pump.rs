@@ -582,7 +582,7 @@ pub(super) fn absorb_with_tally_repair<W: WalletView>(
             | Payload::PsbtWithTerms { unsigned_txid, .. }
             | Payload::ProposalLifecycle { unsigned_txid, .. }
             | Payload::P2mrSignatures { unsigned_txid, .. } => *unsigned_txid,
-            Payload::P2mrDeviceRecord { .. } => Txid::all_zeros(),
+            Payload::P2mrDeviceRecord { .. } | Payload::P2mrCheckpoint { .. } => Txid::all_zeros(),
         };
         if payment != Txid::all_zeros() {
             let txid = payment;
@@ -590,6 +590,15 @@ pub(super) fn absorb_with_tally_repair<W: WalletView>(
                 turn.refused.settled += 1;
                 continue;
             }
+        }
+
+        // A Post-quantum table's state checkpoint shares the table's stream, as Tally's does.
+        // Only its own member's exchange reads it, at its slot (`crate::table::p2mr_relays`):
+        // here it is history this device has seen, neither a fault nor work.
+        if matches!(opened.payload, Payload::P2mrCheckpoint { .. })
+            && matches!(table.policy, Some(OperatingPolicy::P2mr { .. }))
+        {
+            continue;
         }
 
         let artifact = RetainedArtifact::from_opened(&opened);
@@ -641,7 +650,9 @@ pub(super) fn absorb_with_tally_repair<W: WalletView>(
 
         let (wallet_id, unsigned_txid, proposer_slot, memo, replaces, psbt, origin_stamp) =
             match opened.payload {
-                Payload::P2mrSignatures { .. } | Payload::P2mrDeviceRecord { .. } => {
+                Payload::P2mrSignatures { .. }
+                | Payload::P2mrDeviceRecord { .. }
+                | Payload::P2mrCheckpoint { .. } => {
                     turn.refused.wrong_plane += 1;
                     continue;
                 }

@@ -185,6 +185,21 @@ fn member_stage(ready: Box<WithParticipant>) -> ResultStep {
         } else if !member.is_formed() {
             return Err(invalid("wallet formation is incomplete"));
         }
+        if installation.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            // The seat's device ids may have signed on another installation: their keys
+            // never sign statefully here again (they sign statelessly, rebuilt from the words
+            // and the public keys), and a new device id is drawn and announced in a device
+            // record once the wallet has read the chain (`docs/p2mr-multisig-spec.md` §1.2,
+            // §3). The file's device records then rebuild every member's keys. Fails closed.
+            let file = crate::wallet::p2mr_tracking::decode_recovery_file(&input.wrapped, None)
+                .map_err(|_| invalid("recovery file is unreadable"))?;
+            member
+                .p2mr_note_restored()
+                .map_err(|_| invalid("the Post-quantum seat's signing keys cannot be restored"))?;
+            member
+                .p2mr_import_records(&file.records)
+                .map_err(|_| invalid("the recovery file's device records cannot be read"))?;
+        }
         Work::Session(Box::new(WithMember {
             installation,
             member,

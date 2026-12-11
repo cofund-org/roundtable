@@ -805,7 +805,6 @@ impl P2mrStore {
     }
 
     /// Whether this device's key was found rolled back or cloned: it signs statelessly.
-    #[cfg(test)]
     pub(crate) fn rolled_back(&self, device: &[u8; 20]) -> Result<bool, LedgerError> {
         Ok(self.device(device)?.is_some_and(|row| row.rolled_back))
     }
@@ -1028,14 +1027,16 @@ impl CheckpointRelays for MemoryRelays {
     }
 }
 
-/// A static key of an earlier device id this member drew: it signs statelessly only.
+/// A static key of one of this seat's device ids. Only the newest one this installation drew
+/// signs statefully; every other signs statelessly.
 #[derive(Clone)]
 pub(crate) struct OwnKey {
     /// The device id.
     pub device: [u8; 20],
     /// Its static key.
     pub static_key: P2mrKey,
-    /// The key's stored tree cache.
+    /// The key's stored tree cache; empty for a key this installation did not draw (the
+    /// seat's keys from before a restore), which never signs statefully here.
     pub cache: Vec<u8>,
 }
 
@@ -1050,9 +1051,10 @@ pub(crate) struct SigningSeat<'a> {
     pub device: [u8; 20],
     /// The static key of that device id.
     pub static_key: P2mrKey,
-    /// The key's stored tree cache.
+    /// The key's stored tree cache; empty if this installation did not draw the device id,
+    /// and then nothing signs statefully.
     pub cache: &'a [u8],
-    /// The static keys of this seat's earlier device ids that this device can still use.
+    /// The static keys of this seat's earlier device ids, which sign statelessly.
     pub older: &'a [OwnKey],
     /// The wallet holding the recovery words.
     pub custody: &'a dyn P2mrCustody,
@@ -1170,7 +1172,9 @@ pub(crate) fn plan(
     let eligible = (0..inputs.len())
         .filter(|i| stored[*i].is_none())
         .filter(|i| {
-            let own = inputs[*i].key == seat.static_key;
+            // A key this installation holds no tree cache for is not one it drew: a
+            // restored seat's old keys sign statelessly only.
+            let own = inputs[*i].key == seat.static_key && !seat.cache.is_empty();
             if !own {
                 fallback = Some(Fallback::NotOwnDevice);
             }
@@ -1331,15 +1335,10 @@ pub(crate) fn finish(
         let signature = match signature {
             Some(sig) => sig,
             None => {
+                // Rebuilt from the words and the public key alone: no tree, no cache.
                 let sig = seat
                     .custody
-                    .sign(
-                        seat.setup,
-                        device,
-                        cache,
-                        &input.sighash,
-                        SigningPath::Stateless,
-                    )
+                    .sign_stateless(seat.setup, device, input.key.as_bytes(), &input.sighash)
                     .map_err(|_| LedgerError::ProposalIneligible)?;
                 if !signing::verify(&input.key, &input.sighash, &sig)
                     || signing::signature_position(&sig).is_some()

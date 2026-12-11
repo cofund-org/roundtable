@@ -178,7 +178,7 @@ Rumor, after decrypting the seal content
 }
 ```
 
-Both NIP-44 layers use the stream's conversation key, so the inner layer adds no secrecy against anyone who holds that key. On a table that uses Tally an outer event may carry exactly one `["c",<64 hex>]` tag instead of the empty list. Events have one byte layout: the fields `id`, `pubkey`, `created_at`, `kind`, `tags`, `content`, `sig` in that order, lowercase hex, no whitespace and no JSON escapes. A received seal and rumor must equal that rendering byte for byte, so nothing can be added around the signed fields.
+Both NIP-44 layers use the stream's conversation key, so the inner layer adds no secrecy against anyone who holds that key. On a table that uses Tally, and on a Post-quantum table, an outer event may carry exactly one `["c",<64 hex>]` tag instead of the empty list: a member's checkpoint at that slot. Events have one byte layout: the fields `id`, `pubkey`, `created_at`, `kind`, `tags`, `content`, `sig` in that order, lowercase hex, no whitespace and no JSON escapes. A received seal and rumor must equal that rendering byte for byte, so nothing can be added around the signed fields.
 
 The outer signer need not be the seal author. Any member may wrap a seal it retains in a new outer event under its own publisher key. The seal keeps its author's signature and timestamp. Outer authentication says whose key carried an event to the relay. Authorship comes from the seal, and the seal's event id is the message's identity for deduplication.
 
@@ -210,7 +210,7 @@ An outer event is inside the window if `table_created − backdate margin ≤ cr
 
 The intent fixes two ordered relay lists, one for the formation stream and one for the table stream. Each has 1 to 8 distinct `ws://` or `wss://` URLs, and the lists may overlap. An event counts as published only when every relay in the list has answered `OK` with `true`. The outbox keeps the exact event bytes and never rebuilds them. An unanswered attempt expires and is retried with exponential backoff. A relay refusal prefixed `auth-required`, `rate-limited`, `banned` or `error` is retried. Any other refusal blocks that event on that relay.
 
-A client answers NIP-42 only when a relay asks. The answer is a kind 22242 event signed by the key that signs outer events on that stream. Besides the `relay` and `challenge` tags it carries a `request` tag that makes each answer's id unique. A relay must store kind 9389 as a regular event and serve it by author with NIP-01 filters on `kinds`, `authors`, `ids`, `since`, `until` and `limit`, plus `#c` for Tally.
+A client answers NIP-42 only when a relay asks. The answer is a kind 22242 event signed by the key that signs outer events on that stream. Besides the `relay` and `challenge` tags it carries a `request` tag that makes each answer's id unique. A relay must store kind 9389 as a regular event and serve it by author with NIP-01 filters on `kinds`, `authors`, `ids`, `since`, `until` and `limit`, plus `#c` for Tally and Post-quantum checkpoints.
 
 ### History
 

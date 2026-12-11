@@ -212,8 +212,8 @@ pub trait Addressing {
     fn event_tags(&self) -> String {
         "[]".to_owned()
     }
-    /// Broad Tally table reads also contain indexed originals. This grants
-    /// transport admission only; the private witness reader remains exact-slot.
+    /// Broad Tally and Post-quantum table reads also contain indexed checkpoints. This
+    /// grants transport admission only; the private witness reader remains exact-slot.
     fn accepts_tally_index(&self) -> bool {
         false
     }
@@ -316,6 +316,7 @@ impl Addressing for TableStream {
 }
 
 /// A separate original checkpoint query. Normal table intake still expects [].
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct CheckpointSlot {
     local: XOnlyPublicKey,
     publisher: XOnlyPublicKey,
@@ -337,6 +338,15 @@ impl CheckpointSlot {
             publisher: XOnlyPublicKey::from_slice(publisher).map_err(|_| Error::Binding)?,
             slot: policy.slot(owner)?,
         })
+    }
+    /// The slot `slot` of the member whose table publisher is `publisher`, read by that
+    /// member: a Post-quantum state checkpoint (`crate::table::p2mr_relays`).
+    pub(crate) fn own(publisher: XOnlyPublicKey, slot: [u8; 32]) -> Self {
+        Self {
+            local: publisher,
+            publisher,
+            slot,
+        }
     }
     pub(crate) fn current_filter(&self) -> Filter {
         Filter::by_author(self.publisher)

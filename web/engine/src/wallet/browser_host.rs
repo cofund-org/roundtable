@@ -12,4 +12,10 @@ pub fn tick() {
         crate::wallet::session::finish_retired_sessions();
         crate::wallet::session::drain_developer_logs();
     }
+    // A Post-quantum static key is generated a node at a time between calls, so the page's
+    // wallet worker keeps answering during its 10 to 30 seconds.
+    crate::wallet::signers::p2mr::run_for(P2MR_KEYGEN_BUDGET);
 }
+
+/// How long one tick spends generating Post-quantum keys.
+const P2MR_KEYGEN_BUDGET: std::time::Duration = std::time::Duration::from_millis(40);

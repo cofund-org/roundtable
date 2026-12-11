@@ -53,6 +53,8 @@ const RECORD_WANTED: &str = "device_record_wanted";
 const SWEEP_WANTED: &str = "sweep_wanted";
 const READ_ONLY: &str = "read_only";
 const REPUBLISHED_AT: &str = "device_records_published_at";
+/// 0 while a restored seat waits for its first chain read, 1 after it.
+const CHAIN_READ: &str = "chain_read_since_restore";
 
 const WAITING: i64 = 0;
 const ACCEPTED: i64 = 1;
@@ -472,6 +474,24 @@ impl P2mrStore {
         Ok(out)
     }
 
+    /// The wallet read the chain and reported every position in use.
+    pub(crate) fn chain_read(&self) -> Result<(), LedgerError> {
+        if self.meta(CHAIN_READ)? == Some(0) {
+            self.set_meta(CHAIN_READ, 1)?;
+        }
+        Ok(())
+    }
+
+    /// A restore: a new device record waits for the wallet's first chain read.
+    pub(crate) fn await_chain_read(&self) -> Result<(), LedgerError> {
+        self.set_meta(CHAIN_READ, 0)
+    }
+
+    /// Whether a restored seat still waits for its first chain read.
+    pub(crate) fn awaiting_chain_read(&self) -> Result<bool, LedgerError> {
+        Ok(self.meta(CHAIN_READ)? == Some(0))
+    }
+
     /// Ask for a new device id, for `reason`. A later reason does not replace a waiting one.
     pub(crate) fn want_record(&self, reason: NewDevice) -> Result<(), LedgerError> {
         if self
@@ -571,6 +591,10 @@ impl P2mrStore {
 /// changes, so records may arrive in any order.
 fn settle(store: &P2mrStore, seats: &Seats<'_>, my_seat: u8) -> Result<(), LedgerError> {
     let drawn: BTreeSet<[u8; 20]> = store.drawn()?.into_iter().map(|(d, _, _)| d).collect();
+    // A restored seat, before it announces its new device id, takes its own seat's earlier
+    // records (from its recovery file or the relays) as its history. Its keys sign
+    // statelessly only, as every key it did not draw.
+    let restoring = store.record_wanted()? == Some(NewDevice::Restore);
     loop {
         let rows = store.record_rows(seats.setup)?;
         let mut chains: Vec<Vec<DeviceRecord>> = (0..seats.bindings.len() as u8)
@@ -623,7 +647,11 @@ fn settle(store: &P2mrStore, seats: &Seats<'_>, my_seat: u8) -> Result<(), Ledge
                     && !keys.contains(&row.record.static_key);
                 if valid {
                     store.set_record_state(row, ACCEPTED)?;
-                    if row.seat == my_seat && !row.own && !drawn.contains(&row.record.device.0) {
+                    if row.seat == my_seat
+                        && !row.own
+                        && !restoring
+                        && !drawn.contains(&row.record.device.0)
+                    {
                         // Someone holding this member's words wrote it.
                         store.raise_alarm(row.seat, Compromise::ForeignRecord)?;
                         store.set_meta(READ_ONLY, 1)?;

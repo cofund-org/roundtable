@@ -361,6 +361,11 @@ impl SessionState {
         if self.protocol_storage_pending() {
             return Ok(());
         }
+        // A Post-quantum table has no descriptor and no BDK wallet: its own wallet opens
+        // with the table (`super::p2mr_wallet`).
+        if self.context.wallet_kind == BrowserTableWalletKind::PostQuantum {
+            return self.p2mr_ensure_open();
+        }
         self.poll_wallet_open()?;
         if self.wallet.is_some() {
             return Ok(());

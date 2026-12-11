@@ -588,24 +588,34 @@ impl FixedP2mr {
         };
         match index {
             0 => Ok(self.generated.1),
-            1 => Ok(second_device(self.seat)),
+            1 | 2 => Ok(later_device(self.seat, index)),
             _ => Err(crate::wallet_signer::Refused),
         }
     }
+    /// This seat's custody on a fresh installation restored from the same words, after the
+    /// seat used `devices` (in order, the formation's first): those map to their keys, and
+    /// the next device id asked for gets the next key.
+    pub fn restored(&self, devices: &[[u8; 20]]) -> Self {
+        let restored = self.clone();
+        restored.seen.lock().unwrap().extend_from_slice(devices);
+        restored
+    }
 }
-/// The device id a fixture seat's second key is generated for.
-fn second_device(seat: usize) -> [u8; 20] {
-    [0x80 + seat as u8; 20]
+/// The device id a fixture seat's `n`th key (1 or 2) is generated for.
+fn later_device(seat: usize, n: usize) -> [u8; 20] {
+    [0x80 + 0x10 * (n as u8 - 1) + seat as u8; 20]
 }
-/// A fixture seat's second static key and cache, generated once per test run.
-fn second_key(seat: usize) -> ([u8; 49], Arc<Vec<u8>>) {
-    static KEYS: [std::sync::OnceLock<([u8; 49], Arc<Vec<u8>>)>; 3] =
-        [const { std::sync::OnceLock::new() }; 3];
-    KEYS[seat]
+/// A fixture seat's `n`th static key (1 or 2) and cache, generated once per test run.
+fn later_key(seat: usize, n: usize) -> ([u8; 49], Arc<Vec<u8>>) {
+    static KEYS: [[std::sync::OnceLock<([u8; 49], Arc<Vec<u8>>)>; 3]; 2] =
+        [const { [const { std::sync::OnceLock::new() }; 3] }; 2];
+    KEYS[n - 1][seat]
         .get_or_init(|| {
             let account = roundtable_p2mr::AccountKey::from_bytes([seat as u8 + 1; 32]);
-            let key =
-                account.static_key(&[0x50; 32], &roundtable_p2mr::DeviceId(second_device(seat)));
+            let key = account.static_key(
+                &[0x50; 32],
+                &roundtable_p2mr::DeviceId(later_device(seat, n)),
+            );
             (*key.key().as_bytes(), Arc::new(key.cache_bytes()))
         })
         .clone()
@@ -616,14 +626,20 @@ impl crate::wallet_signer::p2mr::P2mrCustody for FixedP2mr {
         _: [u8; 32],
         device: [u8; 20],
     ) -> Result<crate::wallet_signer::p2mr::P2mrKeys, crate::wallet_signer::Refused> {
-        if self.generation(device, true)? == self.generated.1 {
+        let generation = self.generation(device, true)?;
+        if generation == self.generated.1 {
             return Ok(crate::wallet_signer::p2mr::P2mrKeys {
                 static_key: self.static_key,
                 identity_key: self.identity_key,
                 cache: self.cache.as_ref().clone(),
             });
         }
-        let (static_key, cache) = second_key(self.seat);
+        let n = if generation == later_device(self.seat, 1) {
+            1
+        } else {
+            2
+        };
+        let (static_key, cache) = later_key(self.seat, n);
         Ok(crate::wallet_signer::p2mr::P2mrKeys {
             static_key,
             identity_key: self.identity_key,
@@ -642,6 +658,17 @@ impl crate::wallet_signer::p2mr::P2mrCustody for FixedP2mr {
         let setup = self.generated.0;
         let device = self.generation(device, false)?;
         self.account().sign(setup, device, cache, sighash, path)
+    }
+    fn sign_stateless(
+        &self,
+        _: [u8; 32],
+        device: [u8; 20],
+        static_key: &[u8; 49],
+        sighash: &[u8; 32],
+    ) -> Result<Vec<u8>, crate::wallet_signer::Refused> {
+        let device = self.generation(device, false)?;
+        self.account()
+            .sign_stateless(self.generated.0, device, static_key, sighash)
     }
     fn sign_device_record(
         &self,
@@ -699,6 +726,37 @@ pub fn p2mr_custody(seat: usize) -> FixedP2mr {
     })[seat]
         .clone();
     custody
+}
+
+/// Restore a Post-quantum fixture seat on fresh stores from the table's public Agreement, as
+/// the wallet does from the seat's recovery words and the table's recovery file, with
+/// `custody` attached.
+pub fn restore_p2mr_seat(seat: u8, agreement: &[u8], custody: FixedP2mr, at: u64) -> Member {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let archive = crate::table::negotiation::PublicArchive::decode(agreement)
+        .unwrap()
+        .into_wire();
+    let coordination = if seat == 0 { key(43) } else { key(60 + (seat - 1)) };
+    let mut participant = Participant::restore(
+        &layout(&format!("p2mr-restored-{n}-f")),
+        archive,
+        seat,
+        coordination,
+        seat_account(seat),
+        chain(),
+        at,
+    )
+    .unwrap();
+    participant.enable_p2mr(custody, at).unwrap();
+    Member::negotiate(
+        &layout(&format!("p2mr-restored-{n}-w")),
+        participant,
+        layout(&format!("p2mr-restored-{n}-r")),
+        crate::Network::Regtest,
+        at,
+    )
+    .unwrap()
 }
 
 /// Every authenticated refusal reason one seat holds, in the order recorded.

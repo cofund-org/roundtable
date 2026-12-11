@@ -676,6 +676,7 @@ fn begin(request: &Request, given: Given) -> Result<Running, BrowserError> {
                         ReferenceNetwork::Signet => crate::wallet::BrowserNetwork::Signet,
                         ReferenceNetwork::Mutinynet => crate::wallet::BrowserNetwork::Mutinynet,
                         ReferenceNetwork::Regtest => crate::wallet::BrowserNetwork::Regtest,
+                        ReferenceNetwork::Shrincsnet => crate::wallet::BrowserNetwork::Shrincsnet,
                     },
                     custody,
                     name.clone(),
