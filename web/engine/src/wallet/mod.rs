@@ -1024,10 +1024,14 @@ const PUBLIC_SIGNET_CHECKPOINT_HASH: &str =
 const MUTINYNET_CHECKPOINT_HEIGHT: u32 = 293_175;
 const MUTINYNET_CHECKPOINT_HASH: &str =
     "00000189b8ff4dd7663675f47e31697cf198dd89f881773d74329f30c250baa1";
-// TODO(Shrincsnet, design stage 6): pin a historical block of Shrincsnet's TLS Electrum
-// service once its `wss://` endpoint exists. Shrincsnet shares Signet's genesis, so until a
-// block is pinned every Shrincsnet server is refused rather than any custom Signet accepted.
-const SHRINCSNET_CHECKPOINT: Option<(u32, &str)> = None;
+// Historical block served by Shrincsnet's Electrum service (mempool-electrs), pinned on
+// 2026-12-11 from `blockchain.block.header` and the explorer's REST API, which agree.
+// Shrincsnet shares Signet's genesis, so this pin is what tells the two chains apart; a rule
+// change that resets the chain also changes it.
+const SHRINCSNET_CHECKPOINT: Option<(u32, &str)> = Some((
+    1_500,
+    "0000026d8bbfa98fbffb51e150645fe6769f08358b01bca72bec8a65e6168cad",
+));
 
 // Admission before wallet queries, updates, broadcasts, or caching. This detects chain
 // misconfiguration; it is not independent consensus validation of an untrusted server.

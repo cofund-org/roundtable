@@ -266,7 +266,7 @@ impl SessionState {
         for status in statuses {
             let payment = self
                 .member
-                .p2mr_review(&evidence, &chain, &status.txid)
+                .p2mr_review(&evidence, &status.txid)
                 .ok()
                 .map(|review| p2mr_payment_facts(&status.txid, &review, network));
             motions.push(p2mr_motion(
@@ -622,10 +622,12 @@ impl relay_delivery::Context {
                 token,
             )?;
             let mut tracker = open(&parts)?;
-            let report = tracker
-                .sync(&mut ElectrumSource::new(&client))
-                .map_err(tracking_error)?;
+            let mut source = ElectrumSource::new(&client);
+            let report = tracker.sync(&mut source).map_err(tracking_error)?;
             client.check()?;
+            // Proposals arriving later are admitted, and held ones shown, at this minimum.
+            let minimum = source.minimum_fee_rate_sat_per_kvb();
+            drop(source);
             let now = WallClock.now_unix();
             tracker.note_synced(now).map_err(tracking_error)?;
             token.check()?;
@@ -638,6 +640,10 @@ impl relay_delivery::Context {
             state
                 .member
                 .p2mr_note_used_positions(&report.used)
+                .map_err(core_error)?;
+            state
+                .member
+                .p2mr_note_minimum_fee_rate(minimum)
                 .map_err(core_error)?;
             // Proposals with every signature they need are sent from the read that finds them.
             state.p2mr_broadcast_due(&tracker, &chain, now)?;
@@ -915,7 +921,7 @@ impl SessionState {
         let evidence = self.evidence.clone();
         let payment = self
             .member
-            .p2mr_review(&evidence, &chain, &id)
+            .p2mr_review(&evidence, &id)
             .ok()
             .map(|review| p2mr_payment_facts(&id, &review, network));
         let open = status.state == ProposalState::Open;

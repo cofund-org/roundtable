@@ -1080,6 +1080,7 @@ impl Member {
         // step each turn. Only storage failures stop the turn; anything else is retried.
         for step in [
             self.p2mr_maintain_devices(now),
+            self.p2mr_retry_held(wallet, now),
             self.p2mr_drive_signing(wallet, now),
         ] {
             if let Err(SpendError::Store(error)) = step {

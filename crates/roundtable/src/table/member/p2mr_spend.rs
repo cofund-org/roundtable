@@ -29,7 +29,9 @@ use std::sync::Arc;
 
 use bitcoin::hashes::{sha256, Hash as _};
 use bitcoin::{OutPoint, Transaction, Txid};
-use roundtable_core::spend_verification::script::p2mr::{P2mrInput, P2mrPaymentReview, P2mrTable};
+use roundtable_core::spend_verification::script::p2mr::{
+    P2mrError, P2mrInput, P2mrPaymentReview, P2mrTable,
+};
 use roundtable_p2mr::keys::STATIC_CAPACITY;
 use roundtable_p2mr::{AddressSecret, Coordinates, DeviceId, DeviceRecord, P2mrKey};
 
@@ -196,22 +198,41 @@ pub(crate) enum P2mrIntake {
     Refused,
 }
 
-fn review(
+/// Why a review failed: for now (this device has not seen a coin, or has not read the live
+/// minimum fee the proposer priced at), or for good.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Refusal {
+    /// A coin this device's wallet does not know yet.
+    UnknownCoin,
+    /// A fee below the floor at the minimum this device last read.
+    Fee,
+    /// Not a valid spend of this table.
+    Invalid,
+}
+
+impl Refusal {
+    /// Whether a later turn, after a wallet refresh, may review it differently.
+    fn retryable(self) -> bool {
+        matches!(self, Self::UnknownCoin | Self::Fee)
+    }
+}
+
+fn review_checked(
     table: &P2mrTable,
     wallet: &impl WalletView,
     proposer: u8,
     proposal: &Proposal,
     recipients: &[u8],
     fee_rate: u64,
-) -> Result<P2mrPaymentReview, SpendError> {
+) -> Result<P2mrPaymentReview, Refusal> {
     let mut inputs = Vec::with_capacity(proposal.inputs.len());
     for (txin, (claimed, at)) in proposal.tx.input.iter().zip(&proposal.inputs) {
         // The coin comes from this device's own wallet, never from the proposal.
         let resolved = wallet
             .resolve(&txin.previous_output)
-            .ok_or(SpendError::UnknownInput)?;
+            .ok_or(Refusal::UnknownCoin)?;
         if resolved.txout != *claimed {
-            return Err(SpendError::InvalidPayment);
+            return Err(Refusal::Invalid);
         }
         inputs.push(P2mrInput {
             outpoint: txin.previous_output,
@@ -228,7 +249,26 @@ fn review(
             recipients,
             fee_rate,
         )
-        .map_err(|_| SpendError::InvalidPayment)
+        .map_err(|error| match error {
+            P2mrError::FeeBelowFloor { .. } => Refusal::Fee,
+            _ => Refusal::Invalid,
+        })
+}
+
+fn review(
+    table: &P2mrTable,
+    wallet: &impl WalletView,
+    proposer: u8,
+    proposal: &Proposal,
+    recipients: &[u8],
+    fee_rate: u64,
+) -> Result<P2mrPaymentReview, SpendError> {
+    review_checked(table, wallet, proposer, proposal, recipients, fee_rate).map_err(|refusal| {
+        match refusal {
+            Refusal::UnknownCoin => SpendError::UnknownInput,
+            Refusal::Fee | Refusal::Invalid => SpendError::InvalidPayment,
+        }
+    })
 }
 
 /// Every seat's binding of a configuration, in seat order.
@@ -308,33 +348,46 @@ pub(crate) fn intake<W: WalletView>(
                     P2mrIntake::Refused
                 });
             }
-            // A member holds a bounded number of open proposals on every other device.
-            if store.open_proposals_by(*proposer_slot)? >= MAX_OPEN_PROPOSALS_PER_MEMBER {
+            if let Some(held) = store.held_proposal(unsigned_txid)? {
+                return Ok(if held.psbt == *psbt {
+                    P2mrIntake::Duplicate
+                } else {
+                    P2mrIntake::Refused
+                });
+            }
+            // A member holds a bounded number of open proposals on every other device,
+            // counting those still waiting to be reviewed.
+            if store.open_proposals_by(*proposer_slot)? + store.held_by(*proposer_slot)?
+                >= MAX_OPEN_PROPOSALS_PER_MEMBER
+            {
                 return Ok(P2mrIntake::Refused);
             }
+            let incoming = StoredProposal {
+                proposer: *proposer_slot,
+                memo: memo.clone(),
+                psbt: psbt.clone(),
+                origin: origin_stamp.clone(),
+                admitted_at: now,
+            };
             let fee_rate = store.meta(FEE_RATE)?.unwrap_or(DEFAULT_FEE_RATE);
-            if review(
+            match review_checked(
                 p2mr,
                 table.wallet,
                 *proposer_slot,
                 &proposal,
                 &recipients,
                 fee_rate,
-            )
-            .is_err()
-            {
-                return Ok(P2mrIntake::Refused);
+            ) {
+                Ok(_) => {}
+                // Authentic, but this device cannot review it yet: hold it and retry after
+                // its wallet next refreshes, rather than refusing it for good.
+                Err(refusal) if refusal.retryable() => {
+                    store.hold_proposal(unsigned_txid, &incoming)?;
+                    return Ok(P2mrIntake::Pending);
+                }
+                Err(_) => return Ok(P2mrIntake::Refused),
             }
-            store.put_proposal(
-                unsigned_txid,
-                &StoredProposal {
-                    proposer: *proposer_slot,
-                    memo: memo.clone(),
-                    psbt: psbt.clone(),
-                    origin: origin_stamp.clone(),
-                    admitted_at: now,
-                },
-            )?;
+            store.put_proposal(unsigned_txid, &incoming)?;
             // Signatures that arrived before their proposal.
             for fragments in store.complete_fragments(unsigned_txid)? {
                 accept_signatures(
@@ -671,17 +724,89 @@ impl Member {
         Ok(self.p2mr_store()?.proposals()?)
     }
 
-    /// Review a held proposal at the live minimum fee rate. Grants nothing.
+    /// Review a held proposal for display, at the last live minimum fee rate this device saw:
+    /// the rate its arrival was checked at. Approving reviews it again at the live minimum.
+    /// Grants nothing.
     pub fn p2mr_review(
         &mut self,
         wallet: &impl WalletView,
-        chain: &impl ChainView,
         txid: &Txid,
     ) -> Result<P2mrPaymentReview, SpendError> {
         self.ensure_usable()?;
-        Ok(self
-            .p2mr_reviewed(wallet, txid, chain.minimum_fee_rate_sat_per_kvb())?
-            .2)
+        let fee_rate = self
+            .p2mr_store()?
+            .meta(FEE_RATE)?
+            .unwrap_or(DEFAULT_FEE_RATE);
+        Ok(self.p2mr_reviewed(wallet, txid, fee_rate)?.2)
+    }
+
+    /// Review again every authentic proposal this device held because it could not review it
+    /// on arrival (a coin its wallet had not seen, or a fee below the floor at the minimum it
+    /// had read). One that now passes is admitted, with any signatures that came before it;
+    /// one that is invalid, or older than [`PROPOSAL_LIFETIME_SECONDS`], is dropped.
+    pub(super) fn p2mr_retry_held(
+        &mut self,
+        wallet: &impl WalletView,
+        now: u64,
+    ) -> Result<(), SpendError> {
+        if !matches!(self.operating_policy, Some(OperatingPolicy::P2mr { .. })) {
+            return Ok(());
+        }
+        self.ensure_p2mr_store()?;
+        let held = self.p2mr_store()?.held_proposals()?;
+        if held.is_empty() {
+            return Ok(());
+        }
+        let table = self.p2mr_spending_table()?;
+        let recipients = self.p2mr_recipients();
+        let store = self.p2mr_store()?;
+        let fee_rate = store.meta(FEE_RATE)?.unwrap_or(DEFAULT_FEE_RATE);
+        for txid in held {
+            let Some(stored) = store.held_proposal(&txid)? else {
+                continue;
+            };
+            if now.saturating_sub(stored.admitted_at) > PROPOSAL_LIFETIME_SECONDS {
+                store.drop_held(&txid)?;
+                continue;
+            }
+            let Ok(proposal) = Proposal::decode(&stored.psbt) else {
+                store.drop_held(&txid)?;
+                continue;
+            };
+            match review_checked(
+                &table,
+                wallet,
+                stored.proposer,
+                &proposal,
+                &recipients,
+                fee_rate,
+            ) {
+                Ok(_) => {
+                    store.put_proposal(
+                        &txid,
+                        &StoredProposal {
+                            admitted_at: now,
+                            ..stored
+                        },
+                    )?;
+                    store.drop_held(&txid)?;
+                    for fragments in store.complete_fragments(&txid)? {
+                        accept_signatures(store, &table, wallet, &recipients, &txid, &fragments)?;
+                    }
+                }
+                Err(refusal) if refusal.retryable() => {}
+                Err(_) => store.drop_held(&txid)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// The live minimum fee rate a chain read just saw. Proposals that arrive later are
+    /// admitted, and held ones reviewed for display, at the last rate noted, so a network
+    /// whose minimum is below the default relay minimum (1 sat/vB) is not refused for it.
+    pub fn p2mr_note_minimum_fee_rate(&mut self, sat_per_kvb: u64) -> Result<(), SpendError> {
+        self.p2mr_store()?.set_meta(FEE_RATE, sat_per_kvb)?;
+        Ok(())
     }
 
     /// This seat's signing material: its keys in the order of its device records, from the

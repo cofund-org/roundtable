@@ -48,6 +48,8 @@ impl WalletView for Coins {
 struct Chain {
     sent: Mutex<Vec<Transaction>>,
     confirmed: Mutex<std::collections::BTreeSet<Txid>>,
+    /// The live minimum fee rate, if not the default relay minimum (1 sat/vB).
+    minimum: Option<u64>,
 }
 
 impl ChainView for Chain {
@@ -66,6 +68,9 @@ impl ChainView for Chain {
     fn broadcast(&self, transaction: &Transaction) -> BroadcastOutcome {
         self.sent.lock().unwrap().push(transaction.clone());
         BroadcastOutcome::Accepted
+    }
+    fn minimum_fee_rate_sat_per_kvb(&self) -> u64 {
+        self.minimum.unwrap_or(1_000)
     }
     fn transaction(&self, txid: &Txid) -> Option<Transaction> {
         self.sent
@@ -299,13 +304,8 @@ fn a_two_of_three_table_pays_with_one_stateful_and_one_stateless_signer() {
     for seat in [0, 2] {
         assert_eq!(table.seats[seat].p2mr_proposals().unwrap(), vec![txid]);
         let review = {
-            let Table {
-                seats,
-                coins,
-                chain,
-                ..
-            } = &mut table;
-            seats[seat].p2mr_review(coins, chain, &txid).unwrap()
+            let Table { seats, coins, .. } = &mut table;
+            seats[seat].p2mr_review(coins, &txid).unwrap()
         };
         assert_eq!(review.transaction().compute_txid(), txid);
     }
@@ -980,14 +980,9 @@ fn a_rolled_back_device_announces_a_new_key_and_signs_statefully_with_it() {
     assert_eq!(signed.fallback, None);
     assert_eq!(signed.signatures[0].len(), STATEFUL_SIGNATURE_SIZE);
     let sighash = {
-        let Table {
-            seats,
-            coins,
-            chain,
-            ..
-        } = &mut table;
+        let Table { seats, coins, .. } = &mut table;
         seats[0]
-            .p2mr_review(coins, chain, &second)
+            .p2mr_review(coins, &second)
             .unwrap()
             .sighash(0)
             .unwrap()
@@ -1016,14 +1011,9 @@ fn a_rolled_back_device_announces_a_new_key_and_signs_statefully_with_it() {
 
 /// The signature hash of a held proposal's first input, as `seat` reviews it.
 fn first_sighash(table: &mut Table, seat: usize, txid: &Txid) -> [u8; 32] {
-    let Table {
-        seats,
-        coins,
-        chain,
-        ..
-    } = table;
+    let Table { seats, coins, .. } = table;
     seats[seat]
-        .p2mr_review(coins, chain, txid)
+        .p2mr_review(coins, txid)
         .unwrap()
         .sighash(0)
         .unwrap()
@@ -1445,4 +1435,80 @@ fn proposals_are_capped_per_member_and_close_by_decline_and_expiry() {
         .unwrap()
         .iter()
         .all(|(id, _, _)| !sent.contains(id)));
+}
+
+/// On a network whose live minimum is below the default relay minimum (Shrincsnet's is
+/// 0.1 sat/vB), a payment priced at it is shown to its proposer and admitted by a member
+/// that noted the minimum on a chain read. A member that has not read one yet holds it,
+/// rather than refusing it, and admits it once its wallet notes the minimum.
+#[test]
+fn a_proposal_priced_at_a_minimum_below_one_sat_per_vbyte_is_shown_and_admitted() {
+    let _marker = marker();
+    let mut table = formed(1);
+    table.chain.minimum = Some(100);
+    // One input, two P2MR outputs: a fee above the floor at 0.1 sat/vB and below it at 1.
+    let worst = weight::fixed_weight(1, 2)
+        + 2 * weight::P2MR_OUTPUT_WEIGHT
+        + weight::worst_case_input_weight(2, 3);
+    let fee = 2 * weight::fee_floor(100, worst);
+    assert!(fee < weight::fee_floor(1_000, worst));
+    let mut paid = request(&table, 1, 0, 40_000);
+    paid.transaction.output[1].value = Amount::from_sat(100_000 - 40_000 - fee);
+
+    let txid = propose(&mut table, 1, &paid);
+    // The proposer's own review shows it, whatever chain the caller has at hand.
+    let review = {
+        let Table { seats, coins, .. } = &mut table;
+        seats[1].p2mr_review(coins, &txid).unwrap()
+    };
+    assert_eq!(review.fee_sat(), fee);
+
+    // Seat 0 read the chain first; seat 2 never did.
+    table.seats[0].p2mr_note_minimum_fee_rate(100).unwrap();
+    let events: Vec<Vec<u8>> = table.seats[1]
+        .p2mr_wraps(&txid)
+        .unwrap()
+        .into_iter()
+        .map(|(_, event)| event)
+        .collect();
+    assert_eq!(deliver(&mut table, 1, 0, &events).refused.p2mr, 0);
+    assert_eq!(deliver(&mut table, 1, 2, &events).refused.p2mr, 0);
+    assert_eq!(table.seats[0].p2mr_proposals().unwrap(), vec![txid]);
+    assert!(table.seats[2].p2mr_proposals().unwrap().is_empty());
+    assert_eq!(
+        table.seats[2].p2mr.store_ref().unwrap().held_proposals().unwrap(),
+        vec![txid]
+    );
+    // A redelivery is a duplicate, not a second hold.
+    assert_eq!(deliver(&mut table, 1, 2, &events).redelivered, 1);
+    // Until seat 2 reads the minimum, a retry keeps holding it.
+    let at = table.at;
+    {
+        let Table { seats, coins, .. } = &mut table;
+        seats[2].p2mr_retry_held(coins, at).unwrap();
+    }
+    assert!(table.seats[2].p2mr_proposals().unwrap().is_empty());
+    // Its next wallet refresh notes the minimum; the next turn's retry admits it.
+    table.seats[2].p2mr_note_minimum_fee_rate(100).unwrap();
+    {
+        let Table { seats, coins, .. } = &mut table;
+        seats[2].p2mr_retry_held(coins, at).unwrap();
+    }
+    assert_eq!(table.seats[2].p2mr_proposals().unwrap(), vec![txid]);
+    assert!(table.seats[2]
+        .p2mr
+        .store_ref()
+        .unwrap()
+        .held_proposals()
+        .unwrap()
+        .is_empty());
+    let shown = {
+        let Table { seats, coins, .. } = &mut table;
+        seats[0].p2mr_review(coins, &txid).unwrap()
+    };
+    assert_eq!(shown.transaction().compute_txid(), txid);
+    // Approving reviews it again at the live minimum.
+    table.seats[0].set_p2mr_checkpoint_relays(None);
+    let approval = approve(&mut table, 0, &txid);
+    assert_eq!(approval.signatures.len(), 1);
 }

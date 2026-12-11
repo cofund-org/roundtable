@@ -185,6 +185,17 @@ const SCHEMA: &str = "
         position INTEGER NOT NULL,
         PRIMARY KEY (keychain, lane, position)
     );
+    -- Authentic proposals this device could not review yet: a coin its wallet has not seen,
+    -- or a fee priced at a live minimum it has not read. Retried every turn, and dropped
+    -- once admitted, found invalid, or older than the proposal lifetime.
+    CREATE TABLE IF NOT EXISTS held (
+        txid     BLOB PRIMARY KEY CHECK (length(txid) = 32),
+        proposer INTEGER NOT NULL,
+        memo     TEXT NOT NULL,
+        psbt     BLOB NOT NULL,
+        origin   BLOB NOT NULL,
+        received_at INTEGER NOT NULL
+    );
 ";
 
 /// At most this many partial signature blobs one seat may have in flight for one proposal.
@@ -420,6 +431,76 @@ impl P2mrStore {
                 },
             )
             .optional()?)
+    }
+
+    /// Keep an authentic proposal this device cannot review yet. Returns whether it was new;
+    /// `received_at` is the proposal's `admitted_at`.
+    pub(crate) fn hold_proposal(
+        &self,
+        txid: &Txid,
+        proposal: &StoredProposal,
+    ) -> Result<bool, LedgerError> {
+        let inserted = self.connection.execute(
+            "INSERT OR IGNORE INTO held (txid, proposer, memo, psbt, origin, received_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                txid_bytes(txid),
+                proposal.proposer,
+                proposal.memo,
+                proposal.psbt,
+                proposal.origin,
+                proposal.admitted_at
+            ],
+        )?;
+        Ok(inserted == 1)
+    }
+
+    /// A held proposal, if this device holds one under `txid`.
+    pub(crate) fn held_proposal(&self, txid: &Txid) -> Result<Option<StoredProposal>, LedgerError> {
+        Ok(self
+            .connection
+            .query_row(
+                "SELECT proposer, memo, psbt, origin, received_at FROM held WHERE txid = ?1",
+                [txid_bytes(txid)],
+                |row| {
+                    Ok(StoredProposal {
+                        proposer: row.get(0)?,
+                        memo: row.get(1)?,
+                        psbt: row.get(2)?,
+                        origin: row.get(3)?,
+                        admitted_at: row.get(4)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    /// Every held proposal, oldest first.
+    pub(crate) fn held_proposals(&self) -> Result<Vec<Txid>, LedgerError> {
+        let mut statement = self
+            .connection
+            .prepare("SELECT txid FROM held ORDER BY rowid")?;
+        let rows = statement.query_map([], |row| row.get::<_, [u8; 32]>(0))?;
+        rows.map(|row| Ok(Txid::from_byte_array(row?)))
+            .collect::<Result<_, rusqlite::Error>>()
+            .map_err(Into::into)
+    }
+
+    /// How many proposals by `proposer` this device holds unreviewed.
+    pub(crate) fn held_by(&self, proposer: u8) -> Result<usize, LedgerError> {
+        let count: i64 = self.connection.query_row(
+            "SELECT COUNT(*) FROM held WHERE proposer = ?1",
+            [proposer],
+            |row| row.get(0),
+        )?;
+        Ok(usize::try_from(count).unwrap_or(usize::MAX))
+    }
+
+    /// Forget a held proposal: admitted, invalid or expired.
+    pub(crate) fn drop_held(&self, txid: &Txid) -> Result<(), LedgerError> {
+        self.connection
+            .execute("DELETE FROM held WHERE txid = ?1", [txid_bytes(txid)])?;
+        Ok(())
     }
 
     /// Every proposal held, oldest first.
