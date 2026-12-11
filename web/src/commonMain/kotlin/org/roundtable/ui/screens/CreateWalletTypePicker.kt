@@ -49,6 +49,11 @@ import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.frostAccent
 import org.roundtable.ui.theme.musigAccent
 import org.roundtable.ui.theme.postQuantumAccent
+import org.roundtable.ui.theme.postQuantumBadgeSurface
+import org.roundtable.ui.theme.postQuantumHairline
+import org.roundtable.ui.theme.postQuantumIcon
+import org.roundtable.ui.theme.postQuantumTileBottom
+import org.roundtable.ui.theme.postQuantumTileTop
 import org.roundtable.ui.theme.roundtableColors
 
 private val RoundtableWalletType.pickerLabel: String get() = when (this) {
@@ -163,11 +168,20 @@ private fun WalletTypeOption(type: RoundtableWalletType, selected: Boolean, onCl
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(type.pickerLabel, style = RoundtableType.rowName16, color = colors.ink)
-                if (type == RoundtableWalletType.FROST || type == RoundtableWalletType.POST_QUANTUM) {
-                    val tone = if (type == RoundtableWalletType.FROST) colors.frostAccent else colors.postQuantumAccent
+                if (type == RoundtableWalletType.FROST) {
+                    val tone = colors.frostAccent
                     Text(
                         "Experimental", style = RoundtableType.sideNet, color = tone,
                         modifier = Modifier.border(1.dp, tone.copy(alpha = .45f), RoundedCornerShape(5.dp))
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                    )
+                } else if (type == RoundtableWalletType.POST_QUANTUM) {
+                    // Ember accent: orange text on its own warm ground, inside a hairline.
+                    Text(
+                        "Experimental", style = RoundtableType.sideNet, color = colors.postQuantumAccent,
+                        modifier = Modifier
+                            .background(colors.postQuantumBadgeSurface, RoundedCornerShape(5.dp))
+                            .border(1.dp, colors.postQuantumHairline, RoundedCornerShape(5.dp))
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                     )
                 }
@@ -195,10 +209,19 @@ private fun WalletTypeIcon(type: RoundtableWalletType) {
         RoundtableWalletType.SCRIPT_MULTISIG -> colors.ink
         RoundtableWalletType.MUSIG2 -> if (colors.isDark) colors.accent else colors.musigAccent
         RoundtableWalletType.FROST -> colors.frostAccent
-        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumAccent
+        RoundtableWalletType.POST_QUANTUM -> colors.postQuantumIcon
     }
-    val background = if (type == RoundtableWalletType.SCRIPT_MULTISIG) colors.ink(5) else ink.copy(alpha = .12f)
-    Box(Modifier.size(33.dp).background(background, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+    val tileShape = RoundedCornerShape(9.dp)
+    val tile = when (type) {
+        RoundtableWalletType.SCRIPT_MULTISIG -> Modifier.background(colors.ink(5), tileShape)
+        // Ember accent: a soft metal fade under a hairline, so the tile reads as a material.
+        RoundtableWalletType.POST_QUANTUM -> Modifier
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(colors.postQuantumTileTop, colors.postQuantumTileBottom)), tileShape)
+            .border(1.dp, colors.postQuantumHairline, tileShape)
+        else -> Modifier.background(ink.copy(alpha = .12f), tileShape)
+    }
+    Box(Modifier.size(33.dp).then(tile), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(18.dp)) {
             val unit = size.width / 18f
             fun point(x: Float, y: Float) = Offset(x * unit, y * unit)

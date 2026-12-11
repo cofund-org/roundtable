@@ -62,6 +62,7 @@ import org.roundtable.ui.shell.Sidebar
 import org.roundtable.ui.shell.LocalPageHasWalletHeader
 import org.roundtable.ui.shell.TopBar
 import org.roundtable.ui.theme.ThemePreference
+import org.roundtable.ui.theme.postQuantumAccent
 import org.roundtable.ui.theme.roundtableColors
 
 /** The design's content column: 24 dp gutters on a phone, centred at 720 dp on wider screens. */
@@ -263,6 +264,9 @@ private fun PhoneWalletScreen(
                             quorum = "${snapshot.threshold} of ${snapshot.participantCount}",
                             onMembers = { onAction(RoundtableAction.SelectTab(WalletTab.TABLE)) },
                             netLabel = network,
+                            // A Post-quantum table names its network in its identity color.
+                            netColor = if (snapshot.walletType == org.roundtable.RoundtableWalletType.POST_QUANTUM)
+                                colors.postQuantumAccent else null,
                             onSwitchTable = onSwitchTable,
                             modifier = Modifier
                                 .widthIn(max = WalletContentMaxWidth)

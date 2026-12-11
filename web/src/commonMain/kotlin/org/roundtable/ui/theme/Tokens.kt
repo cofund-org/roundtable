@@ -212,5 +212,27 @@ val RoundtableColors.frostAccent: Color get() = if (isDark) Color(0xFF93D9FF) el
 val RoundtableColors.frostSurface: Color get() = if (isDark) Color(0xFF12304A) else Color(0xFFE8F5FF)
 val RoundtableColors.frostHighlight: Color get() = if (isDark) Color(0xFF174B6B) else Color(0xFFD6ECFF)
 
-/** Post-quantum identity: a deep green, independent from success, waiting and failure colors. */
-val RoundtableColors.postQuantumAccent: Color get() = if (isDark) Color(0xFF8FE0B4) else Color(0xFF1F6B47)
+/**
+ * Post-quantum identity ("Ember accent"): one orange ramp, shown only where the type is named or a
+ * decision waits on the member — the type tile and badge, the network label and the pending
+ * proposal. Pills stay ink. Independent from success, waiting and failure colors.
+ *
+ * Light ramp: pq-50 #FFF6EF, pq-100 #FFE9D8, pq-200 #F9CDAA, pq-500 #E86A24, pq-600 #CF5410,
+ * pq-700 #AE440B (text on paper, 5:1). Dark: the same hues lifted for black.
+ */
+val RoundtableColors.postQuantumAccent: Color get() = if (isDark) Color(0xFFF08A4B) else Color(0xFFAE440B)
+/** The glyph on the Post-quantum tile. */
+val RoundtableColors.postQuantumIcon: Color get() = if (isDark) Color(0xFFF08A4B) else Color(0xFFCF5410)
+/** The tile's metal: a soft vertical fade with a hairline edge. */
+val RoundtableColors.postQuantumTileTop: Color get() = if (isDark) Color(0xFF2E170A) else Color(0xFFFFF1E6)
+val RoundtableColors.postQuantumTileBottom: Color get() = if (isDark) Color(0xFF1C0D05) else Color(0xFFFFE9D8)
+/** Hairlines around the tile and the badge. */
+val RoundtableColors.postQuantumHairline: Color get() = if (isDark) Color(0xFF5E2C11) else Color(0xFFF9CDAA)
+/** The badge's ground. */
+val RoundtableColors.postQuantumBadgeSurface: Color get() = if (isDark) Color(0xFF2A1408) else Color(0xFFFFF6EF)
+/** The pending proposal card, in place of the lavender `pend`, and its hairline edge. */
+val RoundtableColors.postQuantumSurface: Color get() = if (isDark) Color(0xFF140A05) else Color(0xFFFFF6EF)
+val RoundtableColors.postQuantumEdge: Color get() = if (isDark) Color(0xFF2E1A0D) else Color(0xFFF6E2D2)
+/** Signing progress on that card: pq-500 over a warm track. */
+val RoundtableColors.postQuantumBar: Color get() = if (isDark) Color(0xFFF08A4B) else Color(0xFFE86A24)
+val RoundtableColors.postQuantumTrack: Color get() = if (isDark) Color(0xFF2A1A0F) else Color(0xFFF1DCCB)

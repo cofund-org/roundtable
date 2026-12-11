@@ -6,6 +6,7 @@ import org.roundtable.RoundtableWalletPage
 import org.roundtable.RoundtableProposalOperation
 import org.roundtable.formatSats
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -31,6 +32,10 @@ import org.roundtable.ui.theme.LocalRoundtableColors
 import org.roundtable.ui.theme.RoundtableDarkColors
 import org.roundtable.ui.theme.frostAccent
 import org.roundtable.ui.theme.postQuantumAccent
+import org.roundtable.ui.theme.postQuantumBar
+import org.roundtable.ui.theme.postQuantumEdge
+import org.roundtable.ui.theme.postQuantumTrack
+import org.roundtable.ui.theme.postQuantumSurface
 import org.roundtable.ui.theme.musigAccent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
@@ -228,7 +233,9 @@ fun ProposalCarousel(snapshot: RoundtableSnapshot.Wallet, onAction: (RoundtableA
                     Text(
                         "$needs ${if (needs == 1) "needs" else "need"} you",
                         style = (if (wide) RoundtableType.topQuorum11 else RoundtableType.sideHint10).copy(letterSpacing = 0.1.em),
-                        color = roundtableColors.accent,
+                        // A Post-quantum table's decision cue takes its identity orange.
+                        color = if (snapshot.walletType == RoundtableWalletType.POST_QUANTUM) roundtableColors.postQuantumAccent
+                            else roundtableColors.accent,
                         modifier = attention,
                     )
                 } else if (snapshot.checkingProposalAttention()) Text("Checking approvals…",
@@ -398,8 +405,12 @@ private fun ProposalSurface(type: RoundtableWalletType, modifier: Modifier, expa
     val surface = if (loading) Modifier.clip(RoundedCornerShape(radius)).background(roundtableColors.proposalLoadingSurface) else when (type) {
         RoundtableWalletType.MUSIG2 -> Modifier.musigSurface(radius, animated = !expanded)
         RoundtableWalletType.FROST -> Modifier.frostSheenSurface(radius, animated = !expanded)
-        RoundtableWalletType.SCRIPT_MULTISIG, RoundtableWalletType.POST_QUANTUM ->
+        RoundtableWalletType.SCRIPT_MULTISIG ->
             Modifier.clip(RoundedCornerShape(radius)).background(roundtableColors.pend)
+        // Ember accent: a warm pending surface with a hairline edge in place of the lavender.
+        RoundtableWalletType.POST_QUANTUM -> Modifier.clip(RoundedCornerShape(radius))
+            .background(roundtableColors.postQuantumSurface)
+            .border(1.dp, roundtableColors.postQuantumEdge, RoundedCornerShape(radius))
     }
     Column(modifier.then(surface)) { content() }
 }
@@ -540,8 +551,10 @@ private fun ProposalHeader(motion: RoundtableMotionSummary, onAction: (Roundtabl
                 color = faint, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         }
         Spacer(Modifier.height(if (wide) 16.dp else 14.dp))
-        if (!unapprovedDraft && signatureMetric != null) SignatureBars(collected, required, accent,
-            track = if (onPurple) Color.White.copy(alpha = .3f) else colors.ink(14))
+        val postQuantumBars = walletType == RoundtableWalletType.POST_QUANTUM && !loading
+        if (!unapprovedDraft && signatureMetric != null) SignatureBars(collected,
+            required, if (postQuantumBars) colors.postQuantumBar else accent,
+            track = if (onPurple) Color.White.copy(alpha = .3f) else if (postQuantumBars) colors.postQuantumTrack else colors.ink(14))
         Spacer(Modifier.height(if (wide) 13.dp else 12.dp))
         val support = when {
             signingWarningShown -> null
