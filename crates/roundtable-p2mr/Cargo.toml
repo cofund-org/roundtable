@@ -14,3 +14,5 @@ zeroize = { version = "1" }
 
 [dev-dependencies]
 hex = { version = "0.4" }
+roundtable-chain-fixture = { path = "../../tests/fixtures/chain" }
+bdk_bitcoind_rpc = { version = "=0.22.0" }
