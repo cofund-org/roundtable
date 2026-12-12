@@ -27,7 +27,9 @@ private fun openHost() {
         val network = RoundtableBitcoinNetwork.entries.firstOrNull { it.wireName == setting("network") }
             ?: error("The page named no known Bitcoin network")
         val host = BrowserHost(network, setting("relays"), setting("electrum"), setting("formationRelays").ifBlank { null }, scope,
-            returningToProposal = setting("returningToProposal") == "true")
+            returningToProposal = setting("returningToProposal") == "true",
+            // A page without a network named holds Post-quantum tables on Shrincsnet beside its own.
+            shrincsnetElectrum = setting("shrincsnetElectrum").ifBlank { null })
         val bridge = BrowserPageBridge(host, scope, ::toPage, debug = setting("debug").isNotEmpty())
         listen(bridge::receive)
         bridge.start()

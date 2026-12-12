@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
@@ -45,7 +46,32 @@ private const val TextColumns = 54
 @Composable
 internal fun FrostKeySnowflakes(active: Boolean, modifier: Modifier = Modifier) {
     val colors = roundtableColors
-    val contour = remember { snowflakeOutline() }
+    val contours = remember { listOf(snowflakeOutline()) }
+    val color = lerp(colors.frostAccent, colors.ink, if (colors.isDark) .17f else .24f)
+    val reflection = if (colors.isDark) Color(0xFFC6AFEF) else Color(0xFF7665AC)
+    GlyphCrystalBand(active, contours, color, reflection, CrystalMotion.SPIN, modifier)
+}
+
+/** How each shape in a [GlyphCrystalBand] turns as it passes. */
+internal enum class CrystalMotion {
+    /** A full turn in the plane, for a shape that looks the same every sixth of a turn. */
+    SPIN,
+    /** Stays upright, rocking a little and turning to and fro about its upright axis. */
+    SWAY,
+}
+
+/**
+ * A band of shapes cut from streaming mark characters, drifting past and turning as they go: FROST's
+ * snowflakes while its key is made, Post-quantum's padlocks while its keys are. [contours] is one
+ * shape as closed outlines, in units where the shape spans about ±74; the outlines are filled
+ * even-odd, so an outline inside another is a hole.
+ */
+@Composable
+internal fun GlyphCrystalBand(
+    active: Boolean, contours: List<List<Offset>>, color: Color, reflection: Color, motion: CrystalMotion,
+    modifier: Modifier = Modifier,
+) {
+    val colors = roundtableColors
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val layouts = remember(measurer, density) {
@@ -58,8 +84,6 @@ internal fun FrostKeySnowflakes(active: Boolean, modifier: Modifier = Modifier) 
     }
     val frame = rememberMarkFrame(running = active, tickMillis = 55L)
     val background = colors.bg
-    val color = lerp(colors.frostAccent, colors.ink, if (colors.isDark) .17f else .24f)
-    val reflection = if (colors.isDark) Color(0xFFC6AFEF) else Color(0xFF7665AC)
 
     Canvas(modifier.fillMaxWidth().height(184.dp).clipToBounds()) {
         if (size.width <= 0f) return@Canvas
@@ -75,7 +99,7 @@ internal fun FrostKeySnowflakes(active: Boolean, modifier: Modifier = Modifier) 
             val pose = (position + offset).mod(CrystalPoses)
             val distance = ((x - center.x) / (size.width * .5f)).coerceIn(-1f, 1f)
             val scale = unit * (1f - .06f * distance * distance)
-            drawGlyphCrystal(contour, layouts, Offset(x, center.y), scale, pose, frame, color, reflection)
+            drawGlyphCrystal(contours, layouts, Offset(x, center.y), scale, pose, frame, color, reflection, motion)
         }
 
         val fade = (size.width * .10f).coerceAtMost(34.dp.toPx())
@@ -89,13 +113,26 @@ internal fun FrostKeySnowflakes(active: Boolean, modifier: Modifier = Modifier) 
 }
 
 private fun DrawScope.drawGlyphCrystal(
-    contour: List<Offset>, layouts: List<TextLayoutResult>, origin: Offset, unit: Float,
-    pose: Int, frame: Int, color: Color, reflection: Color,
+    contours: List<List<Offset>>, layouts: List<TextLayoutResult>, origin: Offset, unit: Float,
+    pose: Int, frame: Int, color: Color, reflection: Color, motion: CrystalMotion,
 ) {
     val angle = Turn * pose / CrystalPoses
-    val roll = .035f + angle * .12f + Turn * (frame % SpinFramesPerTurn) / SpinFramesPerTurn
-    val pitch = .18f + .10f * cos(angle)
-    val yaw = -.14f + .23f * sin(angle)
+    val turn = Turn * (frame % SpinFramesPerTurn) / SpinFramesPerTurn
+    val roll: Float
+    val pitch: Float
+    val yaw: Float
+    when (motion) {
+        CrystalMotion.SPIN -> {
+            roll = .035f + angle * .12f + turn
+            pitch = .18f + .10f * cos(angle)
+            yaw = -.14f + .23f * sin(angle)
+        }
+        CrystalMotion.SWAY -> {
+            roll = .07f * sin(2f * turn + angle)
+            pitch = .12f + .06f * cos(angle)
+            yaw = .6f * sin(turn + angle)
+        }
+    }
     val cr = cos(roll)
     val sr = sin(roll)
     val cp = cos(pitch)
@@ -112,12 +149,14 @@ private fun DrawScope.drawGlyphCrystal(
         return origin + Offset(x2, y3) * (unit * 340f / (340f - depth))
     }
 
-    val outline = Path()
-    contour.forEachIndexed { index, point ->
-        val position = project(point)
-        if (index == 0) outline.moveTo(position.x, position.y) else outline.lineTo(position.x, position.y)
+    val outline = Path().apply { fillType = PathFillType.EvenOdd }
+    for (contour in contours) {
+        contour.forEachIndexed { index, point ->
+            val position = project(point)
+            if (index == 0) outline.moveTo(position.x, position.y) else outline.lineTo(position.x, position.y)
+        }
+        outline.close()
     }
-    outline.close()
 
     val shimmer = Turn * (frame % 200) / 200f + angle
     val stream = frame / TextFramesPerShift + pose * 19

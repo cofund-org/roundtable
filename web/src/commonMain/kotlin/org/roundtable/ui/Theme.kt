@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import org.roundtable.ui.platform.PlatformSystemBarAppearance
 import org.roundtable.ui.theme.LocalRoundtableColors
 import org.roundtable.ui.theme.RoundtableColors
+import org.roundtable.ui.theme.forNetwork
+import org.roundtable.ui.theme.LocalThemeColors
+import org.roundtable.ui.theme.roundtableColors
 import org.roundtable.ui.theme.RoundtableDarkColors
 import org.roundtable.ui.theme.RoundtableLightColors
 import org.roundtable.ui.theme.RoundtableType
@@ -99,6 +102,19 @@ private val shapes = Shapes(
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
+
+/**
+ * The theme's colours for the network on screen ([forNetwork]), with Material's scheme bridged
+ * again to match. The tree is the same for every network, so switching tables keeps its state.
+ */
+@Composable
+fun ProvideNetworkColors(network: String, content: @Composable () -> Unit) {
+    val base = roundtableColors
+    val colors = remember(base, network) { base.forNetwork(network) }
+    CompositionLocalProvider(LocalRoundtableColors provides colors, LocalThemeColors provides base) {
+        MaterialTheme(colorScheme = bridgedColorScheme(colors), typography = bridgedTypography, shapes = shapes, content = content)
+    }
+}
 
 /**
  * Resolves the persisted [ThemePreference] (Dark / Light / System, default System) to a token set,

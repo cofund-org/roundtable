@@ -273,12 +273,23 @@ internal class NativeV3RoundtableSessionFactory(
             // Pin the original lender before common admission; its path/descriptor
             // never crosses the public contract. Cleanup closes it before delivery.
             val source = capturePlatformDescriptor(descriptor)
+            // The setup call reports a closed failure category only; an invitation for another
+            // network is recognized here, while the engine's own refusal is still at hand.
+            var wrongNetwork = false
             try {
                 factorySetup(RoundtableFactorySetupAction.OpenInvitation(referenceNetwork(), 5_000u),
                     originals = listOf(source), execution = execution, dispose = { it.close() },
                     facts = { RoundtableFactorySetupResult.InvitationOpened }) {
-                    openInvitationRetained(source, execution)
+                    try { openInvitationRetained(source, execution) }
+                    catch (failure: Exception) {
+                        wrongNetwork = roundtableNativeInvalidInputDetails(failure) == "invitation.wrong_network" ||
+                            roundtableNativeInvalidInputDetails(failure.cause) == "invitation.wrong_network"
+                        throw failure
+                    }
                 }
+            } catch (failure: Exception) {
+                if (wrongNetwork && failure !is kotlinx.coroutines.CancellationException) throw RoundtableInvitationWrongNetwork()
+                throw failure
             } finally { source.close() }
         }
 

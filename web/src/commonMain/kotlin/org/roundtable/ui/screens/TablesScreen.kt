@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -45,6 +46,8 @@ import org.roundtable.ui.shell.sidebarRowHeight
 import org.roundtable.ui.theme.RoundtableColors
 import org.roundtable.ui.theme.RoundtableType
 import org.roundtable.ui.theme.roundtableColors
+import org.roundtable.ui.theme.colorsForTable
+import org.roundtable.ui.theme.LocalRoundtableColors
 
 val LocalRoundtableWorkspace = staticCompositionLocalOf { RoundtableWorkspaceUiState() }
 internal val LocalFormationRecoveryKit = staticCompositionLocalOf<RoundtableRecoveryKit?> { null }
@@ -75,7 +78,8 @@ fun tableRowFacts(table: RoundtableTableSummary, recoveryKit: RoundtableRecovery
         val forming = snapshotFacts.forming || !recovery.canOpenWallet
         snapshotFacts.copy(status = if (forming) "Forming" else "Wallet ready", balanceSats = null, forming = forming)
     }
-    return facts
+    // On a page that holds two networks, a Shrincsnet (Post-quantum) table says so beside its quorum.
+    return table.networkTag?.let { tag -> facts.copy(quorum = listOfNotNull(facts.quorum, tag).joinToString(" · ")) } ?: facts
 }
 
 /** Setup is one lifecycle state in navigation. Its individual actions live on the setup screen. */
@@ -121,15 +125,16 @@ private fun tableSnapshotFacts(table: RoundtableTableSummary): TableRowFacts = w
     } ?: TableRowFacts("Saved table · ${table.id.take(8)}", null, "Setup pending", null)
 }
 
-data class TableAttention(val tableId: String, val tableName: String, val motion: RoundtableMotionSummary)
+data class TableAttention(val tableId: String, val tableName: String, val motion: RoundtableMotionSummary, val network: String? = null)
 fun tableAttention(tables: List<RoundtableTableSummary>): List<TableAttention> = tables.flatMap { table ->
     val wallet = table.snapshot as? RoundtableSnapshot.Wallet
-    wallet?.proposalAttention().orEmpty().map { TableAttention(table.id, wallet!!.tableName, it) }
+    wallet?.proposalAttention().orEmpty().map { TableAttention(table.id, wallet!!.tableName, it, table.network) }
 }
 
 @Composable
 internal fun AttentionCard(entry: TableAttention, onAction: (RoundtableAction) -> Unit) {
-    val colors = roundtableColors
+    // In its own table's network colours, whichever table is on screen.
+    val colors = colorsForTable(entry.network)
     val motion = entry.motion
     val open = { onAction(RoundtableAction.OpenTableMotion(entry.tableId, motion.id)) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.pend)
@@ -202,6 +207,14 @@ private val CollectionBalance: TextStyle = RoundtableType.monoValue15.copy(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TableCollectionRow(table: RoundtableTableSummary, onAction: (RoundtableAction) -> Unit, compact: Boolean = false, sidebar: Boolean = false) {
+    // Each row in its own network's colours: a Mutinynet row stays violet beside a Shrincsnet table.
+    CompositionLocalProvider(LocalRoundtableColors provides colorsForTable(table.network)) {
+        TableCollectionRowContent(table, onAction, compact, sidebar)
+    }
+}
+
+@Composable
+private fun TableCollectionRowContent(table: RoundtableTableSummary, onAction: (RoundtableAction) -> Unit, compact: Boolean, sidebar: Boolean) {
     val facts = tableRowFacts(table, LocalFormationRecoveryKit.current)
     val colors = roundtableColors
     val frost = when (val snapshot = table.snapshot) {

@@ -32,12 +32,16 @@ export function createInbox() {
 }
 
 function settings(query) {
+  // With no network named, the page holds tables on two: Mutinynet for every wallet type but
+  // Post-quantum, and Shrincsnet for Post-quantum tables. A named network keeps the page on it.
+  const twoNetworks = !query.has('network');
   const network = query.get('network') ?? 'mutinynet';
   const local = network === 'regtest' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const defaults = network === 'mutinynet' || network === 'shrincsnet';
   return { network, relays: local ? query.get('relays') ?? '' : defaults ? 'wss://nos.lol/,wss://relay.primal.net/' : '',
     formationRelays: local ? query.get('formationRelays') ?? '' : '',
     electrum: query.get('electrum') ?? (network === 'shrincsnet' ? 'wss://shrincsnet.com/electrum-websocket' : defaults ? 'wss://mutinynet.com/electrum-websocket' : ''),
+    shrincsnetElectrum: twoNetworks ? query.get('shrincsnetElectrum') ?? 'wss://shrincsnet.com/electrum-websocket' : '',
     debug: query.has('debug') ? '1' : '', returningToProposal: !document.getElementById('wallet-return').hidden,
     // Which bundle this is, for the developer log's first line (make-folder.sh writes it into the page).
     build: document.querySelector('meta[name="roundtable-build"]')?.content ?? '' };

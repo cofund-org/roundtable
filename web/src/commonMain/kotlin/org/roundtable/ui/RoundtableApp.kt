@@ -150,6 +150,8 @@ fun RoundtableApp(
     developerLogUiState: org.roundtable.RoundtableDeveloperLogUiState = org.roundtable.RoundtableDeveloperLogUiState(),
     wideWalletHeader: (@Composable (String, Boolean, Boolean) -> Unit)? = null,
 ) {
+    val shownNetwork = org.roundtable.roundtableShownNetwork(bitcoinNetwork, snapshot, workspaceUiState, createForm, showCreate,
+        hostCapabilities.canCreatePostQuantum)
     val stateHolder = rememberSaveableStateHolder()
     val addAnchor = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     if (developerLogUiState.visible) {
@@ -213,7 +215,7 @@ fun RoundtableApp(
         val colors = roundtableColors
         ScreenGround(colors.isDark, colors.previewGround, mobileBackground = colors.bg)
     }
-    ProvideRoundtableLayout {
+    ProvideNetworkColors(shownNetwork) { ProvideRoundtableLayout {
         val pageHeader = wideWalletHeader?.takeIf {
             LocalRoundtableLayout.current == RoundtableLayout.WIDE && snapshot is RoundtableSnapshot.Wallet &&
                 !showWelcome && !showCreate && !showJoin && !restoreVisible &&
@@ -226,7 +228,7 @@ fun RoundtableApp(
                 if (hostCapabilities.tallyResearchPreview) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier
             )) {
             if (pageHeader != null) {
-                pageHeader(bitcoinNetwork, hostCapabilities.tallyResearchPreview, sidebarHeaderBusy(snapshot))
+                pageHeader(shownNetwork, hostCapabilities.tallyResearchPreview, sidebarHeaderBusy(snapshot))
             } else if (hostCapabilities.tallyResearchPreview) {
                 if (scannerVisible) {
                     // Above the scanner the warning stands on the scanner's black, in the dark
@@ -289,7 +291,7 @@ fun RoundtableApp(
                         setupPage = page,
                         decisionScreen = decisionVisible,
                         snapshot = snapshot,
-                        bitcoinNetwork = bitcoinNetwork,
+                        bitcoinNetwork = shownNetwork,
                         message = message,
                         onAction = pageAction,
                         resumeWelcome = showWelcome,
@@ -336,12 +338,13 @@ fun RoundtableApp(
             }
             }
         }
-    }
+    } }
 }
 
 @Composable
 private fun ResearchPreviewBanner() {
-    val colors = roundtableColors
+    // The app's own banner: in the theme's colours on every table, like the page ground around it.
+    val colors = org.roundtable.ui.theme.LocalThemeColors.current ?: roundtableColors
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val bannerSize = if (maxWidth < 700.dp) 11.sp else 12.sp
         Row(
@@ -704,3 +707,4 @@ fun StatusTone.toNoticeTone(): NoticeTone = when (this) {
     StatusTone.ATTENTION -> NoticeTone.ATTENTION
     StatusTone.ERROR -> NoticeTone.ERROR
 }
+
