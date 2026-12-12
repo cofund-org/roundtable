@@ -53,8 +53,10 @@ internal fun FormationSetupScreen(
         Box(Modifier.fillMaxWidth().padding(horizontal = if (wide) 48.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 960.dp).fillMaxWidth().testTag("formation_progress")) {
                 FormationSetupHeading(tableName, type, state, network, onAction, showProtocol = review == null)
-                if (type == RoundtableWalletType.POST_QUANTUM && progress?.postQuantumKeysPending == true &&
-                    !state.stopped && !state.blocked) PostQuantumKeyGeneration()
+                if (type == RoundtableWalletType.POST_QUANTUM && !state.stopped && !state.blocked) {
+                    val generating = progress?.postQuantumKeysPending == true
+                    if (generating || state.step == FormationSetupStep.MEMBERS) PostQuantumKeyGeneration(generating)
+                }
                 if (state.step == FormationSetupStep.MEMBERS && progress != null && n > 0 && !state.stopped && !state.blocked) {
                     FormationMembershipWorkspace(type, progress, members, localSeat, creator, capabilities, onAction)
                     Spacer(Modifier.height(28.dp))
@@ -478,18 +480,27 @@ internal fun FormationStatusCard(
 /**
  * A Post-quantum seat generates its SHRINCS keys before it can join (design §4 "What the user
  * sees"): 10 to 30 seconds in a browser, in steps, so the page stays responsive. The engine does
- * not report how far it has got, so the bar is indeterminate; it shows until this seat's join is
- * saved.
+ * not report how far it has got, so the bar is indeterminate; it shows, with its heading, until
+ * this seat's join is saved. The padlocks stay through the Members step, until the members have
+ * joined and the setup moves on to review.
  */
 @Composable
-private fun PostQuantumKeyGeneration() {
+private fun PostQuantumKeyGeneration(generating: Boolean) {
     val colors = roundtableColors
     Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp).testTag("post_quantum_key_generation")) {
-        Text("Generating your post-quantum keys", style = RoundtableType.rowName15, color = colors.ink)
-        Spacer(Modifier.height(6.dp))
-        Text("This can take up to half a minute. Keep this page open.",
-            style = RoundtableType.bodySub13, color = colors.ink(65))
-        Spacer(Modifier.height(4.dp))
+        if (generating) {
+            Text("Generating your post-quantum keys", style = RoundtableType.rowName15, color = colors.ink)
+            Spacer(Modifier.height(6.dp))
+            Text("This can take up to half a minute. Keep this page open.",
+                style = RoundtableType.bodySub13, color = colors.ink(65))
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(3.dp).testTag("post_quantum_key_progress"),
+                color = colors.postQuantumAccent,
+                trackColor = colors.ink(10),
+            )
+            Spacer(Modifier.height(4.dp))
+        }
         PostQuantumKeyPadlocks(active = true, modifier = Modifier.testTag("post_quantum_key_padlocks"))
     }
 }
