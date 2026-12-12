@@ -24,12 +24,17 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 internal class BrowserHost(
     val network: RoundtableBitcoinNetwork,
-    relayUrls: String,
+    private val relayUrls: String,
     electrumEndpoint: String,
     /** The relays tables form over; none means the app's own defaults. */
-    formationRelayUrls: String?,
+    private val formationRelayUrls: String?,
     private val scope: CoroutineScope,
     returningToProposal: Boolean = false,
+    /**
+     * Set on a page that holds tables on two networks: Post-quantum tables live on Shrincsnet,
+     * reached at this Electrum endpoint, beside [network]'s (RoundtableNetworkWorkspaces).
+     */
+    shrincsnetElectrum: String? = null,
 ) {
     private val proposalReturn = if (returningToProposal) CompletableDeferred<Unit>() else null
     private val firstCatalog = CompletableDeferred<Unit>()
@@ -51,31 +56,59 @@ internal class BrowserHost(
     }
 
     private val root = privateDirectory(File("/roundtable/${network.wireName}"))
-    private val vault = privateDirectory(File(root, "secret-vault"))
-    private val imports = InvitationImportStore(privateDirectory(File(root, "invitation-imports")))
     private val initialOpen = MutableStateFlow(RoundtableHostToPage.Opening(opened = false, failed = false))
     val opening = initialOpen.asStateFlow()
 
-    val repository: MultiTableRoundtableRepository = V3RoundtableWorkspace(
-        runtimeHome = privateDirectory(File(root, "runtime")),
-        configuration = if (formationRelayUrls.isNullOrBlank()) RoundtableRuntimeConfiguration.parse(network, relayUrls, electrumEndpoint)
-            else RoundtableRuntimeConfiguration.parse(network, relayUrls, electrumEndpoint, formationRelayUrls),
-        custody = BrowserPreviewCustody(vault),
-        invitationImports = imports,
-        scope = scope,
-        custodyFor = { purpose -> BrowserPreviewCustody(vault, purpose) },
-        retainWalletsInBackground = true,
-        beforeInitialChainPoll = ::awaitFirstCatalog,
-        beforeInitialWalletScan = ::awaitProposalReturn,
-        // The first visible lifecycle already opens and authenticates the catalog. A second
-        // resume here would queue another full pass over the same saved members.
-        onForegroundOpen = { success ->
-            if (!initialOpen.value.opened) initialOpen.value = RoundtableHostToPage.Opening(success, !success)
-        },
-    )
+    /**
+     * One network's workspace, in that network's own folder: its own catalog and lease, vault,
+     * invitation imports and runtime. A staged invitation copy has no recovery authority and
+     * never survives a start.
+     */
+    private fun workspace(network: RoundtableBitcoinNetwork, electrumEndpoint: String, primary: Boolean): V3RoundtableWorkspace {
+        val home = privateDirectory(File("/roundtable/${network.wireName}"))
+        val vault = privateDirectory(File(home, "secret-vault"))
+        val imports = InvitationImportStore(privateDirectory(File(home, "invitation-imports"))).also { it.clear() }
+        return V3RoundtableWorkspace(
+            runtimeHome = privateDirectory(File(home, "runtime")),
+            configuration = if (formationRelayUrls.isNullOrBlank()) RoundtableRuntimeConfiguration.parse(network, relayUrls, electrumEndpoint)
+                else RoundtableRuntimeConfiguration.parse(network, relayUrls, electrumEndpoint, formationRelayUrls),
+            custody = BrowserPreviewCustody(vault),
+            invitationImports = imports,
+            scope = scope,
+            custodyFor = { purpose -> BrowserPreviewCustody(vault, purpose) },
+            retainWalletsInBackground = true,
+            beforeInitialChainPoll = if (primary) ::awaitFirstCatalog else null,
+            beforeInitialWalletScan = if (primary) ::awaitProposalReturn else null,
+            // The first visible lifecycle already opens and authenticates the catalog. A second
+            // resume here would queue another full pass over the same saved members.
+            onForegroundOpen = { success ->
+                if (primary && !initialOpen.value.opened) initialOpen.value = RoundtableHostToPage.Opening(success, !success)
+            },
+        )
+    }
 
-    // A staged invitation copy has no recovery authority and never survives a start.
-    init { imports.clear() }
+    /** Whether this page holds tables on two networks. */
+    val twoNetworks: Boolean = shrincsnetElectrum != null
+
+    private val composite: RoundtableNetworkWorkspaces? = shrincsnetElectrum?.let { shrincsnet ->
+        val secondary = RoundtableBitcoinNetwork.Shrincsnet
+        // Opened at start when it has ever held a table here, so its tables run from the start;
+        // otherwise on the first Post-quantum table.
+        val present = File("/roundtable/${secondary.wireName}/runtime").exists()
+        RoundtableNetworkWorkspaces(
+            primaryNetwork = network,
+            primary = workspace(network, electrumEndpoint, primary = true),
+            secondaryNetwork = secondary,
+            secondary = if (present) workspace(secondary, shrincsnet, primary = false) else null,
+            openSecondary = { workspace(secondary, shrincsnet, primary = false) },
+            scope = scope,
+        )
+    }
+
+    val repository: MultiTableRoundtableRepository = composite ?: workspace(network, electrumEndpoint, primary = true)
+
+    /** The network of a table this page holds: its own on a two-network page, else the page's. */
+    fun networkOf(tableId: String): RoundtableBitcoinNetwork = composite?.networkOf(tableId) ?: network
 
     /**
      * Where a chosen recovery file waits while the person types their words. Made after the

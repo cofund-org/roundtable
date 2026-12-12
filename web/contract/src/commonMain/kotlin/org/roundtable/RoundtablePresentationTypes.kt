@@ -25,6 +25,8 @@ enum class RoundtableSetupPendingPhase { CHECKING, NEEDS_RECHECK }
 
     val loadRevision: Long = 0L,
     val recoveryFileVerified: Boolean = false,
+    /** The Bitcoin network this table lives on, on a page that holds several; null on a page of one. */
+    val network: String? = null,
 )
 
 /** The public name supplied by this catalog entry, when known. */
@@ -47,4 +49,26 @@ enum class RoundtableUnavailableReason(val message: String) {
     V3_SAVED_TABLE("This saved table needs the current app implementation. Its data has been preserved."),
     AMBIGUOUS_SAVED_TABLE("More than one saved table layout was found. The saved data has been preserved."),
     SAVED_TABLE_UNAVAILABLE("The saved table could not be opened. Its data has been preserved."),
+}
+
+/** The network named beside a table's quorum on a page that holds two: Shrincsnet's, the exception. */
+val RoundtableTableSummary.networkTag: String? get() = network?.takeIf { it == "shrincsnet" }
+
+/**
+ * The Bitcoin network the page shows. A page of one network shows that one. A page holding two
+ * (Mutinynet, with Shrincsnet for Post-quantum tables) shows the network of what is on screen:
+ * the wallet type chosen while creating, the invitation under review, or the selected table.
+ */
+fun roundtableShownNetwork(
+    page: String,
+    snapshot: RoundtableSnapshot,
+    workspace: RoundtableWorkspaceUiState,
+    createForm: RoundtableCreateForm,
+    creating: Boolean,
+    canCreatePostQuantum: Boolean,
+): String {
+    if (!(canCreatePostQuantum && page == "mutinynet")) return page
+    if (creating) return if (createForm.draft.walletType == RoundtableWalletType.POST_QUANTUM) "shrincsnet" else page
+    if (snapshot is RoundtableSnapshot.InvitationReview) return snapshot.facts.network
+    return workspace.tables.firstOrNull { it.id == workspace.selectedTableId }?.network ?: page
 }

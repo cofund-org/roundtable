@@ -75,7 +75,8 @@ fun tableRowFacts(table: RoundtableTableSummary, recoveryKit: RoundtableRecovery
         val forming = snapshotFacts.forming || !recovery.canOpenWallet
         snapshotFacts.copy(status = if (forming) "Forming" else "Wallet ready", balanceSats = null, forming = forming)
     }
-    return facts
+    // On a page that holds two networks, a Shrincsnet (Post-quantum) table says so beside its quorum.
+    return table.networkTag?.let { tag -> facts.copy(quorum = listOfNotNull(facts.quorum, tag).joinToString(" · ")) } ?: facts
 }
 
 /** Setup is one lifecycle state in navigation. Its individual actions live on the setup screen. */

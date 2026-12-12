@@ -525,18 +525,19 @@ pub(super) fn validate_invitation(
         })?;
     let invitation = Invitation::from_negotiated(private).map_err(core_error)?;
     let identity = &invitation.identity;
-    if identity.network != network.roundtable()
-        || !supports_session_quorum(
-            invitation_wallet_kind(&invitation)?,
-            identity.members,
-            identity.threshold,
-        )
-        || identity.my_slot == 0
+    // A closed label the host recognizes: the page holds tables on several networks and opens
+    // the invitation where it belongs.
+    if identity.network != network.roundtable() {
+        return Err(invalid("invitation.wrong_network"));
+    }
+    if !supports_session_quorum(
+        invitation_wallet_kind(&invitation)?,
+        identity.members,
+        identity.threshold,
+    ) || identity.my_slot == 0
         || usize::from(identity.my_slot) >= identity.members
     {
-        return Err(invalid(
-            "invitation is outside the supported mobile profile",
-        ));
+        return Err(invalid("invitation is outside the supported mobile profile"));
     }
     validate_relays(invitation.formation_relays())?;
     validate_relays(invitation.wallet_relays())?;

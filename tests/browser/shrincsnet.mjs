@@ -30,8 +30,8 @@ import { once } from "node:events";
 import { connect } from "./cdp.mjs";
 
 const [site, run, repo, phase, recipientArg] = process.argv.slice(2);
-if (!site || !run || !repo || !["form", "pay", "conflicts", "competing"].includes(phase)) {
-  console.error("usage: node shrincsnet.mjs <bundle> <run dir> <repo root> form|pay|conflicts|competing [recipient]");
+if (!site || !run || !repo || !["form", "pay", "conflicts", "competing", "twoform", "twopay", "tworestore", "twonotice", "twoscreens"].includes(phase)) {
+  console.error("usage: node shrincsnet.mjs <bundle> <run dir> <repo root> form|pay|conflicts|competing|twoform|twopay|tworestore|twonotice|twoscreens [recipient]");
   process.exit(2);
 }
 const explorer = "https://mempool.shrincsnet.com/api";
@@ -80,7 +80,7 @@ const act = (p, type, fields = {}) =>
   });
 const marker = (p) => p.eval("document.getElementById('root')?.dataset.screen || ''");
 const wait = (p, re, ms) => until(async () => re.test(await marker(p)), ms);
-const watch = `const W=window.Worker; window.Worker=function(...a){const w=new W(...a);if(a[1]?.name==='roundtable-host'){window.host=w;w.addEventListener('message',e=>{if(typeof e.data!=='string')return;const m=JSON.parse(e.data);if(m.type.endsWith('.Tables'))window.tables=m;if(m.type.endsWith('.WalletState'))window.ui=m.value;if(m.type.endsWith('.SaveFile'))window.file=m;})}return w};window.Worker.prototype=W.prototype;`;
+const watch = `const W=window.Worker; window.Worker=function(...a){const w=new W(...a);if(a[1]?.name==='roundtable-host'){window.host=w;w.addEventListener('message',e=>{if(typeof e.data!=='string')return;const m=JSON.parse(e.data);if(m.type.endsWith('.Tables'))window.tables=m;if(m.type.endsWith('.WalletState'))window.ui=m.value;if(m.type.endsWith('.SaveFile'))window.file=m;if(m.type.endsWith('.SettingsSeed'))window.seed=m.value;})}return w};window.Worker.prototype=W.prototype;`;
 const chrome =
   process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -117,6 +117,8 @@ async function seat(id, url) {
       "--disable-background-networking",
       "--enable-unsafe-swiftshader",
       "--remote-debugging-port=0",
+      // A local Electrum relay for an outage test serves a self-signed certificate.
+      ...(process.env.SHRINCSNET_IGNORE_CERTS ? ["--ignore-certificate-errors"] : []),
       "--user-data-dir=" + userDir,
       "about:blank",
     ],
@@ -259,8 +261,11 @@ async function form() {
 
 const seats_label = () => quorum.members + " profiles (" + rule + ")";
 
-async function explorerJson(route) {
-  const response = await fetch(explorer + route);
+// Each network's explorer, for the two-network phases.
+const EXPLORERS = { shrincsnet: explorer, mutinynet: "https://mutinynet.com/api" };
+
+async function explorerJson(route, base = explorer) {
+  const response = await fetch(base + route);
   if (!response.ok) return null;
   return response.json();
 }
@@ -471,9 +476,9 @@ const listing = (p) =>
   p.eval("Object.fromEntries((window.tables?.snapshot?.motions||[]).map(m=>[m.id,m.status?.phase]))");
 
 // Waits for `txid` to confirm in the explorer, then for every seat to list it confirmed.
-async function confirmedEverywhere(seats, txid) {
+async function confirmedEverywhere(seats, txid, base = explorer) {
   const tx = await until(async () => {
-    const t = await explorerJson("/tx/" + txid);
+    const t = await explorerJson("/tx/" + txid, base);
     return t?.status?.confirmed && t;
   }, minutes(30));
   await Promise.all(seats.map((p) => until(() =>
@@ -620,6 +625,270 @@ async function competing() {
   console.log(JSON.stringify({ a, b, c, block: won.status.block_height, inputs: won.vin.length, others }));
 }
 
+// ---- One page, two networks ----
+// The plain URL holds Script, MuSig2 and FROST tables on Mutinynet and Post-quantum tables on
+// Shrincsnet. SHRINCSNET_ELECTRUM points Shrincsnet's tables at another endpoint (an outage relay).
+const twoNetworkUrl = (port) => "http://localhost:" + port + "/?debug=1" +
+  (process.env.SHRINCSNET_ELECTRUM ? "&shrincsnetElectrum=" + encodeURIComponent(process.env.SHRINCSNET_ELECTRUM) : "");
+const workspaceTables = (p) =>
+  p.eval("(window.tables?.workspace?.tables||[]).map(t=>({id:t.id,network:t.network??null}))");
+
+// Forms a 2-of-2 table of `walletType` on the seats' page; returns its id, network and address.
+async function formOn(seats, name, walletType) {
+  const [founder, member] = seats;
+  const before = new Set((await workspaceTables(founder)).map((t) => t.id));
+  mark("create " + name + " (" + walletType + ")");
+  await act(founder, "StartTable");
+  await wait(founder, /^Create/);
+  await act(founder, "EditCreateDraft", { draft: { name, quorum: "TWO_OF_TWO", walletType } });
+  await delay(500);
+  await act(founder, "SubmitCreateTable");
+  await wait(founder, /^CreatorFormation/, minutes(5));
+  await founder.eval("window.file=null");
+  await act(founder, "ShareInvitation", { seatNumber: 2 });
+  const invitation = await until(
+    () => founder.eval('window.file?.name?.endsWith(".seat") && ({name:file.name,bytes:file.bytes})'), minutes(5));
+  await act(member, "JoinTable");
+  await wait(member, /^Join/);
+  await send(member, { type: wire + "RoundtablePageToHost.FilePickerOpened", request: -1, purpose: "INVITATION" });
+  await send(member, { type: wire + "RoundtablePageToHost.FileChosen", request: -1, ...invitation });
+  await wait(member, /InvitationReview/, minutes(2));
+  await act(member, "AcceptInvitation", { reviewId: await member.eval("tables.snapshot.facts.reviewId"), initialMemberName: NAMES[1] });
+  await Promise.all(seats.map(async (p) => {
+    await wait(p, /canApprove=true/, minutes(15));
+    await act(p, "ApproveFormation", { candidateId: await p.eval("tables.snapshot.progress.candidateId") });
+    await wait(p, /^Wallet page=/, minutes(10));
+  }));
+  const facts = await until(async () => {
+    const tables = await workspaceTables(founder);
+    const added = tables.find((t) => !before.has(t.id));
+    const address = await founder.eval("window.tables?.snapshot?.receiveAddress ?? null");
+    return added && address && { tableId: added.id, network: added.network, address };
+  }, minutes(3));
+  console.log("  formed " + JSON.stringify(facts));
+  return facts;
+}
+
+async function twoform() {
+  if (fs.existsSync(stateFile)) throw Error(stateFile + " exists: this run dir already holds tables");
+  const port = Number(process.env.SHRINCSNET_PORT || 18831);
+  const url = twoNetworkUrl(port);
+  await serve(port);
+  mark("open two profiles on the two-network page");
+  const seats = await open(url);
+  await Promise.all(seats.map((p) => wait(p, /^Welcome/, minutes(2))));
+  const mutinynet = await formOn(seats, "Mutinynet table", "SCRIPT_MULTISIG");
+  const shrincsnet = await formOn(seats, "Shrincsnet table", "POST_QUANTUM");
+  if (mutinynet.network !== "mutinynet" || shrincsnet.network !== "shrincsnet")
+    throw Error("a table formed on the wrong network: " + JSON.stringify({ mutinynet, shrincsnet }));
+  if (!shrincsnet.address.startsWith("tb1z") || mutinynet.address.startsWith("tb1z"))
+    throw Error("the addresses do not match the networks");
+  mark("every seat lists both tables, each on its network");
+  for (const p of seats) {
+    const listed = await until(async () => {
+      const tables = await workspaceTables(p);
+      return tables.length === 2 && tables.some((t) => t.network === "mutinynet") && tables.some((t) => t.network === "shrincsnet") && tables;
+    }, minutes(3));
+    console.log("  " + p.id + " " + JSON.stringify(listed));
+  }
+  const state = { port, url, quorum: "2-of-2", tables: { mutinynet, shrincsnet }, formedAt: new Date().toISOString() };
+  fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + "\n");
+  console.log(JSON.stringify(state));
+  console.log("\nThe Mutinynet table is funded by the app's airdrop; fund the Shrincsnet table at:\n  " + shrincsnet.address);
+}
+
+// Pays from both tables on the two-network page. With RELAY_CONTROL (an outage relay's control
+// address), Shrincsnet's Electrum is stalled while the Mutinynet table pays: it must not notice.
+async function twopay() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  await serve(state.port);
+  mark("reopen both profiles");
+  const seats = await open(twoNetworkUrl(state.port));
+  await Promise.all(seats.map((p) => until(() => p.eval("window.tables?.workspace?.tables?.length>=2"), minutes(3))));
+  const control = process.env.RELAY_CONTROL;
+  const relay = (mode) => control ? fetch(control + "/" + mode).then((r) => r.text()) : null;
+  const results = {};
+  for (const network of ["mutinynet", "shrincsnet"]) {
+    const table = state.tables[network];
+    mark("pay from the " + network + " table");
+    // Table ids are each device's own: every seat selects its table on this network.
+    for (const p of seats) {
+      const own = (await workspaceTables(p)).find((t) => t.network === network);
+      if (!own) throw Error(p.id + " holds no " + network + " table");
+      await act(p, "SelectTable", { tableId: own.id });
+      await until(async () => (await p.eval("window.tables?.workspace?.selectedTableId")) === own.id, minutes(2));
+      await wait(p, /^Wallet page=/, minutes(5));
+    }
+    if (network === "mutinynet" && control) { await relay("stall"); console.log("  Shrincsnet's Electrum stalled"); }
+    const balance = await confirmedBalance(seats, table);
+    const wallet = await seats[0].eval("tables.snapshot.identity?.walletId");
+    const txid = await propose(seats[0], wallet, table.address, Math.floor(balance / 4));
+    await approve(seats[0], txid);
+    await approve(seats[1], txid);
+    const tx = await confirmedEverywhere(seats, txid, EXPLORERS[network]);
+    report(tx);
+    results[network] = { txid, block: tx.status.block_height, vsize: Math.ceil(tx.weight / 4) };
+    if (network === "mutinynet" && control) {
+      // Still stalled: the Shrincsnet table on these pages is still listed and not stopped.
+      for (const p of seats) {
+        const stopped = await p.eval("!!window.tables?.workspace?.tables?.some(t=>t.network==='shrincsnet' && t.snapshot?.requiresReopen)");
+        if (stopped) throw Error(p.id + ": the Shrincsnet table stopped during its Electrum outage");
+      }
+      await relay("pass");
+      console.log("  Shrincsnet's Electrum back");
+    }
+  }
+  console.log(JSON.stringify(results));
+}
+
+// Selects this seat's table on `network`.
+async function selectNetwork(p, network) {
+  const own = (await workspaceTables(p)).find((t) => t.network === network);
+  if (!own) throw Error(p.id + " holds no " + network + " table");
+  await act(p, "SelectTable", { tableId: own.id });
+  await until(async () => (await p.eval("window.tables?.workspace?.selectedTableId")) === own.id, minutes(2));
+  await wait(p, /^Wallet page=/, minutes(5));
+  return own.id;
+}
+
+// The selected table's recovery words and table file, from its Members page.
+async function recoveryOf(p) {
+  await act(p, "SelectTab", { tab: "TABLE" });
+  await wait(p, / tab=TABLE/, minutes(1));
+  await p.eval("window.seed=null");
+  await act(p, "RevealSettingsSeed");
+  const words = await until(() => p.eval("window.seed?.words?.length===12 && window.seed.words.join(' ')"), minutes(1));
+  await act(p, "CloseSettingsSeed");
+  await p.eval("window.file=null");
+  await act(p, "ReexportRecoveryKit");
+  const file = await until(() => p.eval("window.file?.recoveryRequest != null && ({name:file.name,bytes:file.bytes})"), minutes(2));
+  // The page asks to verify the downloaded file; close that as a person going back would.
+  await until(async () => {
+    if (!/layer=verify-download/.test(await marker(p))) return true;
+    await p.eval("history.back(),true");
+    await delay(1000);
+    return false;
+  }, minutes(1));
+  await act(p, "SelectTab", { tab: "WALLET" });
+  return { words, file };
+}
+
+// Both tables restored from their recovery files into one fresh profile on the two-network page.
+async function tworestore() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  await serve(state.port);
+  const url = twoNetworkUrl(state.port);
+  const [founder] = await Promise.all([seat("seat-1", url)]);
+  await until(() => founder.eval("window.tables?.workspace?.tables?.length>=2"), minutes(3));
+  const kits = {};
+  for (const network of ["shrincsnet", "mutinynet"]) {
+    mark("save the founder's words and table file for the " + network + " table");
+    await selectNetwork(founder, network);
+    kits[network] = { ...(await recoveryOf(founder)),
+      walletId: await founder.eval("tables.snapshot.identity?.walletId"),
+      address: await founder.eval("tables.snapshot.receiveAddress") };
+  }
+  await closeSeat(founder);
+  const restored = await seat("restored", url);
+  await wait(restored, /^Welcome/, minutes(2));
+  for (const network of ["shrincsnet", "mutinynet"]) {
+    mark("restore the " + network + " table in the fresh profile");
+    const kit = kits[network];
+    await act(restored, "OpenRestore");
+    await until(() => restored.eval("document.getElementById('root')?.dataset.screen?.includes('words=0')"), minutes(1));
+    await send(restored, { type: wire + "RoundtablePageToHost.FilePickerOpened", request: -2, purpose: "RESTORE" });
+    await send(restored, { type: wire + "RoundtablePageToHost.FileChosen", request: -2, ...kit.file });
+    await wait(restored, /file=true/, minutes(1));
+    await act(restored, "EditRestoreWords", { words: kit.words });
+    await wait(restored, /words=12/, minutes(1));
+    const capture = async (name) => {
+      const { data } = await restored.cmd("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(path.join(restored.userDir, name + ".png"), Buffer.from(data, "base64"));
+      console.log("  " + name + " | " + (await marker(restored)).slice(0, 160));
+    };
+    await capture("before-submit-" + network);
+    await act(restored, "SubmitRestore");
+    await delay(3000);
+    await capture("after-submit-" + network);
+    const back = await until(async () => {
+      const tables = await workspaceTables(restored);
+      const mine = tables.find((t) => t.network === network);
+      if (!mine) return null;
+      const walletId = await restored.eval("tables.snapshot.identity?.walletId ?? null");
+      const address = await restored.eval("tables.snapshot.receiveAddress ?? null");
+      return walletId === kit.walletId && address === kit.address && { tables, walletId, address };
+    }, minutes(10));
+    console.log("  restored " + network + " " + JSON.stringify(back.tables));
+  }
+  const tables = await workspaceTables(restored);
+  if (tables.length !== 2 || new Set(tables.map((t) => t.network)).size !== 2)
+    throw Error("the fresh profile does not hold one table on each network: " + JSON.stringify(tables));
+  console.log(JSON.stringify({ restored: tables }));
+}
+
+// An invitation for a Post-quantum table, opened on a page that holds only Mutinynet tables,
+// is refused with its own notice.
+async function twonotice() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  await serve(state.port);
+  const founder = await seat("seat-1", twoNetworkUrl(state.port));
+  await until(() => founder.eval("window.tables?.workspace?.tables?.length>=2"), minutes(3));
+  mark("seat-1 starts a Post-quantum table and shares its invitation");
+  await act(founder, "StartTable");
+  await wait(founder, /^Create/);
+  await act(founder, "EditCreateDraft", { draft: { name: "Notice check", quorum: "TWO_OF_TWO", walletType: "POST_QUANTUM" } });
+  await delay(500);
+  await act(founder, "SubmitCreateTable");
+  await wait(founder, /^CreatorFormation/, minutes(5));
+  await founder.eval("window.file=null");
+  await act(founder, "ShareInvitation", { seatNumber: 2 });
+  const invitation = await until(
+    () => founder.eval('window.file?.name?.endsWith(".seat") && ({name:file.name,bytes:file.bytes})'), minutes(5));
+  mark("a Mutinynet-only page opens it");
+  const single = await seat("mutinynet-only", "http://localhost:" + state.port + "/?network=mutinynet&debug=1");
+  await wait(single, /^Welcome/, minutes(2));
+  await act(single, "JoinTable");
+  await wait(single, /^Join/);
+  await send(single, { type: wire + "RoundtablePageToHost.FilePickerOpened", request: -1, purpose: "INVITATION" });
+  await send(single, { type: wire + "RoundtablePageToHost.FileChosen", request: -1, ...invitation });
+  const notice = await until(async () => {
+    const text = await single.eval("window.tables?.message ?? window.ui?.message ?? null");
+    const log = fs.readFileSync(path.join(single.userDir, "console.log"), "utf8");
+    return /another Bitcoin network/.test(log) && "This invitation is for a table on another Bitcoin network.";
+  }, minutes(2));
+  if (/InvitationReview/.test(await marker(single))) throw Error("the Mutinynet-only page admitted a Shrincsnet invitation");
+  console.log(JSON.stringify({ notice }));
+}
+
+// Screenshots of the two-network page: its table list, each table selected, and creating a
+// Post-quantum table. Saved as <run dir>/screens/NN-name.png.
+async function twoscreens() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  await serve(state.port);
+  const p = await seat("seat-1", twoNetworkUrl(state.port));
+  await until(() => p.eval("window.tables?.workspace?.tables?.length>=2"), minutes(3));
+  const dir = path.join(run, "screens");
+  fs.mkdirSync(dir, { recursive: true });
+  let n = 0;
+  const shot = async (name) => {
+    await delay(2500);
+    const { data } = await p.cmd("Page.captureScreenshot", { format: "png" });
+    const file = path.join(dir, String(++n).padStart(2, "0") + "-" + name + ".png");
+    fs.writeFileSync(file, Buffer.from(data, "base64"));
+    console.log("  " + file + " | " + (await marker(p)).slice(0, 80));
+  };
+  for (const network of ["mutinynet", "shrincsnet"]) {
+    await selectNetwork(p, network);
+    await shot(network + "-table");
+  }
+  await act(p, "StartTable");
+  await wait(p, /^Create/);
+  await act(p, "EditCreateDraft", { draft: { name: "", quorum: "TWO_OF_TWO", walletType: "SCRIPT_MULTISIG" } });
+  await shot("create-script");
+  await act(p, "EditCreateDraft", { draft: { name: "", quorum: "TWO_OF_TWO", walletType: "POST_QUANTUM" } });
+  await shot("create-post-quantum");
+}
+
 function report(tx) {
   console.log("  txid " + tx.txid + " weight " + tx.weight + " vsize " + Math.ceil(tx.weight / 4) + " fee " + tx.fee);
   for (const [i, input] of tx.vin.entries()) {
@@ -645,6 +914,11 @@ try {
   if (phase === "form") await form();
   else if (phase === "conflicts") await conflicts();
   else if (phase === "competing") await competing();
+  else if (phase === "twoform") await twoform();
+  else if (phase === "twopay") await twopay();
+  else if (phase === "tworestore") await tworestore();
+  else if (phase === "twonotice") await twonotice();
+  else if (phase === "twoscreens") await twoscreens();
   else await pay();
 } catch (e) {
   console.error("FAILED: " + e.message);

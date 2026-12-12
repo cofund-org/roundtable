@@ -16,4 +16,10 @@ kotlin {
         kotlin.srcDirs("src/common/kotlin", "src/browser/kotlin", "src/worker/kotlin")
         dependencies { implementation(project(":contract")) }
     }
+    // Host tests in the browser, as the contract's run: the shared host code with stand-ins for
+    // what is native (RoundtableNetworkWorkspacesTest).
+    sourceSets.wasmJsTest {
+        kotlin.srcDirs("src/test/kotlin")
+        dependencies { implementation(kotlin("test")) }
+    }
 }

@@ -408,7 +408,17 @@ internal class RoundtableInvitationOwner(
     private companion object { const val JOURNAL_OWNER = "invitation-journal" }
 }
 
+/** An invitation for a table on another Bitcoin network than this workspace's. A page that holds
+ * several networks opens it in the right one; a page on one network shows this notice. */
+internal const val INVITATION_WRONG_NETWORK_NOTICE = "This invitation is for a table on another Bitcoin network."
+
+/** An invitation the engine refused because it names another network than the workspace's. */
+internal class RoundtableInvitationWrongNetwork : IllegalArgumentException(INVITATION_WRONG_NETWORK_NOTICE)
+
 internal fun invitationOpenFailure(failure: Throwable): InvitationAdmission {
+    if (failure is RoundtableInvitationWrongNetwork || failure.cause is RoundtableInvitationWrongNetwork) {
+        return InvitationAdmission.Invalid(INVITATION_WRONG_NETWORK_NOTICE)
+    }
     val wrong = roundtableNativeFailure(failure) as? RoundtableOperationFailure.WrongRoundtableFile
         ?: roundtableNativeFailure(failure.cause) as? RoundtableOperationFailure.WrongRoundtableFile
     val shared = (failure as? RoundtableOperationException)?.failure
