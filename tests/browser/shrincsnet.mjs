@@ -30,8 +30,8 @@ import { once } from "node:events";
 import { connect } from "./cdp.mjs";
 
 const [site, run, repo, phase, recipientArg] = process.argv.slice(2);
-if (!site || !run || !repo || !["form", "pay", "conflicts", "competing", "twoform", "twopay", "tworestore", "twonotice", "twoscreens"].includes(phase)) {
-  console.error("usage: node shrincsnet.mjs <bundle> <run dir> <repo root> form|pay|conflicts|competing|twoform|twopay|tworestore|twonotice|twoscreens [recipient]");
+if (!site || !run || !repo || !["form", "pay", "conflicts", "competing", "twoform", "twopay", "tworestore", "twonotice", "twoscreens", "twokeys"].includes(phase)) {
+  console.error("usage: node shrincsnet.mjs <bundle> <run dir> <repo root> form|pay|conflicts|competing|twoform|twopay|tworestore|twonotice|twoscreens|twokeys [recipient|theme]");
   process.exit(2);
 }
 const explorer = "https://mempool.shrincsnet.com/api";
@@ -860,8 +860,9 @@ async function twonotice() {
   console.log(JSON.stringify({ notice }));
 }
 
-// Screenshots of the two-network page: its table list, each table selected, and creating a
-// Post-quantum table. Saved as <run dir>/screens/NN-name.png.
+// Screenshots of the two-network page in the light and dark themes: each table selected, the
+// create form for Script and Post-quantum, then a Post-quantum table's key generation. Saved as
+// <run dir>/screens/NN-name.png. Leaves a Post-quantum table forming on seat 1.
 async function twoscreens() {
   const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
   await serve(state.port);
@@ -870,23 +871,93 @@ async function twoscreens() {
   const dir = path.join(run, "screens");
   fs.mkdirSync(dir, { recursive: true });
   let n = 0;
-  const shot = async (name) => {
-    await delay(2500);
+  const shot = async (name, settle = 2500) => {
+    await delay(settle);
     const { data } = await p.cmd("Page.captureScreenshot", { format: "png" });
     const file = path.join(dir, String(++n).padStart(2, "0") + "-" + name + ".png");
     fs.writeFileSync(file, Buffer.from(data, "base64"));
     console.log("  " + file + " | " + (await marker(p)).slice(0, 80));
   };
-  for (const network of ["mutinynet", "shrincsnet"]) {
-    await selectNetwork(p, network);
-    await shot(network + "-table");
+  const scheme = (value) => p.cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
+  for (const theme of ["light", "dark"]) {
+    await scheme(theme);
+    for (const network of ["mutinynet", "shrincsnet"]) {
+      await selectNetwork(p, network);
+      await shot(theme + "-" + network + "-table");
+    }
   }
-  await act(p, "StartTable");
-  await wait(p, /^Create/);
-  await act(p, "EditCreateDraft", { draft: { name: "", quorum: "TWO_OF_TWO", walletType: "SCRIPT_MULTISIG" } });
-  await shot("create-script");
-  await act(p, "EditCreateDraft", { draft: { name: "", quorum: "TWO_OF_TWO", walletType: "POST_QUANTUM" } });
-  await shot("create-post-quantum");
+  for (const theme of ["light", "dark"]) {
+    await scheme(theme);
+    await act(p, "StartTable");
+    await wait(p, /^Create/);
+    await act(p, "EditCreateDraft", { draft: { name: "", quorum: "TWO_OF_TWO", walletType: "SCRIPT_MULTISIG" } });
+    await shot(theme + "-create-script");
+    await act(p, "EditCreateDraft", { draft: { name: "Padlocks", quorum: "TWO_OF_TWO", walletType: "POST_QUANTUM" } });
+    await shot(theme + "-create-post-quantum");
+    if (theme === "light") {
+      // Back out of the form, as a person would, to open it again in the dark theme.
+      await until(async () => {
+        if (!/^Create/.test(await marker(p))) return true;
+        await p.eval("history.back(),true");
+        await delay(1000);
+        return false;
+      }, minutes(1));
+    }
+  }
+  await keyShots(p, shot, "dark");
+}
+
+// Creates a Post-quantum table from the open create form and screenshots the page every 400 ms
+// from the tap.
+async function keyShots(p, shot, theme) {
+  mark("create a Post-quantum table");
+  await act(p, "SubmitCreateTable");
+  for (let i = 0; i < 6; i++) await shot(theme + "-creating-" + String(i).padStart(2, "0"), 400);
+}
+
+// The padlocks of Post-quantum key generation: seat 1 starts a Post-quantum table, seat 2 joins,
+// and both pages are screenshot every 400 ms while each makes its keys for the agreed members.
+// twokeys [light|dark]. Needs no tables: a run dir whose state.json names only a port will do.
+// Leaves the table forming, unapproved.
+async function twokeys() {
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  await serve(state.port);
+  const seats = await open(twoNetworkUrl(state.port));
+  const [founder, member] = seats;
+  await Promise.all(seats.map((p) => until(() => p.eval("window.tables?.snapshot != null"), minutes(3))));
+  const theme = process.argv[6] === "dark" ? "dark" : "light";
+  for (const p of seats) await p.cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+  const dir = path.join(run, "screens");
+  fs.mkdirSync(dir, { recursive: true });
+  const shot = async (p, name) => {
+    const { data } = await p.cmd("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(dir, name + ".png"), Buffer.from(data, "base64"));
+    console.log("  " + name + " | " + (await marker(p)).slice(0, 70));
+  };
+  mark("seat-1 starts a Post-quantum table");
+  await act(founder, "StartTable");
+  await wait(founder, /^Create/);
+  await act(founder, "EditCreateDraft", { draft: { name: "Padlocks " + theme, quorum: "TWO_OF_TWO", walletType: "POST_QUANTUM" } });
+  await delay(500);
+  await act(founder, "SubmitCreateTable");
+  await wait(founder, /^CreatorFormation/, minutes(5));
+  await founder.eval("window.file=null");
+  await act(founder, "ShareInvitation", { seatNumber: 2 });
+  const invitation = await until(
+    () => founder.eval('window.file?.name?.endsWith(".seat") && ({name:file.name,bytes:file.bytes})'), minutes(5));
+  await act(founder, "SelectTab", { tab: "WALLET" }).catch(() => {});
+  mark("seat-2 joins, and both make their keys");
+  await act(member, "JoinTable");
+  await wait(member, /^Join/);
+  await send(member, { type: wire + "RoundtablePageToHost.FilePickerOpened", request: -1, purpose: "INVITATION" });
+  await send(member, { type: wire + "RoundtablePageToHost.FileChosen", request: -1, ...invitation });
+  await wait(member, /InvitationReview/, minutes(2));
+  await act(member, "AcceptInvitation", { reviewId: await member.eval("tables.snapshot.facts.reviewId"), initialMemberName: NAMES[1] });
+  for (let i = 0; i < 60; i++) {
+    await delay(400);
+    const stamp = String(i).padStart(2, "0");
+    await Promise.all([shot(founder, theme + "-keys-seat1-" + stamp), shot(member, theme + "-keys-seat2-" + stamp)]);
+  }
 }
 
 function report(tx) {
@@ -919,6 +990,7 @@ try {
   else if (phase === "tworestore") await tworestore();
   else if (phase === "twonotice") await twonotice();
   else if (phase === "twoscreens") await twoscreens();
+  else if (phase === "twokeys") await twokeys();
   else await pay();
 } catch (e) {
   console.error("FAILED: " + e.message);

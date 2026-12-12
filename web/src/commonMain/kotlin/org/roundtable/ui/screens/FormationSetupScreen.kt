@@ -489,11 +489,7 @@ private fun PostQuantumKeyGeneration() {
         Spacer(Modifier.height(6.dp))
         Text("This can take up to half a minute. Keep this page open.",
             style = RoundtableType.bodySub13, color = colors.ink(65))
-        Spacer(Modifier.height(12.dp))
-        androidx.compose.material3.LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth().height(3.dp),
-            color = colors.postQuantumAccent,
-            trackColor = colors.ink(10),
-        )
+        Spacer(Modifier.height(4.dp))
+        PostQuantumKeyPadlocks(active = true, modifier = Modifier.testTag("post_quantum_key_padlocks"))
     }
 }
