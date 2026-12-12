@@ -15,7 +15,7 @@ const STATES = {
   steady: {
     local: '#41',
     title: 'Next signature at #42',
-    detail: 'Written to the journal, the marker and every relay before Bob signs, in 790 bytes',
+    detail: 'Written to the journal, the marker and every relay before Bob signs a small, stateful signature',
     note: 'Every copy holds the same count, so Bob signs at the next position.',
   },
   rollback: {

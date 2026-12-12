@@ -35,7 +35,7 @@
 }
 #rt-website-concept .uc-index { margin-top: clamp(30px, 4vw, 52px); }
 #rt-website-concept .uc-index ol {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 24px;
   margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--rt-rule);
 }
 #rt-website-concept .uc-index a {
@@ -83,6 +83,8 @@
 
 /* The receipt: one link out, and where this section sits among the four. */
 #rt-website-concept .uc-case-foot { align-items: center; gap: 24px; margin-top: clamp(36px, 4.4vw, 56px); }
+/* A case with no link keeps its counter at the right. */
+#rt-website-concept .uc-case-foot > .uc-count:only-child { margin-left: auto; }
 #rt-website-concept .uc-case-foot a { display: inline-block; padding-block: 12px; line-height: 20px; text-wrap: pretty; transition: color .2s; }
 #rt-website-concept .uc-case-foot a:hover { color: var(--rt-purple); }
 /* The arrow stays with the last word when the link wraps. */
@@ -92,6 +94,11 @@
 #rt-website-concept .uc-case-foot a[data-cursor] { --rt-cursor-pad-x: 12; --rt-cursor-rounding: 999; }
 #rt-website-concept .uc-count { flex: none; font: 12px/1 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--rt-muted); font-variant-numeric: tabular-nums; }
 
+/* Five cases share one row until their labels would wrap; then three and two. */
+@media (max-width: 1320px) {
+  #rt-website-concept .uc-index ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #rt-website-concept .uc-index li:nth-child(n+4) { border-top: 1px solid var(--rt-rule); }
+}
 /* Narrow windows: one column. The scene follows the lead, before the points. */
 @media (max-width: 900px) {
   #rt-website-concept .uc-case-grid {
@@ -104,6 +111,8 @@
   #rt-website-concept .uc-case .use-points { margin-top: 4px; }
   #rt-website-concept .uc-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #rt-website-concept .uc-index li:nth-child(n+3) { border-top: 1px solid var(--rt-rule); }
+  /* An odd last case takes the whole row, so its rule spans the index. */
+  #rt-website-concept .uc-index li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 /* use-cases.css tightens the scenes' padding here; the top keeps room for the label chip. */
 @media (max-width: 800px) {
