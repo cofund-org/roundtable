@@ -456,7 +456,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <ol class="hiw-steps">
             <li><h3>Back up both</h3><p>Show the recovery words and save the table recovery file from the wallet’s Members page. Both are needed, and the wallet never asks you to.</p></li>
             <li><h3>Restore on another device</h3><p>The wallet rebuilds the seat from the words and the file, then catches up from what the relays still hold.</p></li>
-            <li><h3>What starts fresh</h3><p>Earlier approvals and nonce history aren’t imported. For MuSig2 and FROST, the Tally checkpoints the relays keep guard against reusing a nonce after a restore, within Tally’s assumptions.</p></li>
+            <li><h3>What starts fresh</h3><p>Earlier approvals and nonce history aren’t imported. For MuSig2 and FROST, the Tally checkpoints the relays keep guard against reusing a nonce after a restore, within Tally’s assumptions. A Post-quantum seat restores with a new signing key, so it never reuses a signing position.</p></li>
           </ol>
           <p class="hiw-links">
             <a href="./protocol/protocol.html#section-9" data-cursor="outline">Recovery, in the protocol <span aria-hidden="true">↗</span></a>
@@ -467,7 +467,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
     </div>
     </div>
 
-    <!-- Use cases: the four cases, in full. -->
+    <!-- Use cases: the five cases, in full. -->
     <div class="uc-page" id="use-cases" role="region" aria-labelledby="uc-name">
     <svg class="use-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="use-point-arrive" viewBox="0 0 24 24"><path d="M12 3.5v8m-3.2-3.2 3.2 3.2 3.2-3.2M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5.5Z"/></symbol>
@@ -488,6 +488,8 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <use href="#use-frost-arm" transform="rotate(180 10 10)"/><use href="#use-frost-arm" transform="rotate(240 10 10)"/>
         <use href="#use-frost-arm" transform="rotate(300 10 10)"/>
       </symbol>
+      <symbol id="use-pq-device" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M10.5 18h3"/></symbol>
+      <symbol id="use-pq" viewBox="0 0 20 20"><path d="M6.5 8.5V6.2a3.5 3.5 0 0 1 7 0v2.3"/><rect x="4" y="8.5" width="12" height="9" rx="2"/><path d="M10 12v2.2"/></symbol>
       <symbol id="use-musig2" viewBox="0 0 18 18">
         <path d="M7 5v9m9-10.5v9" stroke-width="1.5"/><path d="m7 5.5 9-1.5" stroke-width="2.5"/>
         <g fill="currentColor" stroke="none"><ellipse cx="4.25" cy="14" rx="2.75" ry="2"/><ellipse cx="13.25" cy="12.5" rx="2.75" ry="2"/></g>
@@ -499,13 +501,14 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
         <h2 class="uc-title" id="uc-title"><span id="uc-name">Multisig wallet<br> coordination</span><a class="hiw-step-link rt-heading-link" href="#use-cases" data-cursor="fill" aria-label="Link to Use cases">#</a></h2>
         <img src="./assets/astrology.png" width="144" height="144" decoding="async" alt="A fortune teller gazes into a Bitcoin crystal ball.">
       </div>
-      <p class="uc-intro">Four groups, one kind of table: an open-source fund paying grants, co-signers in different time zones, a business with a custody provider and independent institutions sharing reserves.</p>
+      <p class="uc-intro">Five groups, one kind of table: an open-source fund paying grants, co-signers in different time zones, a business with a custody provider, independent institutions sharing reserves and a treasury trying post-quantum signatures.</p>
       <nav class="uc-index" aria-label="Use cases on this page">
         <ol>
           <li><a href="#psbt" data-cursor="outline"><span class="uc-index-num" aria-hidden="true">01</span>PSBT transport</a></li>
           <li><a href="#one-visit-case" data-cursor="outline"><span class="uc-index-num" aria-hidden="true">02</span>FROST &amp; MuSig2</a></li>
           <li><a href="#policies" data-cursor="outline"><span class="uc-index-num" aria-hidden="true">03</span>Co-signing policies</a></li>
           <li><a href="#custody" data-cursor="outline"><span class="uc-index-num" aria-hidden="true">04</span>Multi-institutional custody</a></li>
+          <li><a href="#post-quantum" data-cursor="outline"><span class="uc-index-num" aria-hidden="true">05</span>Post-quantum</a></li>
         </ol>
       </nav>
     </div>
@@ -576,7 +579,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <p class="fund-note" data-fund-note>Press Review to see what your wallet shows before you approve.</p>
         </figure>
       </div>
-      <footer class="uc-case-foot protocol-footer"><a href="#spending" data-cursor="outline" data-arrow="on">Spending, step by step&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">01 / 04</span></footer>
+      <footer class="uc-case-foot protocol-footer"><a href="#spending" data-cursor="outline" data-arrow="on">Spending, step by step&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">01 / 05</span></footer>
     </section>
 
     <section class="uc-case rt-shell" id="one-visit-case" aria-labelledby="one-visit-case-name">
@@ -638,7 +641,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           <figcaption class="assistive">A signing day for one payment. Before it, each member posts nonces to the relays. Alice proposes at 09:00 and signs with a fresh nonce, so hers stays unused. Bob signs at 13:00 with a nonce he posted earlier, in a single visit. FROST needs any two of three, so the payment is ready at 13:00 and Carol never comes online. MuSig2 needs all three, so it waits for Carol at 17:00.</figcaption>
         </figure>
       </div>
-      <footer class="uc-case-foot protocol-footer"><a href="./protocol/tally.html" data-cursor="outline" data-arrow="out">How Tally works&nbsp;<span aria-hidden="true">↗</span></a><span class="uc-count" aria-hidden="true">02 / 04</span></footer>
+      <footer class="uc-case-foot protocol-footer"><a href="./protocol/tally.html" data-cursor="outline" data-arrow="out">How Tally works&nbsp;<span aria-hidden="true">↗</span></a><span class="uc-count" aria-hidden="true">02 / 05</span></footer>
     </section>
 
     <section class="uc-case rt-shell" id="policies" aria-labelledby="policies-name">
@@ -697,7 +700,7 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
         </figure>
       </div>
-      <footer class="uc-case-foot protocol-footer"><a href="#layers" data-cursor="outline" data-arrow="on">What a wallet keeps, and what RoundTable handles&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">03 / 04</span></footer>
+      <footer class="uc-case-foot protocol-footer"><a href="#layers" data-cursor="outline" data-arrow="on">What a wallet keeps, and what RoundTable handles&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">03 / 05</span></footer>
     </section>
 
     <section class="uc-case rt-shell" id="custody" aria-labelledby="custody-name">
@@ -758,7 +761,61 @@ button:focus-visible, a:focus-visible { outline:2px solid #9575ed; outline-offse
           </div>
         </figure>
       </div>
-      <footer class="uc-case-foot protocol-footer"><a href="#table" data-cursor="outline" data-arrow="on">How the table works&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">04 / 04</span></footer>
+      <footer class="uc-case-foot protocol-footer"><a href="#table" data-cursor="outline" data-arrow="on">How the table works&nbsp;<span aria-hidden="true">→</span></a><span class="uc-count" aria-hidden="true">04 / 05</span></footer>
+    </section>
+
+    <section class="uc-case rt-shell" id="post-quantum" aria-labelledby="post-quantum-name">
+      <div class="uc-case-grid">
+        <div class="uc-case-head flow-reading">
+          <div class="rt-kicker">Post-quantum</div>
+          <h2 id="post-quantum-title"><span id="post-quantum-name">Back up your SHRINCS state to the table.</span><a class="hiw-step-link rt-heading-link" href="#post-quantum" data-cursor="fill" aria-label="Link to Post-quantum">#</a></h2>
+          <p>SHRINCS can sign in two ways. A stateless signature needs no memory, but it is large. A stateful signature is much smaller, but it is safe only while a key never signs the same position twice, so the signer has to remember every position it has used. To sign small, each co-signer has to keep that state safe. RoundTable backs it up to the table, and Tally keeps it on every relay, so a device that is rolled back or copied can’t quietly sign a position again.</p>
+        </div>
+        <div class="uc-case-body flow-reading">
+          <dl class="hiw-facts hiw-facts--stack">
+            <div><dt>Committed everywhere before signing</dt><dd>A co-signer reserves its next position in its journal and marker, then posts a checkpoint that every relay must accept and return as the newest. Only then does it sign. This is the redundancy SHRINCS’s state guide asks for: the count goes to every copy before each signature.</dd></div>
+            <div><dt>The highest count wins</dt><dd>Before signing, the device reads its checkpoints from every relay. A count it didn’t write means a rollback or a second copy of the wallet, so it stops signing statefully, takes a new key and proposes moving the coins.</dd></div>
+            <div><dt>Counted by Tally, sealed per member</dt><dd>Checkpoints travel on the table like FROST and MuSig2 nonce checkpoints. Each is sealed under its member’s recovery words, so neither the relays nor the other members can read it.</dd></div>
+          </dl>
+          <details><summary data-cursor="outline">What does the backup cover?</summary><p>The state, not the key’s right to keep counting. SHRINCS says a signer restored from its seed must sign statelessly, so a seat restored from recovery words takes a new key, and coins at earlier addresses are signed statelessly, at about 5.8 KB a signature. A browser has no rollback-resistant storage of its own, so the relays are the redundant copies, under <a href="./protocol/tally.html">Tally’s assumptions</a>: at least one relay keeps the newest checkpoint and returns it. If the relays can’t confirm a count, the co-signer signs statelessly and the payment still goes through.</p></details>
+        </div>
+        <figure class="use-diagram sign-scene pq-scene" data-pq-scene>
+          <div class="sign-head">
+            <span>Bob’s SHRINCS state</span>
+            <fieldset class="sign-profiles" data-pq-controls data-profile="steady" hidden>
+              <legend class="assistive">Bob’s device</legend>
+              <span class="sign-thumb" aria-hidden="true"></span>
+              <label data-cursor="outline"><input type="radio" name="pq-state" value="steady" checked><span>In step</span></label>
+              <label data-cursor="outline"><input type="radio" name="pq-state" value="rollback"><span>Device rolled back</span></label>
+            </fieldset>
+          </div>
+          <div class="pq-stage" aria-hidden="true">
+            <div class="sign-card" data-type="pq">
+              <div class="sign-card-top">
+                <span class="sign-kicker"><svg class="use-glyph"><use href="#use-pq"/></svg><span>P2MR · SHRINCS</span></span>
+                <span class="sign-count">1/2 signed</span>
+              </div>
+              <div class="sign-amount">1,000,000 sats</div>
+              <div class="sign-to">to tb1z8f3k…w2q7xd</div>
+              <div class="sign-bars"><i class="on"></i><i></i></div>
+              <div class="sign-foot"><span>Waiting for Bob</span><b>View</b></div>
+            </div>
+            <ul class="pq-copies" data-pq-copies>
+                <li class="pq-copy" data-kind="device" data-local><svg class="use-glyph" aria-hidden="true"><use href="#use-pq-device"/></svg><span><b>Journal</b><small>On Bob’s device</small></span><code>#41</code></li>
+                <li class="pq-copy" data-kind="device" data-local><svg class="use-glyph" aria-hidden="true"><use href="#use-pq-device"/></svg><span><b>Marker</b><small>On Bob’s device, kept apart</small></span><code>#41</code></li>
+                <li class="pq-copy" data-kind="relay"><svg class="use-glyph" aria-hidden="true"><use href="#use-point-broadcast"/></svg><span><b>Relay 1</b><small>Encrypted checkpoint</small></span><code>#41</code></li>
+                <li class="pq-copy" data-kind="relay"><svg class="use-glyph" aria-hidden="true"><use href="#use-point-broadcast"/></svg><span><b>Relay 2</b><small>Encrypted checkpoint</small></span><code>#41</code></li>
+                <li class="pq-copy" data-kind="relay"><svg class="use-glyph" aria-hidden="true"><use href="#use-point-broadcast"/></svg><span><b>Relay 3</b><small>Encrypted checkpoint</small></span><code>#41</code></li>
+            </ul>
+            <div class="pq-verdict" data-pq-verdict><b data-pq-verdict-title>Next signature at #42</b><small data-pq-verdict-detail>Written to the journal, the marker and every relay before Bob signs, in 790 bytes</small></div>
+          </div>
+          <div class="scene-foot">
+            <p data-pq-note>Every copy holds the same count, so Bob signs at the next position.</p>
+          </div>
+          <figcaption class="assistive">Bob’s SHRINCS state, his signing count, kept in five places: the journal and the marker on his device, and an encrypted checkpoint on each of three relays. All five hold position 41, so Bob’s next signature is at position 42, written to all five before he signs, in about 790 bytes. If Bob’s device is rolled back to an older copy holding 38, the relays still hold 41. The highest count wins, so Bob never signs positions 39 to 41 again: he signs statelessly, takes a new key and proposes moving the coins.</figcaption>
+        </figure>
+      </div>
+      <footer class="uc-case-foot protocol-footer"><a href="https://github.com/cofund-org/roundtable/blob/main/docs/post-quantum-multisig.md#4-shrincs-state-tallys-assumptions-failing-closed" data-cursor="outline" data-arrow="out">SHRINCS state, in the design&nbsp;<span aria-hidden="true">↗</span></a><span class="uc-count" aria-hidden="true">05 / 05</span></footer>
     </section>
     </div>
 

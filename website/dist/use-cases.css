@@ -456,3 +456,29 @@
 /* Custody cards: the status always sits under the name. Beside it, on wide screens, the longer
    "Catching up" wrapped under the name mid-scene and the whole drawing jumped. */
 .custody-scene .custody-wallet header { flex-direction: column; align-items: flex-start; }
+
+/* Post-quantum: one co-signer's SHRINCS count, kept in five places: the journal and
+   the marker on the device, and a checkpoint on each relay. pq-signing.js rolls the
+   device back to show the relays' copies winning. */
+.pq-scene {
+  --pq-surface: light-dark(#fff6ef, #140a05);
+  --pq-highlight: light-dark(#ffe9d8, #2e170a);
+  --pq-accent: light-dark(#cf5410, #f08a4b);
+}
+.pq-stage { display: flex; flex-direction: column; justify-content: center; gap: 16px; flex: 1; min-width: 0; padding-block: 16px 4px; }
+.sign-card[data-type=pq] { --card-base: var(--pq-surface); --card-light: var(--pq-highlight); --card-accent: var(--pq-accent); }
+.pq-copies { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--edge); border-radius: 14px; }
+.pq-copy { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 14px; }
+.pq-copy + .pq-copy { border-top: 1px solid var(--edge); }
+.pq-copy .use-glyph { width: 20px; height: 20px; color: var(--ink-soft); }
+.pq-copy b { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.pq-copy small { display: block; color: var(--ink-soft); font-size: 12px; line-height: 1.35; }
+.pq-copy code { padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--pq-accent) 12%, transparent); color: var(--pq-accent); font: 500 12px/1.2 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; transition: background-color .3s, color .3s; }
+.pq-copy[data-stale] code { background: var(--rt-panel); color: var(--ink-soft); text-decoration: line-through; }
+.pq-verdict { display: grid; gap: 3px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--pq-accent) 9%, transparent); }
+.pq-verdict b { font-size: 14px; font-weight: 620; letter-spacing: -.015em; color: var(--pq-accent); }
+.pq-verdict small { color: var(--rt-fg); font-size: 12.5px; line-height: 1.45; }
+.sign-profiles[data-profile=rollback] .sign-thumb { transform: translateX(100%); }
+.sign-profiles[data-profile=steady] [value=steady] + span, .sign-profiles[data-profile=rollback] [value=rollback] + span { color: var(--surface); }
+/* Both notes take two lines' room, so the figure holds still when the switch flips. */
+.pq-scene .scene-foot p { min-height: calc(2 * 1.45em); }
