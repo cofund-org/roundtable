@@ -55,7 +55,10 @@ internal fun FormationSetupScreen(
                 FormationSetupHeading(tableName, type, state, network, onAction, showProtocol = review == null)
                 if (type == RoundtableWalletType.POST_QUANTUM && !state.stopped && !state.blocked) {
                     val generating = progress?.postQuantumKeysPending == true
-                    if (generating || state.step == FormationSetupStep.MEMBERS) PostQuantumKeyGeneration(generating)
+                    // The founder made its keys while creating the table; a member, once its join
+                    // is saved (which its keys come before). Until then a member's are not begun.
+                    val ready = !generating && (creator != null || progress?.ownJoinSaved == true)
+                    if (generating || state.step == FormationSetupStep.MEMBERS) PostQuantumKeyGeneration(generating, ready)
                 }
                 if (state.step == FormationSetupStep.MEMBERS && progress != null && n > 0 && !state.stopped && !state.blocked) {
                     FormationMembershipWorkspace(type, progress, members, localSeat, creator, capabilities, onAction)
@@ -479,32 +482,48 @@ internal fun FormationStatusCard(
 
 /**
  * A Post-quantum seat generates its SHRINCS keys before it can join (design §4 "What the user
- * sees"): 10 to 30 seconds in a browser, in steps, so the page stays responsive. The engine does
- * not report how far it has got, so the bar is indeterminate; it shows, with its heading, until
- * this seat's join is saved. The padlocks stay through the Members step, until the members have
- * joined and the setup moves on to review.
+ * sees"): 10 to 30 seconds in a browser, in steps, so the page stays responsive. The padlocks are
+ * the picture for the whole Members step, while keys are made and members join, until the setup
+ * moves on to review. Under them, this seat's keys: generating, with an indeterminate bar (the
+ * engine does not report how far it has got), then generated, the bar full in green. A member
+ * whose key generation has not begun sees the padlocks alone.
  */
 @Composable
-private fun PostQuantumKeyGeneration(generating: Boolean) {
+private fun PostQuantumKeyGeneration(generating: Boolean, ready: Boolean) {
     val colors = roundtableColors
     Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp).testTag("post_quantum_key_generation")) {
-        if (generating) {
-            Text("Generating your post-quantum keys", style = RoundtableType.rowName15, color = colors.ink)
-            Spacer(Modifier.height(6.dp))
-            Text("This can take up to half a minute. Keep this page open.",
-                style = RoundtableType.bodySub13, color = colors.ink(65))
-            Spacer(Modifier.height(4.dp))
-        }
         PostQuantumKeyPadlocks(active = true, modifier = Modifier.testTag("post_quantum_key_padlocks"))
-        // Below the padlocks, as FROST's meters sit below its snowflakes, and as wide as the
-        // Members joined meter under it.
-        if (generating) {
-            Spacer(Modifier.height(4.dp))
-            androidx.compose.material3.LinearProgressIndicator(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().height(3.dp).testTag("post_quantum_key_progress"),
-                color = colors.postQuantumAccent,
-                trackColor = colors.ink(10),
-            )
+        if (generating || ready) {
+            // As wide as the Members joined meter under it.
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(top = 6.dp, bottom = 22.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (generating) "Generating your post-quantum keys" else "Post-quantum keys generated",
+                        style = RoundtableType.rowName15, color = colors.ink,
+                        modifier = Modifier.testTag(if (generating) "post_quantum_keys_generating" else "post_quantum_keys_ready"))
+                    if (ready) Text("✓  Done", style = RoundtableType.bodySub13, color = colors.good)
+                }
+                Spacer(Modifier.height(6.dp))
+                if (generating) {
+                    Text("This can take up to half a minute. Keep this page open.",
+                        style = RoundtableType.bodySub13, color = colors.ink(65))
+                    Spacer(Modifier.height(12.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().height(3.dp).testTag("post_quantum_key_progress"),
+                        color = colors.postQuantumAccent,
+                        trackColor = colors.ink(10),
+                    )
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { 1f },
+                        modifier = Modifier.fillMaxWidth().height(3.dp).testTag("post_quantum_key_progress"),
+                        color = colors.good,
+                        trackColor = colors.ink(10),
+                        drawStopIndicator = {},
+                    )
+                }
+            }
         }
     }
 }
