@@ -215,7 +215,7 @@ fun RoundtableApp(
         val colors = roundtableColors
         ScreenGround(colors.isDark, colors.previewGround, mobileBackground = colors.bg)
     }
-    ProvideRoundtableLayout {
+    ProvideNetworkColors(shownNetwork) { ProvideRoundtableLayout {
         val pageHeader = wideWalletHeader?.takeIf {
             LocalRoundtableLayout.current == RoundtableLayout.WIDE && snapshot is RoundtableSnapshot.Wallet &&
                 !showWelcome && !showCreate && !showJoin && !restoreVisible &&
@@ -338,12 +338,13 @@ fun RoundtableApp(
             }
             }
         }
-    }
+    } }
 }
 
 @Composable
 private fun ResearchPreviewBanner() {
-    val colors = roundtableColors
+    // The app's own banner: in the theme's colours on every table, like the page ground around it.
+    val colors = org.roundtable.ui.theme.LocalThemeColors.current ?: roundtableColors
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val bannerSize = if (maxWidth < 700.dp) 11.sp else 12.sp
         Row(

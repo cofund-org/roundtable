@@ -97,6 +97,8 @@ data class RoundtableColors(
     val isDark: Boolean,
     /** Minimum opacity for secondary text on a colored surface, in percent. */
     val minimumTextOpacity: Int = 0,
+    /** The accent as small text: the light theme's accent is too pale to read at 12 px. */
+    val accentText: Color = if (isDark) Color(0xFFA996F5) else Color(0xFF6A50D8),
 ) {
     /** The five busy hues in `rtBusy` order (stored once; `rtBusyColor` reads it every 360 ms). */
     val busy: List<Color> = listOf(busy0, busy1, busy2, busy3, busy4)
@@ -107,9 +109,6 @@ data class RoundtableColors(
     val warn: Color get() = if (isDark) Color(0xFFE9B949) else Color(0xFF7A5200)
     val warnBg: Color get() = if (isDark) Color(0xFF1C1604) else Color(0xFFFFF6DC)
     val warnRule: Color get() = if (isDark) Color(0xFF3A2E0A) else Color(0xFFEEDFA9)
-    /** The accent as small text: the light theme's accent is too pale to read at 12 px. */
-    val accentText: Color get() = if (isDark) Color(0xFFA996F5) else Color(0xFF6A50D8)
-
     /** `ink N%` — the ink colour at alpha `pct / 100`. */
     fun ink(pct: Int): Color = ink.copy(alpha = pct / 100f)
     fun textInk(pct: Int): Color = ink(pct.coerceAtLeast(minimumTextOpacity))
@@ -213,9 +212,9 @@ val RoundtableColors.frostSurface: Color get() = if (isDark) Color(0xFF12304A) e
 val RoundtableColors.frostHighlight: Color get() = if (isDark) Color(0xFF174B6B) else Color(0xFFD6ECFF)
 
 /**
- * Post-quantum identity ("Ember accent"): one orange ramp, shown only where the type is named or a
- * decision waits on the member — the type tile and badge, the network label and the pending
- * proposal. Pills stay ink. Independent from success, waiting and failure colors.
+ * Post-quantum identity ("Ember accent"): one orange ramp for the type tile and badge, the network
+ * label and the pending proposal, and, through [forNetwork], the accent of every screen showing a
+ * Shrincsnet table. Pills stay ink. Independent from success, waiting and failure colors.
  *
  * Light ramp: pq-50 #FFF6EF, pq-100 #FFE9D8, pq-200 #F9CDAA, pq-500 #E86A24, pq-600 #CF5410,
  * pq-700 #AE440B (text on paper, 5:1). Dark: the same hues lifted for black.
@@ -236,3 +235,27 @@ val RoundtableColors.postQuantumEdge: Color get() = if (isDark) Color(0xFF2E1A0D
 /** Signing progress on that card: pq-500 over a warm track. */
 val RoundtableColors.postQuantumBar: Color get() = if (isDark) Color(0xFFF08A4B) else Color(0xFFE86A24)
 val RoundtableColors.postQuantumTrack: Color get() = if (isDark) Color(0xFF2A1A0F) else Color(0xFFF1DCCB)
+
+/**
+ * The colours for a page showing [network]. Shrincsnet is the Post-quantum network, so all of its
+ * screens take the ember ramp in place of the violet: the accent (links, progress, chevrons,
+ * counts), the accent as text, and the "waiting on you" ground. Every other network keeps the set.
+ *
+ * The accent is pq-600 in the light theme, not pq-500: it is often small text, and pq-600 reads at
+ * 4.1:1 on paper where pq-500 is 3.1:1 (the violet is 3.4:1). Text-only uses take [accentText],
+ * pq-700 at 5.5:1. The dark theme's ember is 8.4:1 on black.
+ */
+fun RoundtableColors.forNetwork(network: String): RoundtableColors =
+    if (network.trim().lowercase() != "shrincsnet") this
+    else copy(accent = postQuantumIcon, accentText = postQuantumAccent, pend = postQuantumSurface)
+
+/**
+ * The theme's own set, before [forNetwork] changed it for the network on screen. Things that are not
+ * that network's (another table's row, the research-preview banner) colour themselves from it.
+ */
+val LocalThemeColors = staticCompositionLocalOf<RoundtableColors?> { null }
+
+/** The colours for a table on [network]: its own network's, whatever the page shows; the page's when unknown. */
+@Composable
+fun colorsForTable(network: String?): RoundtableColors =
+    if (network == null) roundtableColors else (LocalThemeColors.current ?: roundtableColors).forNetwork(network)
